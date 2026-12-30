@@ -1,0 +1,122 @@
+schema_version = 1
+id = "akizuki_strip_c"
+name = "Stripboard Type-C (72x47mm)"
+manufacturer = "Standard / Akizuki"
+part_number = "STRIP-C"
+description = "Horizontal copper stripboard (use Pattern Cut tool to split strips), 26x16 holes"
+board_type = "single_sided"
+pitch_x_um = 2540
+pitch_y_um = 2540
+board_color = [162, 122, 68, 255]
+
+[name_i18n]
+ja = "ストリップボード Cタイプ (72x47mm)"
+"zh-CN" = "条形铜箔板 C 型 (72x47mm)"
+"zh-TW" = "條形銅箔板 C 型 (72x47mm)"
+ko = "스트립보드 C타입 (72x47mm)"
+de = "Streifenrasterplatine Typ-C (72x47mm)"
+fr = "Plaque à bandes Type-C (72x47mm)"
+es = "Placa de tiras Tipo-C (72x47mm)"
+
+[description_i18n]
+ja = "横方向ストリップ配線基板（パターンカットツールで分断しながら配線）26x16穴"
+"zh-CN" = "横向连续铜箔条形板（配合铜箔切断工具使用），26x16 孔"
+"zh-TW" = "橫向連續銅箔條形板（搭配銅箔切斷工具使用），26x16 孔"
+
+[outline]
+shape = "rect"
+width_um = 72000
+height_um = 47000
+corner_radius_um = 1200
+
+[[hole_grids]]
+origin_x_um = 4250
+origin_y_um = 4450
+cols = 26
+rows = 16
+pitch_x_um = 2540
+pitch_y_um = 2540
+hole_diameter_um = 900
+pad_diameter_um = 1800
+clip_to_outline = true
+clip_margin_um = 1200
+
+[[prewires]]
+side = "bottom"
+width_um = 750
+points = [{ x = 4250, y = 4450 }, { x = 67750, y = 4450 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 750
+points = [{ x = 4250, y = 6990 }, { x = 67750, y = 6990 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 750
+points = [{ x = 4250, y = 9530 }, { x = 67750, y = 9530 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 750
+points = [{ x = 4250, y = 12070 }, { x = 67750, y = 12070 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 750
+points = [{ x = 4250, y = 14610 }, { x = 67750, y = 14610 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 750
+points = [{ x = 4250, y = 17150 }, { x = 67750, y = 17150 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 750
+points = [{ x = 4250, y = 19690 }, { x = 67750, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 750
+points = [{ x = 4250, y = 22230 }, { x = 67750, y = 22230 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 750
+points = [{ x = 4250, y = 24770 }, { x = 67750, y = 24770 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 750
+points = [{ x = 4250, y = 27310 }, { x = 67750, y = 27310 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 750
+points = [{ x = 4250, y = 29850 }, { x = 67750, y = 29850 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 750
+points = [{ x = 4250, y = 32390 }, { x = 67750, y = 32390 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 750
+points = [{ x = 4250, y = 34930 }, { x = 67750, y = 34930 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 750
+points = [{ x = 4250, y = 37470 }, { x = 67750, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 750
+points = [{ x = 4250, y = 40010 }, { x = 67750, y = 40010 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 750
+points = [{ x = 4250, y = 42550 }, { x = 67750, y = 42550 }]

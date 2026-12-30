@@ -1,0 +1,58 @@
+schema_version = 1
+id = "akizuki_ae_d_th"
+name = "Akizuki Type-D Double-Sided PTH (47x36mm)"
+manufacturer = "Akizuki Denshi"
+part_number = "AE-D-TH"
+description = "Ultra-compact Type-D FR-4 double-sided PTH perfboard, 2.54mm pitch, 16x12 holes"
+board_type = "double_sided_pth"
+pitch_x_um = 2540
+pitch_y_um = 2540
+board_color = [30, 110, 72, 255]
+
+[name_i18n]
+ja = "秋月 Dタイプ 両面スルーホール (47x36mm)"
+"zh-CN" = "秋月 D 型 双面通孔板 (47x36mm)"
+"zh-TW" = "秋月 D 型 雙面貫孔板 (47x36mm)"
+ko = "아키즈키 D타입 양면 스루홀 (47x36mm)"
+de = "Akizuki Typ-D Doppelseitig PTH (47x36mm)"
+fr = "Akizuki Type-D Double face PTH (47x36mm)"
+es = "Akizuki Tipo-D Doble cara PTH (47x36mm)"
+
+[description_i18n]
+ja = "超小型Dサイズ FR-4 両面スルーホール 2.54mmピッチ 16x12穴 四隅取付穴付き"
+"zh-CN" = "超小型D尺寸 FR-4 双面通孔板，2.54mm 间距，16x12 孔"
+"zh-TW" = "超小型D尺寸 FR-4 雙面貫孔板，2.54mm 間距，16x12 孔"
+
+[outline]
+shape = "rect"
+width_um = 47000
+height_um = 36000
+corner_radius_um = 1200
+
+[[hole_grids]]
+origin_x_um = 4450
+origin_y_um = 4030
+cols = 16
+rows = 12
+pitch_x_um = 2540
+pitch_y_um = 2540
+hole_diameter_um = 900
+pad_diameter_um = 1800
+clip_to_outline = true
+clip_margin_um = 1200
+
+[[mounting_holes]]
+pos = { x = 3200, y = 3200 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 43800, y = 3200 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 3200, y = 32800 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 43800, y = 32800 }
+diameter_um = 3200

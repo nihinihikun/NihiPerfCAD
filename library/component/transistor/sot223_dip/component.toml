@@ -1,0 +1,76 @@
+schema_version = 1
+id = "transistor/sot223_dip"
+name = "SOT-223 / DPAK (DIP-4 Adapter)"
+category = "Transistors & FETs"
+ref_prefix = "Q"
+default_value = "SOT-223"
+description = "SOT-223 / DPAK to 2.54mm DIP adapter board (3+1 pins)."
+variable_span = false
+kicad_footprints = ["SOT-223-3_TabPin2", "TO-252-2", "Package_TO_SOT_SMD:SOT-223-3_TabPin2"]
+kicad_symbols = ["Device:Q_NMOS_GDS"]
+
+[name_i18n]
+ja = "SOT-223 / DPAK (DIP-4変換)"
+"zh-CN" = "SOT-223 / DPAK (DIP-4转接)"
+"zh-TW" = "SOT-223 / DPAK (DIP-4轉接)"
+ko = "SOT-223 / DPAK (DIP-4 어댑터)"
+de = "SOT-223 / DPAK (DIP-4 Adapter)"
+fr = "SOT-223 / DPAK (Adaptateur DIP-4)"
+es = "SOT-223 / DPAK (Adaptador DIP-4)"
+
+[description_i18n]
+ja = "SOT-223 / DPAK 用 DIP-4 変換基板（2.54mm 3+1ピン）"
+"zh-CN" = "SOT-223 / DPAK 转 DIP-4 转接板（2.54mm 3+1 脚）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 2540, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 5080, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "4"
+name = "4"
+pos = { x = 2540, y = -7620 }
+drill_um = 950
+pad_um = 1700
+
+[[graphics]]
+kind = "rect"
+min = { x = -1600, y = -9000 }
+max = { x = 6680, y = 1600 }
+fill = [26, 108, 72, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 220
+corner_radius_um = 300
+
+[[graphics]]
+kind = "rect"
+min = { x = -400, y = -6000 }
+max = { x = 5480, y = -1800 }
+fill = [26, 30, 38, 255]
+stroke = [196, 206, 218, 255]
+stroke_width_um = 180
+corner_radius_um = 120
+
+[[graphics]]
+kind = "text"
+pos = { x = 2540, y = -3900 }
+text = "SOT-223"
+size_um = 1100
+color = [226, 232, 240, 255]

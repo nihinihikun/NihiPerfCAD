@@ -1,0 +1,60 @@
+schema_version = 1
+id = "capacitor/trimmer_cap_508"
+name = "Trimmer Capacitor (5.08mm)"
+category = "Capacitors"
+ref_prefix = "CV"
+default_value = "20pF"
+description = "Ceramic variable trimmer capacitor (5.08mm pin pitch)."
+variable_span = false
+kicad_footprints = ["C_Trimmer_Murata_TZB4-A"]
+kicad_symbols = ["Device:C_Variable"]
+
+[name_i18n]
+ja = "トリマコンデンサ (5.08mm)"
+"zh-CN" = "微调电容 (5.08mm)"
+"zh-TW" = "微調電容 (5.08mm)"
+ko = "트리머 커패시터 (5.08mm)"
+de = "Trimmkondensator (5.08mm)"
+fr = "Condensateur ajustable (5.08mm)"
+es = "Condensador trimmer (5.08mm)"
+
+[description_i18n]
+ja = "セラミックトリマコンデンサ（5.08mmピッチ）"
+"zh-CN" = "陶瓷微调电容（5.08mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = 0 }
+radius_um = 3100
+stroke = [100, 116, 139, 255]
+stroke_width_um = 200
+fill = [241, 245, 249, 255]
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = 0 }
+radius_um = 1600
+stroke = [71, 85, 105, 255]
+stroke_width_um = 160
+fill = [203, 213, 225, 255]
+
+[[graphics]]
+kind = "line"
+start = { x = 1440, y = 0 }
+end = { x = 3640, y = 0 }
+stroke = [51, 65, 85, 255]
+stroke_width_um = 260

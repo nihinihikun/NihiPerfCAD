@@ -1,0 +1,89 @@
+schema_version = 1
+id = "resistor/pot_dual_6pin"
+name = "Dual Rotary Potentiometer (6P)"
+category = "Resistors"
+ref_prefix = "RV"
+default_value = "A10k"
+description = "PCB-mount dual-gang stereo rotary potentiometer (2x3 pins, 2.54mm x 5.08mm)."
+variable_span = false
+kicad_footprints = ["Potentiometer_Alps_RK097_Dual_Horizontal"]
+kicad_symbols = ["Device:R_Potentiometer_Dual"]
+
+[name_i18n]
+ja = "2連ボリューム (6P)"
+"zh-CN" = "双联旋转电位器 (6P)"
+"zh-TW" = "雙聯旋轉電位器 (6P)"
+ko = "2연 가변저항 (6P)"
+de = "Stereo-Drehpotentiometer (6P)"
+fr = "Potentiomètre double (6P)"
+es = "Potenciómetro doble (6P)"
+
+[description_i18n]
+ja = "基板取付用 2連ステレオボリューム（2列×3ピン，2.54mm×5.08mm）"
+"zh-CN" = "直插双联立体声旋转电位器（2×3 脚，2.54mm×5.08mm）"
+
+[[pins]]
+number = "1"
+name = "1A"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "2A"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "3A"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "1B"
+pos = { x = 0, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "2B"
+pos = { x = 2540, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "6"
+name = "3B"
+pos = { x = 5080, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -3400, y = -2800 }
+max = { x = 8480, y = 8680 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [71, 85, 105, 255]
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = 2940 }
+radius_um = 3200
+stroke = [51, 65, 85, 255]
+stroke_width_um = 200
+fill = [148, 163, 184, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 2540, y = 2940 }
+text = "DUAL"
+size_um = 1000
+color = [15, 23, 42, 255]

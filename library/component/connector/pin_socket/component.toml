@@ -1,0 +1,30 @@
+schema_version = 1
+id = "connector/pin_socket"
+name = "Pin Socket (1xN / 2xN)"
+category = "Connectors & Headers"
+ref_prefix = "J"
+default_value = "PinSocket_1x04"
+description = "Parametric 2.54mm pin socket (configurable rows and pin count)."
+variable_span = false
+kicad_footprints = ["PinSocket_1x", "PinSocket_2x", "Connector_PinSocket_2.54mm"]
+kicad_symbols = ["Connector_Generic:Conn_01x", "Connector_Generic:Conn_02x"]
+
+[parametric]
+kind = "pin_socket"
+default_rows = 1
+default_cols = 4
+pitch_um = 2540
+allow_dual_row = true
+
+[name_i18n]
+ja = "ピンソケット (1xN / 2xN)"
+"zh-CN" = "排母 (1xN / 2xN)"
+"zh-TW" = "排母 (1xN / 2xN)"
+ko = "핀 소켓 (1xN / 2xN)"
+de = "Buchsenleiste (1xN / 2xN)"
+fr = "Embase femelle (1xN / 2xN)"
+es = "Conector hembra (1xN / 2xN)"
+
+[description_i18n]
+ja = "任意ピン数 2.54mm ピンソケット（1列/2列 × 1〜40ピン）"
+"zh-CN" = "可变引脚数 2.54mm 排母（单排/双排 × 1–40 脚）"

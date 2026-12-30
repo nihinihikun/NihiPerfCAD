@@ -1,0 +1,53 @@
+schema_version = 1
+id = "switch/polyfuse_508"
+name = "Resettable Fuse PPTC (5.08mm)"
+category = "Switches & Relays"
+ref_prefix = "F"
+default_value = "PPTC"
+description = "Radial PPTC resettable polyfuse on 5.08mm pin pitch."
+variable_span = false
+kicad_footprints = ["Fuse_Bourns_MF-R050", "Fuse:Fuse_Bourns_MF-R050"]
+kicad_symbols = ["Device:Polyfuse"]
+
+[name_i18n]
+ja = "リセッタブルヒューズ (5.08mm)"
+"zh-CN" = "自恢复保险丝 PPTC (5.08mm)"
+"zh-TW" = "自恢復保險絲 PPTC (5.08mm)"
+ko = "리세터블 퓨즈 PPTC (5.08mm)"
+de = "Selbstrückstellende Sicherung (5.08mm)"
+fr = "Fusible réarmable PPTC (5.08mm)"
+es = "Fusible rearmable PPTC (5.08mm)"
+
+[description_i18n]
+ja = "ラジアル型リセッタブルヒューズ / ポリスイッチ（5.08mmピッチ）"
+"zh-CN" = "插件式自恢复保险丝 PPTC（5.08mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -1400, y = -1400 }
+max = { x = 6480, y = 1400 }
+stroke = [120, 80, 18, 255]
+stroke_width_um = 200
+corner_radius_um = 500
+fill = [217, 155, 46, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 2540, y = 0 }
+text = "PTC"
+size_um = 950
+color = [15, 23, 42, 255]

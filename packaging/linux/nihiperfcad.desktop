@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=NihiPerfCAD
+GenericName=Perfboard CAD Editor
+GenericName[ja]=ユニバーサル基板 CAD エディタ
+GenericName[zh_CN]=洞洞板布局与走线 CAD 编辑器
+Comment=Universal perfboard layout, wiring, and 3D CAD editor
+Comment[ja]=ユニバーサル基板の配置・配線・3Dビューワ対応CADエディタ
+Comment[zh_CN]=万能实验板元件布局、走线与 3D 视图 CAD 编辑器
+Exec=NihiPerfCAD %f
+Icon=nihiperfcad
+Terminal=false
+Categories=Development;Electronics;Engineering;
+MimeType=application/x-nihiperfcad-project;
+StartupWMClass=NihiPerfCAD

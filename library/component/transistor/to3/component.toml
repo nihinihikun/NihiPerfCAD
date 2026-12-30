@@ -1,0 +1,75 @@
+schema_version = 1
+id = "transistor/to3"
+name = "TO-3"
+category = "Transistors & FETs"
+ref_prefix = "Q"
+default_value = "TO-3"
+description = "TO-3 metal can power package."
+variable_span = false
+kicad_footprints = ["TO-3", "Package_TO_SOT_THT:TO-3"]
+kicad_symbols = ["Transistor_BJT:2N3055", "Device:Q_NMOS_GSD"]
+
+[name_i18n]
+ja = "TO-3"
+"zh-CN" = "TO-3"
+"zh-TW" = "TO-3"
+ko = "TO-3"
+de = "TO-3"
+fr = "TO-3"
+es = "TO-3"
+
+[description_i18n]
+ja = "TO-3 金属缶パッケージ"
+"zh-CN" = "TO-3 金属封装"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 1200
+pad_um = 2200
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 0, y = 10160 }
+drill_um = 1200
+pad_um = 2200
+
+[[pins]]
+number = "3"
+name = "CASE"
+pos = { x = 5080, y = -10160 }
+drill_um = 1600
+pad_um = 2800
+
+[[graphics]]
+kind = "circle"
+center = { x = 5080, y = 5080 }
+radius_um = 10000
+fill = [184, 194, 206, 255]
+stroke = [71, 85, 105, 255]
+stroke_width_um = 260
+
+[[graphics]]
+kind = "circle"
+center = { x = 5080, y = -10160 }
+radius_um = 2100
+fill = [148, 163, 184, 255]
+stroke = [51, 65, 85, 255]
+stroke_width_um = 200
+
+[[graphics]]
+kind = "circle"
+center = { x = 5080, y = 20320 }
+radius_um = 2100
+fill = [148, 163, 184, 255]
+stroke = [51, 65, 85, 255]
+stroke_width_um = 200
+
+[[graphics]]
+kind = "text"
+pos = { x = 5080, y = 5080 }
+text = "TO-3"
+size_um = 2000
+color = [30, 41, 59, 255]

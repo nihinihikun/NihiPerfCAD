@@ -1,0 +1,62 @@
+schema_version = 1
+id = "switch/fuse_holder_5x20"
+name = "Fuse Holder 5x20mm (22.86mm)"
+category = "Switches & Relays"
+ref_prefix = "F"
+default_value = "FUSE"
+description = "PCB mount 5x20mm glass fuse holder (22.86mm pitch)."
+variable_span = false
+kicad_footprints = ["Fuseholder_Cylinder-5x20mm_Schurter_0031_8201", "Fuse:Fuseholder_Cylinder-5x20mm"]
+kicad_symbols = ["Device:Fuse"]
+
+[name_i18n]
+ja = "ヒューズホルダ 5x20mm (22.86mm)"
+"zh-CN" = "保险丝座 5x20mm (22.86mm)"
+"zh-TW" = "保險絲座 5x20mm (22.86mm)"
+ko = "퓨즈 홀더 5x20mm (22.86mm)"
+de = "Sicherungshalter 5x20mm (22.86mm)"
+fr = "Porte-fusible 5x20mm (22.86mm)"
+es = "Portafusibles 5x20mm (22.86mm)"
+
+[description_i18n]
+ja = "基板用 5x20mm ヒューズホルダ（22.86mmピッチ）"
+"zh-CN" = "直插 5x20mm 保险丝座（22.86mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 1200
+pad_um = 2200
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 22860, y = 0 }
+drill_um = 1200
+pad_um = 2200
+
+[[graphics]]
+kind = "rect"
+min = { x = -1800, y = -3400 }
+max = { x = 24660, y = 3400 }
+fill = [40, 46, 56, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 350
+
+[[graphics]]
+kind = "rect"
+min = { x = 2400, y = -2400 }
+max = { x = 20460, y = 2400 }
+fill = [220, 232, 244, 180]
+stroke = [180, 192, 206, 255]
+stroke_width_um = 200
+corner_radius_um = 400
+
+[[graphics]]
+kind = "line"
+start = { x = 3200, y = 0 }
+end = { x = 19660, y = 0 }
+stroke = [245, 158, 11, 255]
+stroke_width_um = 260

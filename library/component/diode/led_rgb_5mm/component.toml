@@ -1,0 +1,80 @@
+schema_version = 1
+id = "diode/led_rgb_5mm"
+name = "RGB LED 5mm (4P)"
+category = "Diodes & LEDs"
+ref_prefix = "D"
+default_value = "LED_RGB"
+description = "5mm 4-pin full-color RGB LED (2.54mm inline)."
+variable_span = false
+kicad_footprints = ["LED_D5.0mm-4_RGB", "LED_THT:LED_D5.0mm-4_RGB"]
+kicad_symbols = ["Device:LED_RCGB", "Device:LED_RAGB"]
+
+[name_i18n]
+ja = "RGB LED φ5mm (4P)"
+"zh-CN" = "RGB LED φ5mm (4P)"
+"zh-TW" = "RGB LED φ5mm (4P)"
+ko = "RGB LED φ5mm (4P)"
+de = "RGB-LED 5mm (4P)"
+fr = "LED RVB 5mm (4P)"
+es = "LED RGB 5mm (4P)"
+
+[description_i18n]
+ja = "φ5mm 4ピン フルカラー RGB LED（2.54mm）"
+"zh-CN" = "φ5mm 4 脚全彩 RGB LED（2.54mm）"
+
+[[pins]]
+number = "1"
+name = "R"
+pos = { x = 0, y = 0 }
+drill_um = 800
+pad_um = 1550
+
+[[pins]]
+number = "2"
+name = "COM"
+pos = { x = 2540, y = 0 }
+drill_um = 800
+pad_um = 1550
+
+[[pins]]
+number = "3"
+name = "G"
+pos = { x = 5080, y = 0 }
+drill_um = 800
+pad_um = 1550
+
+[[pins]]
+number = "4"
+name = "B"
+pos = { x = 7620, y = 0 }
+drill_um = 800
+pad_um = 1550
+
+[[graphics]]
+kind = "circle"
+center = { x = 3810, y = 0 }
+radius_um = 2800
+fill = [226, 232, 240, 215]
+stroke = [148, 163, 184, 255]
+stroke_width_um = 240
+
+[[graphics]]
+kind = "circle"
+center = { x = 2900, y = 0 }
+radius_um = 650
+fill = [239, 68, 68, 255]
+stroke_width_um = 200
+
+[[graphics]]
+kind = "circle"
+center = { x = 3810, y = -700 }
+radius_um = 650
+fill = [34, 197, 94, 255]
+stroke_width_um = 200
+
+[[graphics]]
+kind = "circle"
+center = { x = 4720, y = 0 }
+radius_um = 650
+fill = [59, 130, 246, 255]
+stroke_width_um = 200

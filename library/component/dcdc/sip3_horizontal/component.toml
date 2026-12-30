@@ -1,0 +1,60 @@
+schema_version = 1
+id = "dcdc/sip3_horizontal"
+name = "DC-DC 3-Pin SIP (Horizontal)"
+category = "Power & DC-DC"
+ref_prefix = "U"
+default_value = "DC-DC"
+description = "78xx-compatible 3-pin horizontal low-profile buck DC-DC module (e.g. OKI-78SR-H)."
+variable_span = false
+kicad_footprints = ["Converter_DCDC_muRata_OKI-78SR_Horizontal", "Converter_DCDC:Converter_DCDC_muRata_OKI-78SR_Horizontal"]
+kicad_symbols = ["Regulator_Switching:OKI-78SR-5_1.5-W36-C"]
+
+[name_i18n]
+ja = "3端子DC/DC (横型)"
+"zh-CN" = "三端 DC-DC (卧式)"
+"zh-TW" = "三端 DC-DC (臥式)"
+ko = "3핀 DC-DC (수평)"
+de = "DC-DC 3-Pin SIP (Horizontal)"
+fr = "DC-DC 3 broches SIP (Horizontal)"
+es = "DC-DC 3 pines SIP (Horizontal)"
+
+[description_i18n]
+ja = "7805互換 3端子降圧DC/DC 横型・低背（OKI-78SR 横型等）"
+"zh-CN" = "7805 兼容三端卧式低矮降压 DC-DC（如 OKI-78SR 卧式）"
+
+[[pins]]
+number = "1"
+name = "VIN"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[pins]]
+number = "2"
+name = "GND"
+pos = { x = 2540, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[pins]]
+number = "3"
+name = "VOUT"
+pos = { x = 5080, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[graphics]]
+kind = "rect"
+min = { x = -2600, y = -16800 }
+max = { x = 7680, y = -1200 }
+fill = [22, 64, 128, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 300
+
+[[graphics]]
+kind = "text"
+pos = { x = 2540, y = -9000 }
+text = "DC-DC"
+size_um = 1250
+color = [248, 250, 252, 255]

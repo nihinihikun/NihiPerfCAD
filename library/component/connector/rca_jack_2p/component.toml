@@ -1,0 +1,62 @@
+schema_version = 1
+id = "connector/rca_jack_2p"
+name = "RCA Jack (2P)"
+category = "Connectors & Headers"
+ref_prefix = "J"
+default_value = "RCA"
+description = "PCB-mount RCA phono jack aligned to 2.54mm grid (signal + GND)."
+variable_span = false
+kicad_footprints = ["Connector_Audio:Jack_RCA"]
+kicad_symbols = ["Connector:Conn_Coaxial"]
+
+[name_i18n]
+ja = "RCA ジャック (2P)"
+"zh-CN" = "RCA 莲花座 (2P)"
+"zh-TW" = "RCA 梅花座 (2P)"
+ko = "RCA 잭 (2P)"
+de = "Cinch-Buchse RCA (2P)"
+fr = "Prise RCA (2P)"
+es = "Conector RCA (2P)"
+
+[description_i18n]
+ja = "基板用 RCA ピンジャック（2ピン，5.08mmピッチ）"
+"zh-CN" = "直插式 RCA 音频/视频莲花母座（2 脚，5.08mm 间距）"
+
+[[pins]]
+number = "1"
+name = "SIG"
+pos = { x = 0, y = 0 }
+drill_um = 1100
+pad_um = 1900
+
+[[pins]]
+number = "2"
+name = "GND"
+pos = { x = 5080, y = 0 }
+drill_um = 1100
+pad_um = 1900
+
+[[graphics]]
+kind = "rect"
+min = { x = -2500, y = -2400 }
+max = { x = 7580, y = 9600 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [30, 35, 44, 255]
+
+[[graphics]]
+kind = "rect"
+min = { x = -1600, y = 9600 }
+max = { x = 6680, y = 13200 }
+stroke = [120, 86, 15, 255]
+stroke_width_um = 180
+corner_radius_um = 120
+fill = [234, 185, 52, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 2540, y = 3800 }
+text = "RCA"
+size_um = 1400
+color = [248, 250, 252, 255]

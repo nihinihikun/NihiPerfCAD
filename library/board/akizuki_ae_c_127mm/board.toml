@@ -1,0 +1,58 @@
+schema_version = 1
+id = "akizuki_ae_c_127mm"
+name = "Akizuki Type-C 1.27mm Pitch PTH (72x47mm)"
+manufacturer = "Akizuki Denshi"
+part_number = "AE-C-127"
+description = "Compact 1.27mm half-pitch double-sided PTH board, 50x32 holes"
+board_type = "double_sided_pth"
+pitch_x_um = 1270
+pitch_y_um = 1270
+board_color = [30, 88, 118, 255]
+
+[name_i18n]
+ja = "秋月 Cタイプ 1.27mmピッチ 両面 (72x47mm)"
+"zh-CN" = "秋月 C 型 1.27mm 间距 双面 (72x47mm)"
+"zh-TW" = "秋月 C 型 1.27mm 間距 雙面 (72x47mm)"
+ko = "아키즈키 C타입 1.27mm 피치 양면 (72x47mm)"
+de = "Akizuki Typ-C 1.27mm Raster PTH (72x47mm)"
+fr = "Akizuki Type-C Pas 1.27mm PTH (72x47mm)"
+es = "Akizuki Tipo-C Paso 1.27mm PTH (72x47mm)"
+
+[description_i18n]
+ja = "Cサイズ 1.27mmハーフピッチ両面スルーホール基板 50x32穴"
+"zh-CN" = "C尺寸 1.27mm 半间距双面通孔板，50x32 孔"
+"zh-TW" = "C尺寸 1.27mm 半間距雙面貫孔板，50x32 孔"
+
+[outline]
+shape = "rect"
+width_um = 72000
+height_um = 47000
+corner_radius_um = 1200
+
+[[hole_grids]]
+origin_x_um = 4885
+origin_y_um = 3815
+cols = 50
+rows = 32
+pitch_x_um = 1270
+pitch_y_um = 1270
+hole_diameter_um = 600
+pad_diameter_um = 1000
+clip_to_outline = true
+clip_margin_um = 635
+
+[[mounting_holes]]
+pos = { x = 3200, y = 3200 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 68800, y = 3200 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 3200, y = 43800 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 68800, y = 43800 }
+diameter_um = 3200

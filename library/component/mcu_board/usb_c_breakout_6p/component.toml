@@ -1,0 +1,90 @@
+schema_version = 1
+id = "mcu_board/usb_c_breakout_6p"
+name = "USB-C Breakout (6P)"
+category = "Modules & Dev Boards"
+ref_prefix = "J"
+default_value = "USB-C"
+description = "USB Type-C 6-pin 2.54mm breakout board."
+variable_span = false
+kicad_footprints = ["USB_C_Breakout_6Pin", "PinHeader_1x06_P2.54mm_Vertical"]
+kicad_symbols = ["Connector:USB_C_Receptacle_USB2.0"]
+
+[name_i18n]
+ja = "USB-C 変換基板 (6P)"
+"zh-CN" = "USB-C 转接板 (6P)"
+"zh-TW" = "USB-C 轉接板 (6P)"
+ko = "USB-C 브레이크아웃 (6P)"
+de = "USB-C Breakout (6P)"
+fr = "Module USB-C (6P)"
+es = "Placa USB-C (6P)"
+
+[description_i18n]
+ja = "USB Type-C 変換基板（6ピン 2.54mm）"
+"zh-CN" = "USB Type-C 6 脚转接板（2.54mm）"
+
+[[pins]]
+number = "1"
+name = "VBUS"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "2"
+name = "GND"
+pos = { x = 2540, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "3"
+name = "D+"
+pos = { x = 5080, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "4"
+name = "D-"
+pos = { x = 7620, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "5"
+name = "CC1"
+pos = { x = 10160, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "6"
+name = "CC2"
+pos = { x = 12700, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[graphics]]
+kind = "rect"
+min = { x = -1600, y = -10800 }
+max = { x = 14300, y = 1600 }
+fill = [24, 108, 72, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 220
+corner_radius_um = 350
+
+[[graphics]]
+kind = "rect"
+min = { x = 1900, y = -11800 }
+max = { x = 10800, y = -4400 }
+fill = [190, 198, 210, 255]
+stroke = [100, 116, 139, 255]
+stroke_width_um = 200
+corner_radius_um = 300
+
+[[graphics]]
+kind = "text"
+pos = { x = 6350, y = -7800 }
+text = "USB-C"
+size_um = 1250
+color = [15, 23, 42, 255]

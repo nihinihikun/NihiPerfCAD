@@ -1,0 +1,272 @@
+schema_version = 1
+id = "switch/dip_switch_8p"
+name = "DIP Switch 8-Pos (300mil)"
+category = "Switches & Relays"
+ref_prefix = "SW"
+default_value = "DIP_x8"
+description = "8-position DIP switch in 300mil footprint."
+variable_span = false
+kicad_footprints = ["SW_DIP_SPSTx08_Slide_9.78x22.50mm_W7.62mm_P2.54mm", "Button_Switch_THT:SW_DIP_SPSTx08"]
+kicad_symbols = ["Switch:SW_DIP_x08"]
+
+[name_i18n]
+ja = "DIPスイッチ 8連 (300mil)"
+"zh-CN" = "拨码开关 8位 (300mil)"
+"zh-TW" = "指撥開關 8位 (300mil)"
+ko = "DIP 스위치 8핀 (300mil)"
+de = "DIP-Schalter 8-fach (300mil)"
+fr = "Interrupteur DIP 8 pos. (300mil)"
+es = "Interruptor DIP 8 pos. (300mil)"
+
+[description_i18n]
+ja = "8連 DIP スイッチ（300mil幅）"
+"zh-CN" = "8 位拨码开关（300mil 宽）"
+
+[[pins]]
+number = "1"
+name = "1A"
+pos = { x = 0, y = 0 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "2"
+name = "2A"
+pos = { x = 0, y = 2540 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "3"
+name = "3A"
+pos = { x = 0, y = 5080 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "4"
+name = "4A"
+pos = { x = 0, y = 7620 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "5"
+name = "5A"
+pos = { x = 0, y = 10160 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "6"
+name = "6A"
+pos = { x = 0, y = 12700 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "7"
+name = "7A"
+pos = { x = 0, y = 15240 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "8"
+name = "8A"
+pos = { x = 0, y = 17780 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "9"
+name = "8B"
+pos = { x = 7620, y = 17780 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "10"
+name = "7B"
+pos = { x = 7620, y = 15240 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "11"
+name = "6B"
+pos = { x = 7620, y = 12700 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "12"
+name = "5B"
+pos = { x = 7620, y = 10160 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "13"
+name = "4B"
+pos = { x = 7620, y = 7620 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "14"
+name = "3B"
+pos = { x = 7620, y = 5080 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "15"
+name = "2B"
+pos = { x = 7620, y = 2540 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "16"
+name = "1B"
+pos = { x = 7620, y = 0 }
+drill_um = 850
+pad_um = 1600
+
+[[graphics]]
+kind = "rect"
+min = { x = 600, y = -1400 }
+max = { x = 7020, y = 19180 }
+fill = [204, 42, 42, 255]
+stroke = [248, 210, 210, 255]
+stroke_width_um = 220
+corner_radius_um = 250
+
+[[graphics]]
+kind = "rect"
+min = { x = 1900, y = -650 }
+max = { x = 5720, y = 650 }
+fill = [30, 35, 44, 255]
+stroke_width_um = 200
+corner_radius_um = 100
+
+[[graphics]]
+kind = "rect"
+min = { x = 2100, y = -500 }
+max = { x = 3600, y = 500 }
+fill = [248, 250, 252, 255]
+stroke_width_um = 200
+corner_radius_um = 80
+
+[[graphics]]
+kind = "rect"
+min = { x = 1900, y = 1890 }
+max = { x = 5720, y = 3190 }
+fill = [30, 35, 44, 255]
+stroke_width_um = 200
+corner_radius_um = 100
+
+[[graphics]]
+kind = "rect"
+min = { x = 2100, y = 2040 }
+max = { x = 3600, y = 3040 }
+fill = [248, 250, 252, 255]
+stroke_width_um = 200
+corner_radius_um = 80
+
+[[graphics]]
+kind = "rect"
+min = { x = 1900, y = 4430 }
+max = { x = 5720, y = 5730 }
+fill = [30, 35, 44, 255]
+stroke_width_um = 200
+corner_radius_um = 100
+
+[[graphics]]
+kind = "rect"
+min = { x = 2100, y = 4580 }
+max = { x = 3600, y = 5580 }
+fill = [248, 250, 252, 255]
+stroke_width_um = 200
+corner_radius_um = 80
+
+[[graphics]]
+kind = "rect"
+min = { x = 1900, y = 6970 }
+max = { x = 5720, y = 8270 }
+fill = [30, 35, 44, 255]
+stroke_width_um = 200
+corner_radius_um = 100
+
+[[graphics]]
+kind = "rect"
+min = { x = 2100, y = 7120 }
+max = { x = 3600, y = 8120 }
+fill = [248, 250, 252, 255]
+stroke_width_um = 200
+corner_radius_um = 80
+
+[[graphics]]
+kind = "rect"
+min = { x = 1900, y = 9510 }
+max = { x = 5720, y = 10810 }
+fill = [30, 35, 44, 255]
+stroke_width_um = 200
+corner_radius_um = 100
+
+[[graphics]]
+kind = "rect"
+min = { x = 2100, y = 9660 }
+max = { x = 3600, y = 10660 }
+fill = [248, 250, 252, 255]
+stroke_width_um = 200
+corner_radius_um = 80
+
+[[graphics]]
+kind = "rect"
+min = { x = 1900, y = 12050 }
+max = { x = 5720, y = 13350 }
+fill = [30, 35, 44, 255]
+stroke_width_um = 200
+corner_radius_um = 100
+
+[[graphics]]
+kind = "rect"
+min = { x = 2100, y = 12200 }
+max = { x = 3600, y = 13200 }
+fill = [248, 250, 252, 255]
+stroke_width_um = 200
+corner_radius_um = 80
+
+[[graphics]]
+kind = "rect"
+min = { x = 1900, y = 14590 }
+max = { x = 5720, y = 15890 }
+fill = [30, 35, 44, 255]
+stroke_width_um = 200
+corner_radius_um = 100
+
+[[graphics]]
+kind = "rect"
+min = { x = 2100, y = 14740 }
+max = { x = 3600, y = 15740 }
+fill = [248, 250, 252, 255]
+stroke_width_um = 200
+corner_radius_um = 80
+
+[[graphics]]
+kind = "rect"
+min = { x = 1900, y = 17130 }
+max = { x = 5720, y = 18430 }
+fill = [30, 35, 44, 255]
+stroke_width_um = 200
+corner_radius_um = 100
+
+[[graphics]]
+kind = "rect"
+min = { x = 2100, y = 17280 }
+max = { x = 3600, y = 18280 }
+fill = [248, 250, 252, 255]
+stroke_width_um = 200
+corner_radius_um = 80

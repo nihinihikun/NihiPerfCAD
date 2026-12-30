@@ -1,0 +1,42 @@
+schema_version = 1
+id = "inductor/axial_inductor"
+name = "Inductor (Axial)"
+category = "Inductors"
+ref_prefix = "L"
+default_value = "100uH"
+description = "Axial lead inductor (stretchable lead span)."
+variable_span = true
+default_span_um = 10160
+min_span_um = 2540
+span_body_length_um = 6400
+span_body_width_um = 2500
+span_body_color = [46, 139, 87, 255]
+kicad_footprints = ["L_Axial", "Inductor_THT:L_Axial"]
+kicad_symbols = ["Device:L"]
+
+[name_i18n]
+ja = "インダクタ (アキシャル)"
+"zh-CN" = "电感 (轴向)"
+"zh-TW" = "電感 (軸向)"
+ko = "인덕터 (액셜)"
+de = "Induktivität (Axial)"
+fr = "Inductance (Axial)"
+es = "Inductor (Axial)"
+
+[description_i18n]
+ja = "アキシャルリードインダクタ（伸縮対応）"
+"zh-CN" = "轴向色环电感（可拉伸跨距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 10160, y = 0 }
+drill_um = 800
+pad_um = 1500

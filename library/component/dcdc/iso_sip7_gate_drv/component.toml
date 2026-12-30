@@ -1,0 +1,81 @@
+schema_version = 1
+id = "dcdc/iso_sip7_gate_drv"
+name = "Isolated DC-DC SIP-7 Wide (5P)"
+category = "Power & DC-DC"
+ref_prefix = "PS"
+default_value = "ISO_SIP7W"
+description = "High-isolation gate-driver DC-DC converter in SIP-7 wide-gap package (e.g. MGJ2, R12P21503D)."
+variable_span = false
+kicad_footprints = ["Converter_DCDC_muRata_MGJ2Dxxxx_THT", "Converter_DCDC:Converter_DCDC_RECOM_RxxP2xxxxD_THT"]
+kicad_symbols = ["Converter_DCDC:MGJ2D121505SC"]
+
+[name_i18n]
+ja = "絶縁型DC/DC SIP-7 高絶縁 (5P)"
+"zh-CN" = "隔离型 DC-DC SIP-7 高隔离 (5P)"
+"zh-TW" = "隔離型 DC-DC SIP-7 高隔離 (5P)"
+ko = "절연형 DC-DC SIP-7 고절연 (5P)"
+de = "Isolierter DC-DC SIP-7 Wide (5P)"
+fr = "DC-DC isolé SIP-7 large (5P)"
+es = "DC-DC aislado SIP-7 ancho (5P)"
+
+[description_i18n]
+ja = "ゲートドライバ用 高絶縁DC/DCコンバータ SIP-7（MGJ2 / R12P21503D 等）"
+"zh-CN" = "栅极驱动高隔离 SIP-7 封装 DC-DC（如 MGJ2 / R12P21503D）"
+
+[[pins]]
+number = "1"
+name = "+VIN"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "2"
+name = "-VIN"
+pos = { x = 2540, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "5"
+name = "-VOUT"
+pos = { x = 10160, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "6"
+name = "COM"
+pos = { x = 12700, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "7"
+name = "+VOUT"
+pos = { x = 15240, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[graphics]]
+kind = "rect"
+min = { x = -2200, y = -7600 }
+max = { x = 17440, y = 2200 }
+fill = [24, 34, 52, 255]
+stroke = [125, 211, 252, 255]
+stroke_width_um = 240
+corner_radius_um = 250
+
+[[graphics]]
+kind = "circle"
+center = { x = -1200, y = 1000 }
+radius_um = 450
+fill = [248, 250, 252, 255]
+stroke_width_um = 200
+
+[[graphics]]
+kind = "text"
+pos = { x = 7620, y = -2800 }
+text = "GATE ISO"
+size_um = 1450
+color = [125, 211, 252, 255]

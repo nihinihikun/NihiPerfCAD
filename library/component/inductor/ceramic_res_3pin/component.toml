@@ -1,0 +1,53 @@
+schema_version = 1
+id = "inductor/ceramic_res_3pin"
+name = "Ceramic Resonator (2.54mm 3P)"
+category = "Inductors"
+ref_prefix = "Y"
+default_value = "16MHz"
+description = "3-pin ceramic resonator with built-in capacitors (2.54mm pitch)."
+variable_span = false
+kicad_footprints = ["Resonator_MuRata_CSTLS", "Crystal:Resonator_3Pin"]
+kicad_symbols = ["Device:Resonator"]
+
+[name_i18n]
+ja = "セラミック発振子 (2.54mm 3P)"
+"zh-CN" = "陶瓷谐振器 (2.54mm 3P)"
+"zh-TW" = "陶瓷諧振器 (2.54mm 3P)"
+ko = "세라믹 공진자 (2.54mm 3P)"
+de = "Keramikresonator (2.54mm 3P)"
+fr = "Résonateur céramique (2.54mm 3P)"
+es = "Resonador cerámico (2.54mm 3P)"
+
+[description_i18n]
+ja = "コンデンサ内蔵 3ピン セラミック発振子（2.54mmピッチ）"
+"zh-CN" = "三脚内置电容陶瓷谐振器（2.54mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "2"
+name = "GND"
+pos = { x = 2540, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 5080, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[graphics]]
+kind = "rect"
+min = { x = -1200, y = -1400 }
+max = { x = 6280, y = 1400 }
+fill = [48, 124, 188, 255]
+stroke = [191, 219, 254, 255]
+stroke_width_um = 200
+corner_radius_um = 700

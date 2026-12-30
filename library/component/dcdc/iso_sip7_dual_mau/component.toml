@@ -1,0 +1,81 @@
+schema_version = 1
+id = "dcdc/iso_sip7_dual_mau"
+name = "Isolated DC-DC SIP-7 (5P)"
+category = "Power & DC-DC"
+ref_prefix = "PS"
+default_value = "ISO_SIP7"
+description = "Isolated dual-output DC-DC converter in SIP-7 package (e.g. MAU108)."
+variable_span = false
+kicad_footprints = ["Converter_DCDC_RECOM_RxxP2xxD_THT", "Converter_DCDC:Converter_DCDC_TRACO_TMA-xxxxD_THT"]
+kicad_symbols = ["Converter_DCDC:MAU108", "Converter_DCDC:B0515S-1WR3"]
+
+[name_i18n]
+ja = "絶縁型DC/DC SIP-7 (5P)"
+"zh-CN" = "隔离型 DC-DC SIP-7 (5P)"
+"zh-TW" = "隔離型 DC-DC SIP-7 (5P)"
+ko = "절연형 DC-DC SIP-7 (5P)"
+de = "Isolierter DC-DC SIP-7 (5P)"
+fr = "DC-DC isolé SIP-7 (5P)"
+es = "DC-DC aislado SIP-7 (5P)"
+
+[description_i18n]
+ja = "絶縁型 両電源DC/DCコンバータ SIP-7 パッケージ（MAU108 等）"
+"zh-CN" = "SIP-7 封装双路隔离型 DC-DC（如 MAU108）"
+
+[[pins]]
+number = "1"
+name = "+VIN"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "-VIN"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "-VOUT"
+pos = { x = 7620, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "COM"
+pos = { x = 10160, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "6"
+name = "+VOUT"
+pos = { x = 12700, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -2200, y = -5200 }
+max = { x = 17400, y = 2000 }
+fill = [26, 30, 38, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 220
+
+[[graphics]]
+kind = "circle"
+center = { x = -1200, y = 900 }
+radius_um = 450
+fill = [248, 250, 252, 255]
+stroke_width_um = 200
+
+[[graphics]]
+kind = "text"
+pos = { x = 7600, y = -1800 }
+text = "ISO ±V SIP7"
+size_um = 1350
+color = [56, 189, 248, 255]

@@ -1,0 +1,42 @@
+schema_version = 1
+id = "capacitor/ceramic_5mm"
+name = "Ceramic Capacitor (Stretchable)"
+category = "Capacitors"
+ref_prefix = "C"
+default_value = "0.1uF"
+description = "Radial ceramic capacitor with stretchable lead span."
+variable_span = true
+default_span_um = 5080
+min_span_um = 2540
+span_body_length_um = 4000
+span_body_width_um = 2200
+span_body_color = [224, 146, 54, 255]
+kicad_footprints = ["C_Disc", "C_Rect_L4", "Capacitor_THT:C_Disc"]
+kicad_symbols = ["Device:C"]
+
+[name_i18n]
+ja = "セラミックコンデンサ (伸縮)"
+"zh-CN" = "陶瓷电容 (可拉伸)"
+"zh-TW" = "陶瓷電容 (可拉伸)"
+ko = "세라믹 커패시터 (가변)"
+de = "Keramikkondensator (Variabel)"
+fr = "Condensateur céramique (Variable)"
+es = "Condensador cerámico (Variable)"
+
+[description_i18n]
+ja = "リード伸縮対応セラミックコンデンサ"
+"zh-CN" = "可拉伸跨距陶瓷电容"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 5080, y = 0 }
+drill_um = 800
+pad_um = 1500

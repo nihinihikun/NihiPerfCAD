@@ -1,0 +1,102 @@
+schema_version = 1
+id = "ic/sip9_254mm"
+name = "SIP-9 (2.54mm)"
+category = "ICs & Sockets"
+ref_prefix = "U"
+default_value = "SIP-9"
+description = "SIP-9 vertical inline package (2.54mm pitch)."
+variable_span = false
+kicad_footprints = ["SIP-9_21.54x3mm_P2.54mm", "Package_SIP:SIP-9"]
+kicad_symbols = ["Driver_Motor:TA7291P"]
+
+[name_i18n]
+ja = "SIP-9 (2.54mm)"
+"zh-CN" = "SIP-9 (2.54mm)"
+"zh-TW" = "SIP-9 (2.54mm)"
+ko = "SIP-9 (2.54mm)"
+de = "SIP-9 (2.54mm)"
+fr = "SIP-9 (2.54mm)"
+es = "SIP-9 (2.54mm)"
+
+[description_i18n]
+ja = "SIP-9 縦型パッケージ（2.54mmピッチ）"
+"zh-CN" = "SIP-9 单列直插封装（2.54mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "4"
+pos = { x = 7620, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "5"
+pos = { x = 10160, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "6"
+name = "6"
+pos = { x = 12700, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "7"
+name = "7"
+pos = { x = 15240, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "8"
+name = "8"
+pos = { x = 17780, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "9"
+name = "9"
+pos = { x = 20320, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -1200, y = -1800 }
+max = { x = 21520, y = 1800 }
+fill = [32, 37, 46, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 220
+corner_radius_um = 200
+
+[[graphics]]
+kind = "circle"
+center = { x = 0, y = -900 }
+radius_um = 450
+fill = [248, 250, 252, 255]
+stroke_width_um = 200

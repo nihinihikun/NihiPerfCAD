@@ -1,0 +1,152 @@
+schema_version = 1
+id = "switch/dip_switch_4p"
+name = "DIP Switch 4-Pos (300mil)"
+category = "Switches & Relays"
+ref_prefix = "SW"
+default_value = "DIP_x4"
+description = "4-position DIP switch in 300mil footprint."
+variable_span = false
+kicad_footprints = ["SW_DIP_SPSTx04_Slide_9.78x12.34mm_W7.62mm_P2.54mm", "Button_Switch_THT:SW_DIP_SPSTx04"]
+kicad_symbols = ["Switch:SW_DIP_x04"]
+
+[name_i18n]
+ja = "DIPスイッチ 4連 (300mil)"
+"zh-CN" = "拨码开关 4位 (300mil)"
+"zh-TW" = "指撥開關 4位 (300mil)"
+ko = "DIP 스위치 4핀 (300mil)"
+de = "DIP-Schalter 4-fach (300mil)"
+fr = "Interrupteur DIP 4 pos. (300mil)"
+es = "Interruptor DIP 4 pos. (300mil)"
+
+[description_i18n]
+ja = "4連 DIP スイッチ（300mil幅）"
+"zh-CN" = "4 位拨码开关（300mil 宽）"
+
+[[pins]]
+number = "1"
+name = "1A"
+pos = { x = 0, y = 0 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "2"
+name = "2A"
+pos = { x = 0, y = 2540 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "3"
+name = "3A"
+pos = { x = 0, y = 5080 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "4"
+name = "4A"
+pos = { x = 0, y = 7620 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "5"
+name = "4B"
+pos = { x = 7620, y = 7620 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "6"
+name = "3B"
+pos = { x = 7620, y = 5080 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "7"
+name = "2B"
+pos = { x = 7620, y = 2540 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "8"
+name = "1B"
+pos = { x = 7620, y = 0 }
+drill_um = 850
+pad_um = 1600
+
+[[graphics]]
+kind = "rect"
+min = { x = 600, y = -1400 }
+max = { x = 7020, y = 9020 }
+fill = [204, 42, 42, 255]
+stroke = [248, 210, 210, 255]
+stroke_width_um = 220
+corner_radius_um = 250
+
+[[graphics]]
+kind = "rect"
+min = { x = 1900, y = -650 }
+max = { x = 5720, y = 650 }
+fill = [30, 35, 44, 255]
+stroke_width_um = 200
+corner_radius_um = 100
+
+[[graphics]]
+kind = "rect"
+min = { x = 2100, y = -500 }
+max = { x = 3600, y = 500 }
+fill = [248, 250, 252, 255]
+stroke_width_um = 200
+corner_radius_um = 80
+
+[[graphics]]
+kind = "rect"
+min = { x = 1900, y = 1890 }
+max = { x = 5720, y = 3190 }
+fill = [30, 35, 44, 255]
+stroke_width_um = 200
+corner_radius_um = 100
+
+[[graphics]]
+kind = "rect"
+min = { x = 2100, y = 2040 }
+max = { x = 3600, y = 3040 }
+fill = [248, 250, 252, 255]
+stroke_width_um = 200
+corner_radius_um = 80
+
+[[graphics]]
+kind = "rect"
+min = { x = 1900, y = 4430 }
+max = { x = 5720, y = 5730 }
+fill = [30, 35, 44, 255]
+stroke_width_um = 200
+corner_radius_um = 100
+
+[[graphics]]
+kind = "rect"
+min = { x = 2100, y = 4580 }
+max = { x = 3600, y = 5580 }
+fill = [248, 250, 252, 255]
+stroke_width_um = 200
+corner_radius_um = 80
+
+[[graphics]]
+kind = "rect"
+min = { x = 1900, y = 6970 }
+max = { x = 5720, y = 8270 }
+fill = [30, 35, 44, 255]
+stroke_width_um = 200
+corner_radius_um = 100
+
+[[graphics]]
+kind = "rect"
+min = { x = 2100, y = 7120 }
+max = { x = 3600, y = 8120 }
+fill = [248, 250, 252, 255]
+stroke_width_um = 200
+corner_radius_um = 80

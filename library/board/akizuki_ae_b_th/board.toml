@@ -1,0 +1,59 @@
+schema_version = 1
+id = "akizuki_ae_b_th"
+name = "Akizuki Type-B Double-Sided PTH (95x72mm)"
+manufacturer = "Akizuki Denshi"
+part_number = "AE-B-TH"
+description = "Standard Type-B double-sided PTH perfboard, 2.54mm pitch, 34x26 holes with corner mounting holes"
+board_type = "double_sided_pth"
+pitch_x_um = 2540
+pitch_y_um = 2540
+board_color = [28, 102, 66, 255]
+
+[name_i18n]
+ja = "秋月 Bタイプ 両面スルーホール (95x72mm)"
+"zh-CN" = "秋月 B 型 双面通孔板 (95x72mm)"
+"zh-TW" = "秋月 B 型 雙面貫孔板 (95x72mm)"
+ko = "아키즈키 B타입 양면 스루홀 (95x72mm)"
+de = "Akizuki Typ-B Doppelseitig PTH (95x72mm)"
+fr = "Akizuki Type-B Double face PTH (95x72mm)"
+es = "Akizuki Tipo-B Doble cara PTH (95x72mm)"
+
+[description_i18n]
+ja = "標準Bサイズ 両面スルーホール 2.54mmピッチ 34x26穴 四隅取付穴付き"
+"zh-CN" = "标准B尺寸双面通孔板，2.54mm 间距，34x26 孔，四角带安装孔"
+"zh-TW" = "標準B尺寸雙面貫孔板，2.54mm 間距，34x26 孔，四角附安裝孔"
+ko = "표준 B사이즈 양면 스루홀, 2.54mm 피치, 34x26홀, 모서리 마운팅 홀 포함"
+
+[outline]
+shape = "rect"
+width_um = 95000
+height_um = 72000
+corner_radius_um = 1200
+
+[[hole_grids]]
+origin_x_um = 5590
+origin_y_um = 4250
+cols = 34
+rows = 26
+pitch_x_um = 2540
+pitch_y_um = 2540
+hole_diameter_um = 900
+pad_diameter_um = 1800
+clip_to_outline = true
+clip_margin_um = 1200
+
+[[mounting_holes]]
+pos = { x = 4000, y = 4000 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 91000, y = 4000 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 4000, y = 68000 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 91000, y = 68000 }
+diameter_um = 3200

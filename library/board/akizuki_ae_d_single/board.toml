@@ -1,0 +1,58 @@
+schema_version = 1
+id = "akizuki_ae_d_single"
+name = "Akizuki Type-D Single-Sided (47x36mm)"
+manufacturer = "Akizuki Denshi"
+part_number = "AE-D-SS"
+description = "Ultra-compact Type-D single-sided perfboard, 2.54mm pitch, 16x12 holes"
+board_type = "single_sided"
+pitch_x_um = 2540
+pitch_y_um = 2540
+board_color = [178, 136, 80, 255]
+
+[name_i18n]
+ja = "秋月 Dタイプ 片面 (47x36mm)"
+"zh-CN" = "秋月 D 型 单面板 (47x36mm)"
+"zh-TW" = "秋月 D 型 單面板 (47x36mm)"
+ko = "아키즈키 D타입 단면 (47x36mm)"
+de = "Akizuki Typ-D Einseitig (47x36mm)"
+fr = "Akizuki Type-D Simple face (47x36mm)"
+es = "Akizuki Tipo-D Una cara (47x36mm)"
+
+[description_i18n]
+ja = "超小型Dサイズ 片面ユニバーサル基板 2.54mmピッチ 16x12穴"
+"zh-CN" = "超小型D尺寸单面洞洞板，2.54mm 间距，16x12 孔"
+"zh-TW" = "超小型D尺寸單面萬用板，2.54mm 間距，16x12 孔"
+
+[outline]
+shape = "rect"
+width_um = 47000
+height_um = 36000
+corner_radius_um = 1200
+
+[[hole_grids]]
+origin_x_um = 4450
+origin_y_um = 4030
+cols = 16
+rows = 12
+pitch_x_um = 2540
+pitch_y_um = 2540
+hole_diameter_um = 900
+pad_diameter_um = 1800
+clip_to_outline = true
+clip_margin_um = 1200
+
+[[mounting_holes]]
+pos = { x = 3200, y = 3200 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 43800, y = 3200 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 3200, y = 32800 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 43800, y = 32800 }
+diameter_um = 3200

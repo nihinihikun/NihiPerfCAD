@@ -1,0 +1,76 @@
+schema_version = 1
+id = "transistor/to247_4pin"
+name = "TO-247-4 (Vertical)"
+category = "Transistors & FETs"
+ref_prefix = "Q"
+default_value = "TO-247-4"
+description = "TO-247-4 4-pin Kelvin-source vertical package."
+variable_span = false
+kicad_footprints = ["TO-247-4_Vertical", "Package_TO_SOT_THT:TO-247-4_Vertical"]
+kicad_symbols = ["Device:Q_NMOS_DSKG", "Transistor_FET:C3M0032120K"]
+
+[name_i18n]
+ja = "TO-247-4 (縦型)"
+"zh-CN" = "TO-247-4 (立式)"
+"zh-TW" = "TO-247-4 (立式)"
+ko = "TO-247-4 (수직)"
+de = "TO-247-4 (Vertikal)"
+fr = "TO-247-4 (Vertical)"
+es = "TO-247-4 (Vertical)"
+
+[description_i18n]
+ja = "TO-247-4 縦型 4ピンパッケージ（ケルビンソース端子付き SiC MOSFET 等）"
+"zh-CN" = "TO-247-4 立式 4 脚封装（带开尔文源极引脚）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 1400
+pad_um = 2400
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 5080, y = 0 }
+drill_um = 1400
+pad_um = 2400
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 7620, y = 0 }
+drill_um = 1100
+pad_um = 1900
+
+[[pins]]
+number = "4"
+name = "4"
+pos = { x = 10160, y = 0 }
+drill_um = 1100
+pad_um = 1900
+
+[[graphics]]
+kind = "rect"
+min = { x = -2800, y = -2800 }
+max = { x = 12960, y = 2500 }
+fill = [24, 34, 48, 255]
+stroke = [125, 211, 252, 255]
+stroke_width_um = 260
+corner_radius_um = 250
+
+[[graphics]]
+kind = "rect"
+min = { x = -2800, y = -2800 }
+max = { x = 12960, y = -1400 }
+fill = [196, 206, 218, 255]
+stroke = [100, 116, 139, 255]
+stroke_width_um = 180
+corner_radius_um = 100
+
+[[graphics]]
+kind = "text"
+pos = { x = 5080, y = 600 }
+text = "TO-247-4"
+size_um = 1200
+color = [186, 230, 253, 255]

@@ -1,0 +1,76 @@
+schema_version = 1
+id = "dcdc/ae_tps63802_buckboost"
+name = "AE-TPS63802 (4P)"
+category = "Power & DC-DC"
+ref_prefix = "U"
+default_value = "AE-TPS63802"
+description = "Akizuki AE-TPS63802 buck-boost DC-DC module (4-pin 2.54mm)."
+variable_span = false
+kicad_footprints = ["AE-TPS63802", "PinHeader_1x04_P2.54mm_Vertical"]
+kicad_symbols = ["Regulator_Switching:TPS63802"]
+
+[name_i18n]
+ja = "AE-TPS63802 (4P)"
+"zh-CN" = "AE-TPS63802 (4P)"
+"zh-TW" = "AE-TPS63802 (4P)"
+ko = "AE-TPS63802 (4P)"
+de = "AE-TPS63802 (4P)"
+fr = "AE-TPS63802 (4P)"
+es = "AE-TPS63802 (4P)"
+
+[description_i18n]
+ja = "秋月 AE-TPS63802 昇降圧DC/DCモジュール（4ピン 2.54mm）"
+"zh-CN" = "秋月 AE-TPS63802 升降压 DC-DC 模块（4 脚 2.54mm）"
+
+[[pins]]
+number = "1"
+name = "VIN"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[pins]]
+number = "2"
+name = "GND"
+pos = { x = 2540, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[pins]]
+number = "3"
+name = "VOUT"
+pos = { x = 5080, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[pins]]
+number = "4"
+name = "EN"
+pos = { x = 7620, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[graphics]]
+kind = "rect"
+min = { x = -3600, y = -13800 }
+max = { x = 11220, y = 1800 }
+fill = [22, 108, 72, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 350
+
+[[graphics]]
+kind = "rect"
+min = { x = -2000, y = -11800 }
+max = { x = 1800, y = -8000 }
+fill = [36, 98, 178, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 160
+corner_radius_um = 120
+
+[[graphics]]
+kind = "text"
+pos = { x = 4600, y = -6800 }
+text = "TPS63802"
+size_um = 1300
+color = [248, 250, 252, 255]

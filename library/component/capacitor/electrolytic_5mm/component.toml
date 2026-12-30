@@ -1,0 +1,61 @@
+schema_version = 1
+id = "capacitor/electrolytic_5mm"
+name = "Electrolytic Capacitor D5mm (2.54mm)"
+category = "Capacitors"
+ref_prefix = "C"
+default_value = "100uF"
+description = "Aluminum electrolytic capacitor, 5mm diameter, 2.54mm pitch."
+variable_span = false
+kicad_footprints = ["CP_Radial_D5.0mm", "Capacitor_THT:CP_Radial"]
+kicad_symbols = ["Device:C_Polarized", "Device:CP"]
+
+[name_i18n]
+ja = "電解コンデンサ φ5mm (2.54mm)"
+"zh-CN" = "电解电容 φ5mm (2.54mm)"
+"zh-TW" = "電解電容 φ5mm (2.54mm)"
+ko = "전해 커패시터 φ5mm (2.54mm)"
+de = "Elko D5mm (2.54mm)"
+fr = "Condensateur électrolytique D5mm (2.54mm)"
+es = "Condensador electrolítico D5mm (2.54mm)"
+
+[description_i18n]
+ja = "φ5mm アルミ電解コンデンサ（2.54mmピッチ）"
+"zh-CN" = "φ5mm 铝电解电容（2.54mm 间距）"
+
+[[pins]]
+number = "1"
+name = "+"
+pos = { x = 0, y = 0 }
+drill_um = 800
+pad_um = 1600
+
+[[pins]]
+number = "2"
+name = "-"
+pos = { x = 2540, y = 0 }
+drill_um = 800
+pad_um = 1600
+
+[[graphics]]
+kind = "circle"
+center = { x = 1270, y = 0 }
+radius_um = 2500
+fill = [30, 58, 138, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 220
+
+[[graphics]]
+kind = "rect"
+min = { x = 2350, y = -1700 }
+max = { x = 3350, y = 1700 }
+fill = [203, 213, 225, 230]
+stroke = [148, 163, 184, 255]
+stroke_width_um = 120
+corner_radius_um = 300
+
+[[graphics]]
+kind = "text"
+pos = { x = -300, y = -1100 }
+text = "+"
+size_um = 1400
+color = [248, 113, 113, 255]

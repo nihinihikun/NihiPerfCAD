@@ -1,0 +1,67 @@
+schema_version = 1
+id = "connector/usb_b_4p"
+name = "USB Type-B Jack (4P)"
+category = "Connectors & Headers"
+ref_prefix = "J"
+default_value = "USB_B"
+description = "Through-hole USB Type-B receptacle aligned to 2.54mm perfboard grid (4 signal pins)."
+variable_span = false
+kicad_footprints = ["USB_B_OST_USB-B1HSxx_Horizontal", "Connector_USB:USB_B_OST_USB-B1HSxx_Horizontal"]
+kicad_symbols = ["Connector:USB_B"]
+
+[name_i18n]
+ja = "USB Type-B コネクタ (4P)"
+"zh-CN" = "USB Type-B 母座 (4P)"
+"zh-TW" = "USB Type-B 母座 (4P)"
+ko = "USB Type-B 커넥터 (4P)"
+de = "USB Typ-B Buchse (4P)"
+fr = "Connecteur USB Type-B (4P)"
+es = "Conector USB Tipo-B (4P)"
+
+[description_i18n]
+ja = "基板取付用 USB Type-B メスコネクタ（2.54mmグリッド対応 4ピン）"
+"zh-CN" = "直插式 USB Type-B 母座（兼容 2.54mm 栅格，4 信号脚）"
+
+[[pins]]
+number = "1"
+name = "VBUS"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "D-"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "D+"
+pos = { x = 2540, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "GND"
+pos = { x = 0, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -4800, y = -2500 }
+max = { x = 7340, y = 14040 }
+stroke = [71, 85, 105, 255]
+stroke_width_um = 240
+corner_radius_um = 250
+fill = [186, 196, 210, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 1270, y = 8040 }
+text = "USB-B"
+size_um = 1400
+color = [15, 23, 42, 255]

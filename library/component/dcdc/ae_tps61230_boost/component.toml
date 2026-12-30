@@ -1,0 +1,67 @@
+schema_version = 1
+id = "dcdc/ae_tps61230_boost"
+name = "AE-TPS61230 (4P)"
+category = "Power & DC-DC"
+ref_prefix = "U"
+default_value = "TPS61230"
+description = "TPS61230 5V boost DC-DC module (4-pin 2.54mm)."
+variable_span = false
+kicad_footprints = ["TPS61230_Module", "PinHeader_1x04_P2.54mm_Vertical"]
+kicad_symbols = ["TPS61230ARRNSR:TPS61230ARNSR"]
+
+[name_i18n]
+ja = "AE-TPS61230 (4P)"
+"zh-CN" = "AE-TPS61230 (4P)"
+"zh-TW" = "AE-TPS61230 (4P)"
+ko = "AE-TPS61230 (4P)"
+de = "AE-TPS61230 (4P)"
+fr = "AE-TPS61230 (4P)"
+es = "AE-TPS61230 (4P)"
+
+[description_i18n]
+ja = "TPS61230 5V 昇圧DC/DCモジュール（4ピン 2.54mm）"
+"zh-CN" = "TPS61230 5V 升压 DC-DC 模块（4 脚 2.54mm）"
+
+[[pins]]
+number = "1"
+name = "VIN"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[pins]]
+number = "2"
+name = "GND"
+pos = { x = 2540, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[pins]]
+number = "3"
+name = "VOUT"
+pos = { x = 5080, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[pins]]
+number = "4"
+name = "EN"
+pos = { x = 7620, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[graphics]]
+kind = "rect"
+min = { x = -2400, y = -12400 }
+max = { x = 10020, y = 1800 }
+fill = [22, 92, 134, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 350
+
+[[graphics]]
+kind = "text"
+pos = { x = 3810, y = -5800 }
+text = "TPS61230"
+size_um = 1250
+color = [248, 250, 252, 255]

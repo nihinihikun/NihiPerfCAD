@@ -1,0 +1,89 @@
+schema_version = 1
+id = "switch/dip_rotary_10p"
+name = "DIP Rotary Switch 0-9 (6P)"
+category = "Switches & Relays"
+ref_prefix = "SW"
+default_value = "BCD_0-9"
+description = "10-position BCD DIP rotary coded switch (0-9, 300mil width, 6-pin 1-C-2 / 4-C-8)."
+variable_span = false
+kicad_footprints = ["SW_DIP_Rotary_10x10mm"]
+kicad_symbols = ["Switch:SW_Coded_SH-7010"]
+
+[name_i18n]
+ja = "DIP ロータリースイッチ 0-9 (6P)"
+"zh-CN" = "DIP 旋转编码开关 0-9 (6P)"
+"zh-TW" = "DIP 旋轉編碼開關 0-9 (6P)"
+ko = "DIP 로터리 스위치 0-9 (6P)"
+de = "DIP-Drehcodierschalter 0-9 (6P)"
+fr = "Commutateur rotatif DIP 0-9 (6P)"
+es = "Interruptor rotativo DIP 0-9 (6P)"
+
+[description_i18n]
+ja = "10ポジション BCD DIP ロータリースイッチ（0〜9，300mil幅 6ピン）"
+"zh-CN" = "10 档 BCD 码 DIP 旋转开关（0–9，300mil 宽 6 脚）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "C"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "2"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "4"
+pos = { x = 0, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "C"
+pos = { x = 2540, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "6"
+name = "8"
+pos = { x = 5080, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -2400, y = -1200 }
+max = { x = 7480, y = 8820 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [37, 99, 235, 255]
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = 3810 }
+radius_um = 3100
+stroke = [51, 65, 85, 255]
+stroke_width_um = 180
+fill = [241, 245, 249, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 2540, y = 3810 }
+text = "0-9"
+size_um = 1200
+color = [15, 23, 42, 255]

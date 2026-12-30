@@ -1,0 +1,61 @@
+schema_version = 1
+id = "switch/toggle_switch_spdt"
+name = "Toggle Switch SPDT (3P 2.54mm)"
+category = "Switches & Relays"
+ref_prefix = "SW"
+default_value = "SW_TOGGLE"
+description = "3-pin PCB mount mini toggle switch (2.54mm pitch)."
+variable_span = false
+kicad_footprints = ["SW_CuK_OS102011MA1QN1_SPDT_Angled", "Button_Switch_THT:SW_Toggle_SPDT"]
+kicad_symbols = ["Switch:SW_SPDT"]
+
+[name_i18n]
+ja = "トグルスイッチ SPDT (3P 2.54mm)"
+"zh-CN" = "拨杆开关 SPDT (3P 2.54mm)"
+"zh-TW" = "搖頭開關 SPDT (3P 2.54mm)"
+ko = "토글 스위치 SPDT (3P 2.54mm)"
+de = "Kippschalter SPDT (3P 2.54mm)"
+fr = "Interrupteur levier SPDT (3P 2.54mm)"
+es = "Interruptor palanca SPDT (3P 2.54mm)"
+
+[description_i18n]
+ja = "基板用小型トグルスイッチ SPDT（3ピン 2.54mmピッチ）"
+"zh-CN" = "直插小型拨杆开关 SPDT（3 脚 2.54mm）"
+
+[[pins]]
+number = "1"
+name = "A"
+pos = { x = 0, y = 0 }
+drill_um = 1000
+pad_um = 1800
+
+[[pins]]
+number = "2"
+name = "COM"
+pos = { x = 2540, y = 0 }
+drill_um = 1000
+pad_um = 1800
+
+[[pins]]
+number = "3"
+name = "B"
+pos = { x = 5080, y = 0 }
+drill_um = 1000
+pad_um = 1800
+
+[[graphics]]
+kind = "rect"
+min = { x = -1600, y = -2400 }
+max = { x = 6680, y = 2400 }
+fill = [36, 98, 178, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 220
+corner_radius_um = 250
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = 0 }
+radius_um = 1450
+fill = [206, 214, 224, 255]
+stroke = [71, 85, 105, 255]
+stroke_width_um = 180

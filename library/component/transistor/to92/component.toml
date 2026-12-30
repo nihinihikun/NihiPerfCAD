@@ -1,0 +1,73 @@
+schema_version = 1
+id = "transistor/to92"
+name = "TO-92"
+category = "Transistors & FETs"
+ref_prefix = "Q"
+default_value = "TO-92"
+description = "Generic TO-92 3-pin package on 2.54mm grid (BJT, MOSFET, 78Lxx regulator, etc.)."
+variable_span = false
+kicad_footprints = ["TO-92_Inline_Wide", "Package_TO_SOT_THT:TO-92", "Package_TO_SOT_THT:TO-92_Inline_Wide", "Package_TO_SOT_THT:TO-92_Inline"]
+kicad_symbols = ["Transistor_BJT:2SC1815", "Device:Q_NPN", "Transistor_BJT:2SA1015", "Device:Q_PNP_ECB", "Transistor_BJT:2N3904", "Transistor_BJT:PN2222A", "Device:Q_NPN_EBC", "Transistor_FET:2N7000", "Transistor_FET:BS170", "Device:Q_NMOS_SGD", "Regulator_Linear:L78L05_TO92", "Regulator_Linear:LM78L05_TO92"]
+
+[name_i18n]
+ja = "TO-92"
+"zh-CN" = "TO-92"
+"zh-TW" = "TO-92"
+ko = "TO-92"
+de = "TO-92"
+fr = "TO-92"
+es = "TO-92"
+
+[description_i18n]
+ja = "汎用 TO-92 3ピンパッケージ（2.54mmピッチ．トランジスタ・小信号FET・78L系兼用）"
+"zh-CN" = "通用 TO-92 3 脚封装（2.54mm 间距，适用于三极管/小信号 MOSFET/78L 稳压器等）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 750
+pad_um = 1500
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 2540, y = 0 }
+drill_um = 750
+pad_um = 1500
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 5080, y = 0 }
+drill_um = 750
+pad_um = 1500
+
+[[graphics]]
+kind = "polyline"
+closed = true
+fill = [35, 39, 48, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 220
+points = [{ x = -200, y = 1300 }, { x = 5280, y = 1300 }, { x = 5000, y = -900 }, { x = 3800, y = -1900 }, { x = 1280, y = -1900 }, { x = 80, y = -900 }]
+
+[[graphics]]
+kind = "text"
+pos = { x = 0, y = 750 }
+text = "1"
+size_um = 900
+color = [226, 232, 240, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 2540, y = 750 }
+text = "2"
+size_um = 900
+color = [226, 232, 240, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 5080, y = 750 }
+text = "3"
+size_um = 900
+color = [226, 232, 240, 255]

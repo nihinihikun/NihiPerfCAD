@@ -1,0 +1,88 @@
+schema_version = 1
+id = "ic/dip8_300mil"
+name = "DIP-8 (300mil)"
+category = "ICs & Sockets"
+ref_prefix = "U"
+default_value = "DIP-8"
+description = "DIP-8 package (300mil / 7.62mm width)."
+variable_span = false
+kicad_footprints = ["DIP-8_W7.62mm", "Package_DIP:DIP-8_W7.62mm", "SOIC-8_3.9x4.9mm_P1.27mm", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"]
+kicad_symbols = ["Timer:NE555", "Amplifier_Operational:LM358", "Device:Q_NMOS_SSSGDDDD", "Transistor_FET:AO4407A"]
+
+[name_i18n]
+ja = "DIP-8 (300mil)"
+"zh-CN" = "DIP-8 (300mil)"
+"zh-TW" = "DIP-8 (300mil)"
+ko = "DIP-8 (300mil)"
+de = "DIP-8 (300mil)"
+fr = "DIP-8 (300mil)"
+es = "DIP-8 (300mil)"
+
+[description_i18n]
+ja = "DIP-8 パッケージ（300mil / 7.62mm幅）"
+"zh-CN" = "DIP-8 封装（300mil / 7.62mm 宽）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 0, y = 2540 }
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 0, y = 5080 }
+
+[[pins]]
+number = "4"
+name = "4"
+pos = { x = 0, y = 7620 }
+
+[[pins]]
+number = "5"
+name = "5"
+pos = { x = 7620, y = 7620 }
+
+[[pins]]
+number = "6"
+name = "6"
+pos = { x = 7620, y = 5080 }
+
+[[pins]]
+number = "7"
+name = "7"
+pos = { x = 7620, y = 2540 }
+
+[[pins]]
+number = "8"
+name = "8"
+pos = { x = 7620, y = 0 }
+
+[[graphics]]
+kind = "rect"
+min = { x = 650, y = -1150 }
+max = { x = 6970, y = 8770 }
+fill = [30, 34, 42, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 220
+corner_radius_um = 300
+
+[[graphics]]
+kind = "circle"
+center = { x = 3810, y = -1150 }
+radius_um = 900
+fill = [71, 85, 105, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 180
+
+[[graphics]]
+kind = "circle"
+center = { x = 1800, y = 100 }
+radius_um = 550
+fill = [248, 250, 252, 255]
+stroke = [148, 163, 184, 255]
+stroke_width_um = 120

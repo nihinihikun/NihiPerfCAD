@@ -1,0 +1,41 @@
+schema_version = 1
+id = "akizuki_round_27mm"
+name = "Akizuki Mini Round PTH (D27mm)"
+manufacturer = "Akizuki Denshi"
+part_number = "AE-ROUND-27"
+description = "27mm diameter mini round double-sided PTH perfboard (bottle-cap size), 2.54mm pitch"
+board_type = "double_sided_pth"
+pitch_x_um = 2540
+pitch_y_um = 2540
+board_color = [32, 106, 76, 255]
+
+[name_i18n]
+ja = "秋月 超小型丸型 両面スルーホール (φ27mm)"
+"zh-CN" = "秋月 迷你圆形 双面通孔板 (φ27mm)"
+"zh-TW" = "秋月 迷你圓形 雙面貫孔板 (φ27mm)"
+ko = "아키즈키 초소형 원형 양면 스루홀 (φ27mm)"
+de = "Akizuki Mini-Rund PTH (D27mm)"
+fr = "Akizuki Mini ronde PTH (D27mm)"
+es = "Akizuki Mini redonda PTH (D27mm)"
+
+[description_i18n]
+ja = "直径27mm 超小型丸型両面スルーホール基板（ペットボトルキャップサイズ）2.54mmピッチ"
+"zh-CN" = "直径 27mm 迷你圆形双面通孔洞洞板，2.54mm 间距"
+"zh-TW" = "直徑 27mm 迷你圓形雙面貫孔萬用板，2.54mm 間距"
+
+[outline]
+shape = "circle"
+center = { x = 13500, y = 13500 }
+diameter_um = 27000
+
+[[hole_grids]]
+origin_x_um = 2070
+origin_y_um = 2070
+cols = 10
+rows = 10
+pitch_x_um = 2540
+pitch_y_um = 2540
+hole_diameter_um = 900
+pad_diameter_um = 1750
+clip_to_outline = true
+clip_margin_um = 1500

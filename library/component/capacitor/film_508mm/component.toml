@@ -1,0 +1,46 @@
+schema_version = 1
+id = "capacitor/film_508mm"
+name = "Film Capacitor Box (5.08mm)"
+category = "Capacitors"
+ref_prefix = "C"
+default_value = "0.1uF"
+description = "Box film capacitor with 5.08mm pin pitch."
+variable_span = false
+kicad_footprints = ["C_Rect_L7.2mm_W3.5mm_P5.00mm", "Capacitor_THT:C_Rect_L7.2mm"]
+kicad_symbols = ["Device:C"]
+
+[name_i18n]
+ja = "フィルムコンデンサ (5.08mm)"
+"zh-CN" = "盒式薄膜电容 (5.08mm)"
+"zh-TW" = "盒式薄膜電容 (5.08mm)"
+ko = "필름 커패시터 (5.08mm)"
+de = "Folienkondensator Box (5.08mm)"
+fr = "Condensateur film boîtier (5.08mm)"
+es = "Condensador película caja (5.08mm)"
+
+[description_i18n]
+ja = "箱型フィルムコンデンサ（5.08mmピッチ）"
+"zh-CN" = "盒式薄膜电容（5.08mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 5080, y = 0 }
+drill_um = 850
+pad_um = 1600
+
+[[graphics]]
+kind = "rect"
+min = { x = -1100, y = -1800 }
+max = { x = 6180, y = 1800 }
+fill = [206, 56, 44, 255]
+stroke = [248, 210, 200, 255]
+stroke_width_um = 200
+corner_radius_um = 200

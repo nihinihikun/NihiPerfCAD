@@ -1,0 +1,60 @@
+schema_version = 1
+id = "transistor/to126"
+name = "TO-126 (Vertical)"
+category = "Transistors & FETs"
+ref_prefix = "Q"
+default_value = "TO-126"
+description = "Generic TO-126 3-pin vertical package on 2.54mm grid."
+variable_span = false
+kicad_footprints = ["TO-126-3_Vertical", "Package_TO_SOT_THT:TO-126-3_Vertical"]
+kicad_symbols = ["Transistor_BJT:BD139", "Transistor_BJT:2SD882"]
+
+[name_i18n]
+ja = "TO-126 (縦型)"
+"zh-CN" = "TO-126 (立式)"
+"zh-TW" = "TO-126 (立式)"
+ko = "TO-126 (수직)"
+de = "TO-126 (Vertikal)"
+fr = "TO-126 (Vertical)"
+es = "TO-126 (Vertical)"
+
+[description_i18n]
+ja = "汎用 TO-126 縦型 3ピンパッケージ（2.54mmピッチ）"
+"zh-CN" = "通用 TO-126 立式 3 脚封装（2.54mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -1400, y = -1600 }
+max = { x = 6480, y = 1600 }
+fill = [32, 37, 46, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 220
+corner_radius_um = 200
+
+[[graphics]]
+kind = "line"
+start = { x = -1400, y = -1400 }
+end = { x = 6480, y = -1400 }
+stroke = [196, 206, 218, 255]
+stroke_width_um = 420

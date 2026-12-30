@@ -1,0 +1,74 @@
+schema_version = 1
+id = "dcdc/iso_dip8_1w"
+name = "Isolated DC-DC DIP-8 (4P)"
+category = "Power & DC-DC"
+ref_prefix = "PS"
+default_value = "ISO_DIP8"
+description = "Isolated 1W DC-DC converter in DIP-8 4-pin package (e.g. B0505D, MAU100)."
+variable_span = false
+kicad_footprints = ["Converter_DCDC_MORNSUN_B05xxD-1WR3_THT", "Package_DIP:DIP-8_W7.62mm"]
+kicad_symbols = ["Converter_DCDC:B0505D-1WR3"]
+
+[name_i18n]
+ja = "絶縁型DC/DC DIP-8 (4P)"
+"zh-CN" = "隔离型 DC-DC DIP-8 (4P)"
+"zh-TW" = "隔離型 DC-DC DIP-8 (4P)"
+ko = "절연형 DC-DC DIP-8 (4P)"
+de = "Isolierter DC-DC DIP-8 (4P)"
+fr = "DC-DC isolé DIP-8 (4P)"
+es = "DC-DC aislado DIP-8 (4P)"
+
+[description_i18n]
+ja = "絶縁型DC/DCコンバータ DIP-8 4ピンパッケージ（B0505D / MAU100 等）"
+"zh-CN" = "DIP-8 4 脚封装隔离型 DC-DC（如 B0505D / MAU100）"
+
+[[pins]]
+number = "1"
+name = "-VIN"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "+VIN"
+pos = { x = 0, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "+VOUT"
+pos = { x = 7620, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "7"
+name = "-VOUT"
+pos = { x = 7620, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -1200, y = -2400 }
+max = { x = 8820, y = 10020 }
+fill = [26, 30, 38, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 250
+
+[[graphics]]
+kind = "circle"
+center = { x = 400, y = -1200 }
+radius_um = 450
+fill = [248, 250, 252, 255]
+stroke_width_um = 200
+
+[[graphics]]
+kind = "text"
+pos = { x = 3810, y = 3810 }
+text = "ISO D8"
+size_um = 1300
+color = [245, 158, 11, 255]

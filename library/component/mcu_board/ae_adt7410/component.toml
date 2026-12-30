@@ -1,0 +1,95 @@
+schema_version = 1
+id = "mcu_board/ae_adt7410"
+name = "AE-ADT7410 Temp Sensor (8P)"
+category = "Modules & Dev Boards"
+ref_prefix = "U"
+default_value = "ADT7410"
+description = "Akizuki ADT7410 16-bit I2C temperature sensor module (2x4 pins, 10.16mm width)."
+variable_span = false
+kicad_footprints = ["AE-ADT7410"]
+kicad_symbols = ["Sensor_Temperature:ADT7410"]
+
+[name_i18n]
+ja = "AE-ADT7410 温度センサ (8P)"
+"zh-CN" = "AE-ADT7410 温度传感器 (8P)"
+"zh-TW" = "AE-ADT7410 溫度感測器 (8P)"
+ko = "AE-ADT7410 온도 센서 (8P)"
+de = "AE-ADT7410 Temperatursensor (8P)"
+fr = "AE-ADT7410 Capteur temp. (8P)"
+es = "AE-ADT7410 Sensor temp. (8P)"
+
+[description_i18n]
+ja = "秋月 ADT7410 高精度 16bit I2C 温度センサモジュール（4ピン×2列，10.16mm幅）"
+"zh-CN" = "秋月 ADT7410 高精度 16 位 I2C 温度传感器模块（2×4 脚，10.16mm 宽）"
+
+[[pins]]
+number = "1"
+name = "VDD"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "SCL"
+pos = { x = 0, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "SDA"
+pos = { x = 0, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "GND"
+pos = { x = 0, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "A0"
+pos = { x = 10160, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "6"
+name = "A1"
+pos = { x = 10160, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "7"
+name = "INT"
+pos = { x = 10160, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "8"
+name = "CT"
+pos = { x = 10160, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -1600, y = -1800 }
+max = { x = 11760, y = 9420 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [22, 101, 52, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 5080, y = 3810 }
+text = "ADT7410"
+size_um = 1150
+color = [248, 250, 252, 255]

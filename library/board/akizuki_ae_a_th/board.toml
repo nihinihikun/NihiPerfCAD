@@ -1,0 +1,59 @@
+schema_version = 1
+id = "akizuki_ae_a_th"
+name = "Akizuki Type-A Double-Sided PTH (155x114mm)"
+manufacturer = "Akizuki Denshi"
+part_number = "AE-A-TH"
+description = "Large Type-A FR-4 double-sided PTH perfboard, 2.54mm pitch, 57x42 holes with corner mounting holes"
+board_type = "double_sided_pth"
+pitch_x_um = 2540
+pitch_y_um = 2540
+board_color = [24, 94, 60, 255]
+
+[name_i18n]
+ja = "秋月 Aタイプ 両面スルーホール (155x114mm)"
+"zh-CN" = "秋月 A 型 双面通孔板 (155x114mm)"
+"zh-TW" = "秋月 A 型 雙面貫孔板 (155x114mm)"
+ko = "아키즈키 A타입 양면 스루홀 (155x114mm)"
+de = "Akizuki Typ-A Doppelseitig PTH (155x114mm)"
+fr = "Akizuki Type-A Double face PTH (155x114mm)"
+es = "Akizuki Tipo-A Doble cara PTH (155x114mm)"
+
+[description_i18n]
+ja = "大型Aサイズ FR-4 両面スルーホール 2.54mmピッチ 57x42穴 四隅取付穴付き"
+"zh-CN" = "大型A尺寸 FR-4 双面通孔板，2.54mm 间距，57x42 孔，四角带安装孔"
+"zh-TW" = "大型A尺寸 FR-4 雙面貫孔板，2.54mm 間距，57x42 孔，四角附安裝孔"
+ko = "대형 A사이즈 FR-4 양면 스루홀, 2.54mm 피치, 57x42홀"
+
+[outline]
+shape = "rect"
+width_um = 155000
+height_um = 114000
+corner_radius_um = 1200
+
+[[hole_grids]]
+origin_x_um = 6380
+origin_y_um = 4930
+cols = 57
+rows = 42
+pitch_x_um = 2540
+pitch_y_um = 2540
+hole_diameter_um = 900
+pad_diameter_um = 1800
+clip_to_outline = true
+clip_margin_um = 1200
+
+[[mounting_holes]]
+pos = { x = 4500, y = 4500 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 150500, y = 4500 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 4500, y = 109500 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 150500, y = 109500 }
+diameter_um = 3200

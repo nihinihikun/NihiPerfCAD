@@ -1,0 +1,83 @@
+schema_version = 1
+id = "connector/usb_micro_dip_5p"
+name = "Micro-USB Breakout (5P)"
+category = "Connectors & Headers"
+ref_prefix = "J"
+default_value = "Micro-USB"
+description = "Micro-USB Type-B to 5-pin 2.54mm DIP breakout kit (VBUS, D-, D+, ID, GND)."
+variable_span = false
+kicad_footprints = ["AE-USB-MICRO-B"]
+kicad_symbols = ["Connector:USB_B_Micro"]
+
+[name_i18n]
+ja = "Micro-USB 変換基板 (5P)"
+"zh-CN" = "Micro-USB 转接板 (5P)"
+"zh-TW" = "Micro-USB 轉接板 (5P)"
+ko = "Micro-USB 브레이크아웃 (5P)"
+de = "Micro-USB Breakout (5P)"
+fr = "Module Micro-USB (5P)"
+es = "Placa Micro-USB (5P)"
+
+[description_i18n]
+ja = "ブレッドボード用 Micro-USB DIP化キット（5ピン 2.54mmピッチ）"
+"zh-CN" = "Micro-USB 转 5 脚 2.54mm DIP 转接板（VBUS/D-/D+/ID/GND）"
+
+[[pins]]
+number = "1"
+name = "VBUS"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "D-"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "D+"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "ID"
+pos = { x = 7620, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "GND"
+pos = { x = 10160, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -1800, y = -1800 }
+max = { x = 11960, y = 9600 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [22, 101, 52, 255]
+
+[[graphics]]
+kind = "rect"
+min = { x = 1340, y = 4200 }
+max = { x = 8820, y = 10000 }
+stroke = [71, 85, 105, 255]
+stroke_width_um = 180
+corner_radius_um = 120
+fill = [196, 204, 216, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 5080, y = 2400 }
+text = "uUSB"
+size_um = 1100
+color = [248, 250, 252, 255]

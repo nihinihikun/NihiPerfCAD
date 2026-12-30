@@ -1,0 +1,68 @@
+schema_version = 1
+id = "switch/tact_switch_12mm"
+name = "Tactile Switch 12x12mm (4P)"
+category = "Switches & Relays"
+ref_prefix = "SW"
+default_value = "SW_TACT12"
+description = "Large 12x12mm 4-pin tactile push switch (12.7mm x 5.08mm pin spacing)."
+variable_span = false
+kicad_footprints = ["SW_PUSH_12mm", "Button_Switch_THT:SW_PUSH_12mm"]
+kicad_symbols = ["Switch:SW_Push"]
+
+[name_i18n]
+ja = "タクトスイッチ 12x12mm (4P)"
+"zh-CN" = "轻触开关 12x12mm (4P)"
+"zh-TW" = "輕觸開關 12x12mm (4P)"
+ko = "택트 스위치 12x12mm (4P)"
+de = "Taster 12x12mm (4P)"
+fr = "Bouton tactile 12x12mm (4P)"
+es = "Pulsador táctil 12x12mm (4P)"
+
+[description_i18n]
+ja = "大型 12x12mm 4ピン タクトスイッチ（ピン間隔 12.7mm×5.08mm）"
+"zh-CN" = "大号 12x12mm 4 脚轻触开关（脚距 12.7mm×5.08mm）"
+
+[[pins]]
+number = "1"
+name = "1A"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "1B"
+pos = { x = 12700, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "2A"
+pos = { x = 0, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "2B"
+pos = { x = 12700, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = 350, y = -3460 }
+max = { x = 12350, y = 8540 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [51, 65, 85, 255]
+
+[[graphics]]
+kind = "circle"
+center = { x = 6350, y = 2540 }
+radius_um = 3400
+stroke = [203, 213, 225, 255]
+stroke_width_um = 180
+fill = [24, 28, 36, 255]

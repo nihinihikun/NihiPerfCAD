@@ -1,0 +1,95 @@
+schema_version = 1
+id = "connector/rj45_jack_8p"
+name = "RJ-45 Modular Jack (8P)"
+category = "Connectors & Headers"
+ref_prefix = "J"
+default_value = "RJ-45"
+description = "PCB-mount 8P8C RJ-45 modular Ethernet jack (perfboard-friendly 2x4 2.54mm pinout)."
+variable_span = false
+kicad_footprints = ["RJ45_Amphenol_54602-x08_Horizontal"]
+kicad_symbols = ["Connector:8P8C"]
+
+[name_i18n]
+ja = "LAN コネクタ RJ-45 (8P)"
+"zh-CN" = "网口 RJ-45 母座 (8P)"
+"zh-TW" = "網路插座 RJ-45 (8P)"
+ko = "RJ-45 랜 커넥터 (8P)"
+de = "RJ-45 Modularbuchse (8P)"
+fr = "Prise RJ-45 (8P)"
+es = "Conector RJ-45 (8P)"
+
+[description_i18n]
+ja = "基板取付用 LAN モジュラージャック RJ-45（8ピン 2.54mmグリッド互換）"
+"zh-CN" = "直插式 RJ-45 以太网口母座（8 脚兼容 2.54mm 栅格）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "4"
+pos = { x = 7620, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "5"
+pos = { x = 0, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "6"
+name = "6"
+pos = { x = 2540, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "7"
+name = "7"
+pos = { x = 5080, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "8"
+name = "8"
+pos = { x = 7620, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -4200, y = -2800 }
+max = { x = 11820, y = 15740 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [30, 36, 46, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 3810, y = 9040 }
+text = "RJ-45"
+size_um = 1600
+color = [248, 250, 252, 255]

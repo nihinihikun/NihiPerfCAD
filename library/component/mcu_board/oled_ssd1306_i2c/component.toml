@@ -1,0 +1,76 @@
+schema_version = 1
+id = "mcu_board/oled_ssd1306_i2c"
+name = "OLED 0.96\" I2C (4P)"
+category = "Modules & Dev Boards"
+ref_prefix = "DS"
+default_value = "SSD1306"
+description = "0.96\" I2C OLED display module SSD1306 (4-pin)."
+variable_span = false
+kicad_footprints = ["OLED_0.96_I2C_4Pin", "PinHeader_1x04_P2.54mm_Vertical"]
+kicad_symbols = ["Display_Graphic:SSD1306"]
+
+[name_i18n]
+ja = "OLED 0.96\" I2C (4P)"
+"zh-CN" = "OLED 0.96\" I2C (4P)"
+"zh-TW" = "OLED 0.96\" I2C (4P)"
+ko = "OLED 0.96\" I2C (4P)"
+de = "OLED 0.96\" I2C (4P)"
+fr = "OLED 0.96\" I2C (4P)"
+es = "OLED 0.96\" I2C (4P)"
+
+[description_i18n]
+ja = "0.96インチ I2C OLED ディスプレイ SSD1306（4ピン）"
+"zh-CN" = "0.96 英寸 I2C OLED 屏 SSD1306（4 脚）"
+
+[[pins]]
+number = "1"
+name = "GND"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "2"
+name = "VCC"
+pos = { x = 2540, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "3"
+name = "SCL"
+pos = { x = 5080, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "4"
+name = "SDA"
+pos = { x = 7620, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[graphics]]
+kind = "rect"
+min = { x = -9690, y = -1800 }
+max = { x = 17310, y = 25200 }
+fill = [22, 64, 134, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 400
+
+[[graphics]]
+kind = "rect"
+min = { x = -8500, y = 3200 }
+max = { x = 16120, y = 20200 }
+fill = [12, 16, 22, 255]
+stroke = [100, 116, 139, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+
+[[graphics]]
+kind = "text"
+pos = { x = 3810, y = 11700 }
+text = "OLED 128x64"
+size_um = 1800
+color = [56, 189, 248, 255]

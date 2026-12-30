@@ -1,0 +1,54 @@
+schema_version = 1
+id = "switch/tact_switch_2pin"
+name = "Tactile Switch (2P 5.08mm)"
+category = "Switches & Relays"
+ref_prefix = "SW"
+default_value = "SW_TACT2"
+description = "2-pin tactile push switch (5.08mm pitch)."
+variable_span = false
+kicad_footprints = ["SW_PUSH_6mm_H4.3mm", "Button_Switch_THT:SW_PUSH_6mm"]
+kicad_symbols = ["Switch:SW_Push"]
+
+[name_i18n]
+ja = "タクトスイッチ (2P 5.08mm)"
+"zh-CN" = "轻触开关 (2P 5.08mm)"
+"zh-TW" = "輕觸開關 (2P 5.08mm)"
+ko = "택트 스위치 (2P 5.08mm)"
+de = "Taster (2P 5.08mm)"
+fr = "Bouton tactile (2P 5.08mm)"
+es = "Pulsador táctil (2P 5.08mm)"
+
+[description_i18n]
+ja = "2ピン タクトスイッチ（5.08mmピッチ）"
+"zh-CN" = "2 脚轻触开关（5.08mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 5080, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[graphics]]
+kind = "rect"
+min = { x = -400, y = -1800 }
+max = { x = 5480, y = 1800 }
+fill = [206, 214, 224, 255]
+stroke = [71, 85, 105, 255]
+stroke_width_um = 200
+corner_radius_um = 250
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = 0 }
+radius_um = 1250
+fill = [30, 35, 44, 255]
+stroke = [148, 163, 184, 255]
+stroke_width_um = 160

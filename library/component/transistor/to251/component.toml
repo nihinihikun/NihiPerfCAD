@@ -1,0 +1,68 @@
+schema_version = 1
+id = "transistor/to251"
+name = "TO-251 / IPAK (Vertical)"
+category = "Transistors & FETs"
+ref_prefix = "Q"
+default_value = "TO-251"
+description = "Generic TO-251 (IPAK) 3-pin vertical package on 2.54mm grid."
+variable_span = false
+kicad_footprints = ["TO-251-3_Vertical", "Package_TO_SOT_THT:TO-251-3_Vertical"]
+kicad_symbols = ["Device:Q_NMOS_GDS", "Device:Q_PMOS_GDS"]
+
+[name_i18n]
+ja = "TO-251 / IPAK (縦型)"
+"zh-CN" = "TO-251 / IPAK (立式)"
+"zh-TW" = "TO-251 / IPAK (立式)"
+ko = "TO-251 / IPAK (수직)"
+de = "TO-251 / IPAK (Vertikal)"
+fr = "TO-251 / IPAK (Vertical)"
+es = "TO-251 / IPAK (Vertical)"
+
+[description_i18n]
+ja = "汎用 TO-251 / IPAK 縦型 3ピンパッケージ（2.54mmピッチ）"
+"zh-CN" = "通用 TO-251 / IPAK 立式 3 脚封装（2.54mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 2540, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 5080, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[graphics]]
+kind = "rect"
+min = { x = -750, y = -1450 }
+max = { x = 5830, y = 1450 }
+fill = [30, 35, 44, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 220
+corner_radius_um = 180
+
+[[graphics]]
+kind = "rect"
+min = { x = -750, y = -1450 }
+max = { x = 5830, y = -750 }
+fill = [196, 206, 218, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+
+[[graphics]]
+kind = "text"
+pos = { x = 2540, y = 350 }
+text = "TO-251"
+size_um = 850
+color = [226, 232, 240, 255]

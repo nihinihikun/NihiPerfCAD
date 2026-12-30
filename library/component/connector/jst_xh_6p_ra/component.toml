@@ -1,0 +1,98 @@
+schema_version = 1
+id = "connector/jst_xh_6p_ra"
+name = "JST XH 6P (Horizontal)"
+category = "Connectors & Headers"
+ref_prefix = "J"
+default_value = "JST_XH_6P_RA"
+description = "JST XH 6-pin horizontal side-entry (right-angle) header."
+variable_span = false
+kicad_footprints = ["JST_XH_S6B-XH-A_1x06_P2.50mm_Horizontal", "Connector_JST:JST_XH_S6B-XH-A"]
+kicad_symbols = ["Connector_Generic:Conn_01x06"]
+
+[name_i18n]
+ja = "JST XH 6P (横型)"
+"zh-CN" = "JST XH 6P (卧式)"
+"zh-TW" = "JST XH 6P (臥式)"
+ko = "JST XH 6P (수평)"
+de = "JST XH 6P (Horizontal)"
+fr = "JST XH 6P (Horizontal)"
+es = "JST XH 6P (Horizontal)"
+
+[description_i18n]
+ja = "JST XH 6ピン 横型（L字・サイドエントリ）コネクタ"
+"zh-CN" = "JST XH 6 脚卧式弯角插座"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "4"
+pos = { x = 7620, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "5"
+pos = { x = 10160, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "6"
+name = "6"
+pos = { x = 12700, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -2400, y = -1400 }
+max = { x = 15100, y = 9200 }
+fill = [242, 245, 248, 255]
+stroke = [148, 163, 184, 255]
+stroke_width_um = 220
+corner_radius_um = 220
+
+[[graphics]]
+kind = "rect"
+min = { x = -1700, y = 2600 }
+max = { x = 14400, y = 9200 }
+fill = [206, 214, 224, 255]
+stroke = [100, 116, 139, 255]
+stroke_width_um = 180
+corner_radius_um = 100
+
+[[graphics]]
+kind = "rect"
+min = { x = -900, y = -1400 }
+max = { x = 900, y = -600 }
+fill = [245, 158, 11, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+
+[[graphics]]
+kind = "text"
+pos = { x = 6350, y = 6200 }
+text = "XH-6P→"
+size_um = 1050
+color = [51, 65, 85, 255]

@@ -1,0 +1,42 @@
+schema_version = 1
+id = "resistor/cement_5w"
+name = "Cement Resistor 5W (Axial)"
+category = "Resistors"
+ref_prefix = "R"
+default_value = "10R 5W"
+description = "5W cement power resistor (stretchable lead span)."
+variable_span = true
+default_span_um = 27940
+min_span_um = 15240
+span_body_length_um = 22000
+span_body_width_um = 9200
+span_body_color = [236, 239, 244, 255]
+kicad_footprints = ["R_Axial_Power_L25.0mm", "Resistor_THT:R_Axial_Power"]
+kicad_symbols = ["Device:R"]
+
+[name_i18n]
+ja = "セメント抵抗 5W (アキシャル)"
+"zh-CN" = "水泥电阻 5W (轴向)"
+"zh-TW" = "水泥電阻 5W (軸向)"
+ko = "시멘트 저항 5W (액셜)"
+de = "Zementwiderstand 5W (Axial)"
+fr = "Résistance ciment 5W (Axial)"
+es = "Resistencia cemento 5W (Axial)"
+
+[description_i18n]
+ja = "5W セメント抵抗（伸縮対応）"
+"zh-CN" = "5W 轴向水泥功率电阻（可拉伸跨距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 1100
+pad_um = 2000
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 27940, y = 0 }
+drill_um = 1100
+pad_um = 2000

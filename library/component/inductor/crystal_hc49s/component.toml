@@ -1,0 +1,53 @@
+schema_version = 1
+id = "inductor/crystal_hc49s"
+name = "Crystal HC-49S (5.08mm)"
+category = "Inductors"
+ref_prefix = "Y"
+default_value = "16MHz"
+description = "HC-49S quartz crystal resonator (5.08mm pitch)."
+variable_span = false
+kicad_footprints = ["Crystal_HC49-U_Vertical", "Crystal_HC49-4H_Vertical", "Crystal:Crystal_HC49"]
+kicad_symbols = ["Device:Crystal"]
+
+[name_i18n]
+ja = "水晶振動子 HC-49S (5.08mm)"
+"zh-CN" = "晶振 HC-49S (5.08mm)"
+"zh-TW" = "晶振 HC-49S (5.08mm)"
+ko = "크리스털 HC-49S (5.08mm)"
+de = "Quarz HC-49S (5.08mm)"
+fr = "Quartz HC-49S (5.08mm)"
+es = "Cristal HC-49S (5.08mm)"
+
+[description_i18n]
+ja = "HC-49S 水晶振動子（5.08mmピッチ）"
+"zh-CN" = "HC-49S 石英晶振（5.08mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 800
+pad_um = 1550
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 5080, y = 0 }
+drill_um = 800
+pad_um = 1550
+
+[[graphics]]
+kind = "rect"
+min = { x = -2800, y = -2200 }
+max = { x = 7880, y = 2200 }
+fill = [186, 196, 208, 255]
+stroke = [100, 116, 139, 255]
+stroke_width_um = 220
+corner_radius_um = 2100
+
+[[graphics]]
+kind = "text"
+pos = { x = 2540, y = 0 }
+text = "XTAL"
+size_um = 1150
+color = [30, 41, 59, 255]

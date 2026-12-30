@@ -1,0 +1,69 @@
+schema_version = 1
+id = "transistor/sot23_dip"
+name = "SOT-23 (DIP-3 Adapter)"
+category = "Transistors & FETs"
+ref_prefix = "Q"
+default_value = "SOT-23"
+description = "SOT-23 to 3-pin 2.54mm DIP adapter board."
+variable_span = false
+kicad_footprints = ["SOT-23", "Package_TO_SOT_SMD:SOT-23"]
+kicad_symbols = ["Transistor_FET:2N7002", "Transistor_FET:BSS138", "Device:Q_NMOS_GSD"]
+
+[name_i18n]
+ja = "SOT-23 (DIP-3変換)"
+"zh-CN" = "SOT-23 (DIP-3转接)"
+"zh-TW" = "SOT-23 (DIP-3轉接)"
+ko = "SOT-23 (DIP-3 어댑터)"
+de = "SOT-23 (DIP-3 Adapter)"
+fr = "SOT-23 (Adaptateur DIP-3)"
+es = "SOT-23 (Adaptador DIP-3)"
+
+[description_i18n]
+ja = "SOT-23 用 DIP-3 変換基板（2.54mm 3ピン）"
+"zh-CN" = "SOT-23 转 DIP-3 转接板（2.54mm 3 脚）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -1200, y = -4800 }
+max = { x = 6280, y = 1400 }
+fill = [26, 108, 72, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 250
+
+[[graphics]]
+kind = "rect"
+min = { x = 1040, y = -3400 }
+max = { x = 4040, y = -1400 }
+fill = [24, 28, 36, 255]
+stroke = [196, 206, 218, 255]
+stroke_width_um = 140
+corner_radius_um = 80
+
+[[graphics]]
+kind = "text"
+pos = { x = 2540, y = -4000 }
+text = "SOT-23"
+size_um = 800
+color = [248, 250, 252, 255]

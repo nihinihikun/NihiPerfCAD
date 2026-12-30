@@ -1,0 +1,151 @@
+schema_version = 1
+id = "mcu_board/ae_tb6612"
+name = "AE-TB6612 Motor Driver (16P)"
+category = "Modules & Dev Boards"
+ref_prefix = "U"
+default_value = "TB6612FNG"
+description = "Akizuki TB6612FNG dual DC motor driver module (2x8 pins, 15.24mm width)."
+variable_span = false
+kicad_footprints = ["AE-TB6612FNG"]
+kicad_symbols = ["Driver_Motor:TB6612FNG"]
+
+[name_i18n]
+ja = "AE-TB6612 モータドライバ (16P)"
+"zh-CN" = "AE-TB6612 电机驱动模块 (16P)"
+"zh-TW" = "AE-TB6612 馬達驅動模組 (16P)"
+ko = "AE-TB6612 모터 드라이버 (16P)"
+de = "AE-TB6612 Motortreiber (16P)"
+fr = "AE-TB6612 Pilote moteur (16P)"
+es = "AE-TB6612 Driver motor (16P)"
+
+[description_i18n]
+ja = "秋月 TB6612FNG デュアルDCモータドライバキット（8ピン×2列，15.24mm幅）"
+"zh-CN" = "秋月 TB6612FNG 双路直流电机驱动模块（2×8 脚，15.24mm 宽）"
+
+[[pins]]
+number = "1"
+name = "VM"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "VCC"
+pos = { x = 0, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "GND"
+pos = { x = 0, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "AO1"
+pos = { x = 0, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "AO2"
+pos = { x = 0, y = 10160 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "6"
+name = "BO2"
+pos = { x = 0, y = 12700 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "7"
+name = "BO1"
+pos = { x = 0, y = 15240 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "8"
+name = "GND"
+pos = { x = 0, y = 17780 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "9"
+name = "GND"
+pos = { x = 15240, y = 17780 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "10"
+name = "PWMB"
+pos = { x = 15240, y = 15240 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "11"
+name = "BIN2"
+pos = { x = 15240, y = 12700 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "12"
+name = "BIN1"
+pos = { x = 15240, y = 10160 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "13"
+name = "STBY"
+pos = { x = 15240, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "14"
+name = "AIN1"
+pos = { x = 15240, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "15"
+name = "AIN2"
+pos = { x = 15240, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "16"
+name = "PWMA"
+pos = { x = 15240, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -1600, y = -1800 }
+max = { x = 16840, y = 19580 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [185, 28, 28, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 7620, y = 8890 }
+text = "TB6612"
+size_um = 1400
+color = [248, 250, 252, 255]

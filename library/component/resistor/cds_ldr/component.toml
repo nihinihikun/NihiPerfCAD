@@ -1,0 +1,52 @@
+schema_version = 1
+id = "resistor/cds_ldr"
+name = "CdS Photoresistor (5.08mm)"
+category = "Resistors"
+ref_prefix = "R"
+default_value = "LDR"
+description = "5mm CdS photoresistor / LDR (5.08mm pitch)."
+variable_span = false
+kicad_footprints = ["R_LDR_5.0x4.1mm_P3mm", "OptoDevice:R_LDR"]
+kicad_symbols = ["Sensor_Optical:LDR03", "Device:R_Photo"]
+
+[name_i18n]
+ja = "CdS 光センサ (5.08mm)"
+"zh-CN" = "CdS 光敏电阻 (5.08mm)"
+"zh-TW" = "CdS 光敏電阻 (5.08mm)"
+ko = "CdS 광센서 (5.08mm)"
+de = "CdS Fotowiderstand (5.08mm)"
+fr = "Photorésistance CdS (5.08mm)"
+es = "Fotorresistencia CdS (5.08mm)"
+
+[description_i18n]
+ja = "φ5mm CdS 光導電セル（5.08mmピッチ）"
+"zh-CN" = "φ5mm CdS 光敏电阻（5.08mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 5080, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = 0 }
+radius_um = 2600
+fill = [235, 226, 204, 255]
+stroke = [180, 145, 95, 255]
+stroke_width_um = 240
+
+[[graphics]]
+kind = "polyline"
+points = [{ x = 1000, y = -1000 }, { x = 4080, y = -1000 }, { x = 1000, y = 0 }, { x = 4080, y = 0 }, { x = 1000, y = 1000 }, { x = 4080, y = 1000 }]
+closed = false
+stroke = [196, 56, 42, 255]
+stroke_width_um = 260

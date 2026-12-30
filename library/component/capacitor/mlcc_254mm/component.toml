@@ -1,0 +1,46 @@
+schema_version = 1
+id = "capacitor/mlcc_254mm"
+name = "Ceramic Capacitor (2.54mm)"
+category = "Capacitors"
+ref_prefix = "C"
+default_value = "0.1uF"
+description = "Fixed 2.54mm pitch multilayer ceramic capacitor (MLCC)."
+variable_span = false
+kicad_footprints = ["C_Disc_D3.8mm_W2.6mm_P2.50mm", "Capacitor_THT:C_Rect_L4.0mm_W2.5mm_P2.50mm"]
+kicad_symbols = ["Device:C"]
+
+[name_i18n]
+ja = "積層セラミックコンデンサ (2.54mm)"
+"zh-CN" = "独石电容 (2.54mm)"
+"zh-TW" = "積層陶瓷電容 (2.54mm)"
+ko = "적층 세라믹 커패시터 (2.54mm)"
+de = "MLCC-Kondensator (2.54mm)"
+fr = "Condensateur MLCC (2.54mm)"
+es = "Condensador MLCC (2.54mm)"
+
+[description_i18n]
+ja = "2.54mm ピッチ固定 積層セラミックコンデンサ"
+"zh-CN" = "2.54mm 固定间距独石电容"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 2540, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[graphics]]
+kind = "rect"
+min = { x = -700, y = -1050 }
+max = { x = 3240, y = 1050 }
+fill = [234, 186, 56, 255]
+stroke = [162, 120, 22, 255]
+stroke_width_um = 200
+corner_radius_um = 600

@@ -1,0 +1,75 @@
+schema_version = 1
+id = "resistor/trimpot_triangle"
+name = "Trimmer Potentiometer Triangle (3P)"
+category = "Resistors"
+ref_prefix = "RV"
+default_value = "10k"
+description = "Single-turn cermet trimmer potentiometer with triangular 3-pin layout (e.g. 3362P / GF063P)."
+variable_span = false
+kicad_footprints = ["Potentiometer_Bourns_3362P_Horizontal", "Potentiometer_THT:Potentiometer_Bourns_3362P_Horizontal"]
+kicad_symbols = ["Device:R_Potentiometer_Trim"]
+
+[name_i18n]
+ja = "半固定抵抗 三角配置 (3P)"
+"zh-CN" = "微调电位器 三角排列 (3P)"
+"zh-TW" = "微調電位器 三角排列 (3P)"
+ko = "트리머 가변저항 삼각배열 (3P)"
+de = "Trimmpotentiometer Dreieck (3P)"
+fr = "Potentiomètre ajustable triangle (3P)"
+es = "Potenciómetro trimmer triángulo (3P)"
+
+[description_i18n]
+ja = "三角配置 1回転半固定ボリューム（3362P / GF063P / 小型青トリマ等）"
+"zh-CN" = "三角排列单圈微调电位器（适用 3362P / GF063P 等）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "W"
+pos = { x = 2540, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -950, y = -1800 }
+max = { x = 6030, y = 4340 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [37, 99, 235, 255]
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = 1270 }
+radius_um = 1850
+stroke = [100, 116, 139, 255]
+stroke_width_um = 160
+fill = [241, 245, 249, 255]
+
+[[graphics]]
+kind = "line"
+start = { x = 1440, y = 1270 }
+end = { x = 3640, y = 1270 }
+stroke = [71, 85, 105, 255]
+stroke_width_um = 260
+
+[[graphics]]
+kind = "line"
+start = { x = 2540, y = 170 }
+end = { x = 2540, y = 2370 }
+stroke = [71, 85, 105, 255]
+stroke_width_um = 260

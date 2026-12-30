@@ -1,0 +1,61 @@
+schema_version = 1
+id = "mcu_board/ir_receiver_3pin"
+name = "IR Receiver (3P 2.54mm)"
+category = "Modules & Dev Boards"
+ref_prefix = "U"
+default_value = "IR_38kHz"
+description = "38kHz infrared remote receiver module (3-pin 2.54mm)."
+variable_span = false
+kicad_footprints = ["Vishay_MINICAST-3Pin", "OptoDevice:Vishay_MINICAST-3Pin"]
+kicad_symbols = ["Interface_Optical:TSOP382xx"]
+
+[name_i18n]
+ja = "赤外線受信モジュール (3P 2.54mm)"
+"zh-CN" = "红外接收头 (3P 2.54mm)"
+"zh-TW" = "紅外線接收頭 (3P 2.54mm)"
+ko = "적외선 수신 모듈 (3P 2.54mm)"
+de = "IR-Empfänger (3P 2.54mm)"
+fr = "Récepteur IR (3P 2.54mm)"
+es = "Receptor IR (3P 2.54mm)"
+
+[description_i18n]
+ja = "38kHz 赤外線リモコン受信モジュール（3ピン 2.54mm）"
+"zh-CN" = "38kHz 红外遥控接收头（3 脚 2.54mm）"
+
+[[pins]]
+number = "1"
+name = "OUT"
+pos = { x = 0, y = 0 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "2"
+name = "GND"
+pos = { x = 2540, y = 0 }
+drill_um = 850
+pad_um = 1600
+
+[[pins]]
+number = "3"
+name = "VCC"
+pos = { x = 5080, y = 0 }
+drill_um = 850
+pad_um = 1600
+
+[[graphics]]
+kind = "rect"
+min = { x = -1000, y = -1800 }
+max = { x = 6080, y = 1800 }
+fill = [26, 30, 38, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 250
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = 1800 }
+radius_um = 1800
+fill = [18, 22, 28, 255]
+stroke = [148, 163, 184, 255]
+stroke_width_um = 180

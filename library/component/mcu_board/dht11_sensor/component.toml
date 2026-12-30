@@ -1,0 +1,67 @@
+schema_version = 1
+id = "mcu_board/dht11_sensor"
+name = "DHT11 Temp/Humidity (4P)"
+category = "Modules & Dev Boards"
+ref_prefix = "U"
+default_value = "DHT11"
+description = "DHT11 digital temperature and humidity sensor (4-pin 2.54mm inline)."
+variable_span = false
+kicad_footprints = ["Sensor:Aosong_DHT11_5.5x12.0_P2.54mm"]
+kicad_symbols = ["Sensor:DHT11"]
+
+[name_i18n]
+ja = "DHT11 温湿度センサ (4P)"
+"zh-CN" = "DHT11 温湿度传感器 (4P)"
+"zh-TW" = "DHT11 溫濕度感測器 (4P)"
+ko = "DHT11 온습도 센서 (4P)"
+de = "DHT11 Temp./Feuchte (4P)"
+fr = "DHT11 Temp./Humidité (4P)"
+es = "DHT11 Temp./Humedad (4P)"
+
+[description_i18n]
+ja = "DHT11 デジタル温湿度センサ（4ピン 2.54mmピッチ）"
+"zh-CN" = "DHT11 数字温湿度传感器（4 脚 2.54mm 直排）"
+
+[[pins]]
+number = "1"
+name = "VDD"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "DATA"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "NC"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "GND"
+pos = { x = 7620, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -2500, y = -2800 }
+max = { x = 10120, y = 2800 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [37, 99, 235, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 3810, y = 0 }
+text = "DHT11"
+size_um = 1250
+color = [248, 250, 252, 255]

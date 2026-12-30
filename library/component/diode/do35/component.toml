@@ -1,0 +1,43 @@
+schema_version = 1
+id = "diode/do35"
+name = "DO-35 (Axial)"
+category = "Diodes & LEDs"
+ref_prefix = "D"
+default_value = "DO-35"
+description = "Small-signal / Zener glass axial diode package DO-35 (stretchable, e.g. 1N4148, Zener)."
+variable_span = true
+default_span_um = 7620
+min_span_um = 2540
+span_body_length_um = 3800
+span_body_width_um = 1900
+span_body_color = [220, 96, 54, 255]
+polarity_band_color = [20, 24, 30, 255]
+kicad_footprints = ["D_DO-35_SOD27", "Diode_THT:D_DO-35", "D_DO-35"]
+kicad_symbols = ["Diode:1N4148", "Device:D", "Device:D_Zener"]
+
+[name_i18n]
+ja = "DO-35 (アキシャル)"
+"zh-CN" = "DO-35 (轴向)"
+"zh-TW" = "DO-35 (軸向)"
+ko = "DO-35 (액셜)"
+de = "DO-35 (Axial)"
+fr = "DO-35 (Axial)"
+es = "DO-35 (Axial)"
+
+[description_i18n]
+ja = "小信号・ツェナーダイオード用 DO-35 ガラスパッケージ（伸縮対応）"
+"zh-CN" = "小信号/稳压二极管 DO-35 玻璃封装（可拉伸）"
+
+[[pins]]
+number = "1"
+name = "A"
+pos = { x = 0, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "2"
+name = "K"
+pos = { x = 7620, y = 0 }
+drill_um = 800
+pad_um = 1500

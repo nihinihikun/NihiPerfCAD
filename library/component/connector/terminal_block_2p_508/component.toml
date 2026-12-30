@@ -1,0 +1,76 @@
+schema_version = 1
+id = "connector/terminal_block_2p_508"
+name = "Terminal Block 2P (5.08mm)"
+category = "Connectors & Headers"
+ref_prefix = "J"
+default_value = "TB_2P"
+description = "2-pin screw terminal block (5.08mm pitch)."
+variable_span = false
+kicad_footprints = ["TerminalBlock_bornier-2_P5.08mm", "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS_1,5-2-5.08"]
+kicad_symbols = ["Connector:Screw_Terminal_01x02"]
+
+[name_i18n]
+ja = "ターミナルブロック 2P (5.08mm)"
+"zh-CN" = "螺丝端子 2P (5.08mm)"
+"zh-TW" = "螺絲端子 2P (5.08mm)"
+ko = "터미널 블록 2P (5.08mm)"
+de = "Schraubklemme 2P (5.08mm)"
+fr = "Bornier 2P (5.08mm)"
+es = "Bornera 2P (5.08mm)"
+
+[description_i18n]
+ja = "ネジ式ターミナルブロック 2ピン（5.08mmピッチ）"
+"zh-CN" = "2 位螺丝接线端子（5.08mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 1300
+pad_um = 2400
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 5080, y = 0 }
+drill_um = 1300
+pad_um = 2400
+
+[[graphics]]
+kind = "rect"
+min = { x = -2540, y = -3800 }
+max = { x = 7620, y = 3800 }
+fill = [22, 130, 82, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 250
+
+[[graphics]]
+kind = "circle"
+center = { x = 0, y = 0 }
+radius_um = 1450
+fill = [196, 204, 214, 255]
+stroke = [51, 65, 85, 255]
+stroke_width_um = 180
+
+[[graphics]]
+kind = "line"
+start = { x = -1000, y = -400 }
+end = { x = 1000, y = 400 }
+stroke = [30, 41, 59, 255]
+stroke_width_um = 260
+
+[[graphics]]
+kind = "circle"
+center = { x = 5080, y = 0 }
+radius_um = 1450
+fill = [196, 204, 214, 255]
+stroke = [51, 65, 85, 255]
+stroke_width_um = 180
+
+[[graphics]]
+kind = "line"
+start = { x = 4080, y = -400 }
+end = { x = 6080, y = 400 }
+stroke = [30, 41, 59, 255]
+stroke_width_um = 260

@@ -1,0 +1,69 @@
+schema_version = 1
+id = "resistor/trimpot_3006p"
+name = "Multiturn Trimpot 3006P (Horizontal 3P)"
+category = "Resistors"
+ref_prefix = "RV"
+default_value = "10k"
+description = "Horizontal long-body multiturn trimmer potentiometer (Bourns 3006P style, 12.7mm + 2.54mm pin spacing)."
+variable_span = false
+kicad_footprints = ["Potentiometer_Bourns_3006P_Horizontal", "Potentiometer_THT:Potentiometer_Bourns_3006P_Horizontal"]
+kicad_symbols = ["Device:R_Potentiometer_Trim"]
+
+[name_i18n]
+ja = "多回転半固定抵抗 3006P (横型 3P)"
+"zh-CN" = "多圈微调电位器 3006P (卧式 3P)"
+"zh-TW" = "多圈微調電位器 3006P (臥式 3P)"
+ko = "다회전 트리머 3006P (수평 3P)"
+de = "Mehrgang-Trimmer 3006P (Horizontal 3P)"
+fr = "Potentiomètre multitour 3006P (Horizontal 3P)"
+es = "Trimmer multivuelta 3006P (Horizontal 3P)"
+
+[description_i18n]
+ja = "横型 多回転半固定ボリューム 3006P（長尺ボディ 19x4.8mm，ピン間隔 12.7mm + 2.54mm）"
+"zh-CN" = "卧式长条多圈微调电位器 3006P（19x4.8mm，脚距 12.7mm + 2.54mm）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "W"
+pos = { x = 12700, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 15240, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -1900, y = -2400 }
+max = { x = 17140, y = 2400 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [29, 78, 216, 255]
+
+[[graphics]]
+kind = "rect"
+min = { x = -2500, y = -900 }
+max = { x = -1900, y = 900 }
+stroke = [120, 90, 10, 255]
+stroke_width_um = 140
+corner_radius_um = 80
+fill = [234, 179, 8, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 7620, y = 0 }
+text = "3006P"
+size_um = 1200
+color = [248, 250, 252, 255]

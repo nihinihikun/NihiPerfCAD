@@ -1,0 +1,95 @@
+schema_version = 1
+id = "mcu_board/ae_pca9306"
+name = "AE-PCA9306 Level Shifter (8P)"
+category = "Modules & Dev Boards"
+ref_prefix = "U"
+default_value = "PCA9306"
+description = "Akizuki PCA9306 bidirectional I2C voltage level translator module (2x4 pins, 300mil)."
+variable_span = false
+kicad_footprints = ["AE-PCA9306"]
+kicad_symbols = ["Logic_LevelTranslator:PCA9306"]
+
+[name_i18n]
+ja = "AE-PCA9306 レベル変換 (8P)"
+"zh-CN" = "AE-PCA9306 电平转换 (8P)"
+"zh-TW" = "AE-PCA9306 電平轉換 (8P)"
+ko = "AE-PCA9306 레벨 시프터 (8P)"
+de = "AE-PCA9306 Pegelwandler (8P)"
+fr = "AE-PCA9306 Convertisseur niveau (8P)"
+es = "AE-PCA9306 Conversor nivel (8P)"
+
+[description_i18n]
+ja = "秋月 PCA9306 I2C 双方向電圧レベル変換モジュール（4ピン×2列，300mil幅）"
+"zh-CN" = "秋月 PCA9306 I2C 双向电平转换模块（2×4 脚，300mil 宽）"
+
+[[pins]]
+number = "1"
+name = "GND"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "VREF1"
+pos = { x = 0, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "SCL1"
+pos = { x = 0, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "SDA1"
+pos = { x = 0, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "SDA2"
+pos = { x = 7620, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "6"
+name = "SCL2"
+pos = { x = 7620, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "7"
+name = "VREF2"
+pos = { x = 7620, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "8"
+name = "EN"
+pos = { x = 7620, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -1400, y = -1600 }
+max = { x = 9020, y = 9220 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [30, 64, 175, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 3810, y = 3810 }
+text = "PCA9306"
+size_um = 1050
+color = [248, 250, 252, 255]

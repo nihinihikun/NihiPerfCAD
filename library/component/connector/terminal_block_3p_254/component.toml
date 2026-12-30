@@ -1,0 +1,77 @@
+schema_version = 1
+id = "connector/terminal_block_3p_254"
+name = "Terminal Block 3P (2.54mm)"
+category = "Connectors & Headers"
+ref_prefix = "J"
+default_value = "TB_3P_2.54"
+description = "Compact 3-pin screw terminal block on 2.54mm pitch."
+variable_span = false
+kicad_footprints = ["TerminalBlock_bornier-3_P2.54mm"]
+kicad_symbols = ["Connector:Screw_Terminal_01x03"]
+
+[name_i18n]
+ja = "ターミナルブロック 3P (2.54mm)"
+"zh-CN" = "螺丝端子 3P (2.54mm)"
+"zh-TW" = "螺絲端子 3P (2.54mm)"
+ko = "터미널 블록 3P (2.54mm)"
+de = "Schraubklemme 3P (2.54mm)"
+fr = "Bornier 3P (2.54mm)"
+es = "Bornera 3P (2.54mm)"
+
+[description_i18n]
+ja = "小型 2.54mm ピッチ ネジ式ターミナルブロック 3P"
+"zh-CN" = "紧凑型 2.54mm 间距 3 位螺丝接线端子"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 1000
+pad_um = 1750
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 2540, y = 0 }
+drill_um = 1000
+pad_um = 1750
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 5080, y = 0 }
+drill_um = 1000
+pad_um = 1750
+
+[[graphics]]
+kind = "rect"
+min = { x = -1350, y = -3200 }
+max = { x = 6430, y = 3200 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [22, 163, 74, 255]
+
+[[graphics]]
+kind = "circle"
+center = { x = 0, y = 0 }
+radius_um = 850
+stroke = [51, 65, 85, 255]
+stroke_width_um = 140
+fill = [203, 213, 225, 255]
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = 0 }
+radius_um = 850
+stroke = [51, 65, 85, 255]
+stroke_width_um = 140
+fill = [203, 213, 225, 255]
+
+[[graphics]]
+kind = "circle"
+center = { x = 5080, y = 0 }
+radius_um = 850
+stroke = [51, 65, 85, 255]
+stroke_width_um = 140
+fill = [203, 213, 225, 255]

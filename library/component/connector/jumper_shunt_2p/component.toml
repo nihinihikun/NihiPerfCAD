@@ -1,0 +1,53 @@
+schema_version = 1
+id = "connector/jumper_shunt_2p"
+name = "Jumper Header (2P 2.54mm)"
+category = "Connectors & Headers"
+ref_prefix = "JP"
+default_value = "Jumper"
+description = "2-pin shunt jumper header (2.54mm pitch)."
+variable_span = false
+kicad_footprints = ["PinHeader_1x02_P2.54mm_Vertical", "Jumper:SolderJumper-2_P1.3mm_Open"]
+kicad_symbols = ["Jumper:Jumper_2_Open", "Jumper:Jumper_2_Bridged"]
+
+[name_i18n]
+ja = "ジャンパピン (2P 2.54mm)"
+"zh-CN" = "跳线排针 (2P 2.54mm)"
+"zh-TW" = "跳線排針 (2P 2.54mm)"
+ko = "점퍼 헤더 (2P 2.54mm)"
+de = "Jumper-Stecker (2P 2.54mm)"
+fr = "Cavalier (2P 2.54mm)"
+es = "Puente jumper (2P 2.54mm)"
+
+[description_i18n]
+ja = "2ピン ショートジャンパ用ヘッダ（2.54mmピッチ）"
+"zh-CN" = "2 脚短路跳线排针（2.54mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 1000
+pad_um = 1700
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 2540, y = 0 }
+drill_um = 1000
+pad_um = 1700
+
+[[graphics]]
+kind = "rect"
+min = { x = -1270, y = -1270 }
+max = { x = 3810, y = 1270 }
+fill = [30, 35, 44, 255]
+stroke = [245, 158, 11, 255]
+stroke_width_um = 240
+corner_radius_um = 220
+
+[[graphics]]
+kind = "line"
+start = { x = 0, y = 0 }
+end = { x = 2540, y = 0 }
+stroke = [245, 158, 11, 255]
+stroke_width_um = 420

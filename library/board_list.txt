@@ -1,0 +1,34 @@
+# NihiPerfCAD Board Library Registry (board_list.txt)
+# ------------------------------------------------------------------
+# List one board folder path relative to library/ per line.
+# Lines starting with '#' are comments (prefix '#' to disable an entry).
+# Invalid entries are safely skipped with a warning (Fail-Soft).
+# ------------------------------------------------------------------
+
+# Akizuki Type-A (155x114mm)
+board/akizuki_ae_a_th
+board/akizuki_ae_a_single
+
+# Akizuki Type-B (95x72mm)
+board/akizuki_ae_b_th
+board/akizuki_ae_b_single
+board/akizuki_ae_b_bb
+board/akizuki_ae_b_127mm
+
+# Akizuki Type-C (72x47mm)
+board/akizuki_ae_c_th
+board/akizuki_ae_c_single
+board/akizuki_ae_c_bb
+board/akizuki_ae_c_127mm
+board/akizuki_ae_c_200mm
+board/akizuki_strip_c
+
+# Akizuki Type-D (47x36mm)
+board/akizuki_ae_d_th
+board/akizuki_ae_d_single
+board/akizuki_ae_d_bb
+
+# Special Shapes (Slim / Round)
+board/akizuki_slim_long
+board/akizuki_round_50mm
+board/akizuki_round_27mm

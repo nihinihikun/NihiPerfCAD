@@ -1,0 +1,52 @@
+schema_version = 1
+id = "diode/led_3mm"
+name = "LED 3mm (2.54mm)"
+category = "Diodes & LEDs"
+ref_prefix = "D"
+default_value = "LED"
+description = "3mm round through-hole LED (2.54mm pitch)."
+variable_span = false
+kicad_footprints = ["LED_D3.0mm", "LED_THT:LED_D3.0mm"]
+kicad_symbols = ["Device:LED"]
+
+[name_i18n]
+ja = "LED φ3mm (2.54mm)"
+"zh-CN" = "LED φ3mm (2.54mm)"
+"zh-TW" = "LED φ3mm (2.54mm)"
+ko = "LED φ3mm (2.54mm)"
+de = "LED 3mm (2.54mm)"
+fr = "LED 3mm (2.54mm)"
+es = "LED 3mm (2.54mm)"
+
+[description_i18n]
+ja = "φ3mm 砲弾型 LED（2.54mmピッチ）"
+"zh-CN" = "φ3mm 直插圆头 LED（2.54mm 间距）"
+
+[[pins]]
+number = "1"
+name = "A"
+pos = { x = 0, y = 0 }
+drill_um = 800
+pad_um = 1550
+
+[[pins]]
+number = "2"
+name = "K"
+pos = { x = 2540, y = 0 }
+drill_um = 800
+pad_um = 1550
+
+[[graphics]]
+kind = "circle"
+center = { x = 1270, y = 0 }
+radius_um = 1750
+fill = [34, 197, 94, 225]
+stroke = [187, 247, 208, 255]
+stroke_width_um = 200
+
+[[graphics]]
+kind = "line"
+start = { x = 2850, y = -900 }
+end = { x = 2850, y = 900 }
+stroke = [248, 250, 252, 255]
+stroke_width_um = 240

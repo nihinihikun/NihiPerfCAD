@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=NihiPerfCAD Library Editor
+Name[ja]=NihiPerfCAD 部品ライブラリエディタ
+Name[zh_CN]=NihiPerfCAD 元件库编辑器
+GenericName=Component Library Editor
+Comment=2D visual component library editor for NihiPerfCAD
+Comment[ja]=NihiPerfCAD 専用の部品ライブラリ作成エディタ
+Comment[zh_CN]=NihiPerfCAD 专用 2D 可视化元件库编辑器
+Exec=NihiPerfCAD-LibEditor
+Icon=nihiperfcad
+Terminal=false
+Categories=Development;Electronics;Engineering;
+StartupWMClass=NihiPerfCAD-LibEditor

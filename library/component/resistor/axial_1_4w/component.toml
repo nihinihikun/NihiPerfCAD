@@ -1,0 +1,42 @@
+schema_version = 1
+id = "resistor/axial_1_4w"
+name = "Resistor 1/4W (Axial)"
+category = "Resistors"
+ref_prefix = "R"
+default_value = "10k"
+description = "1/4W axial lead through-hole resistor (stretchable lead span)."
+variable_span = true
+default_span_um = 10160
+min_span_um = 2540
+span_body_length_um = 6200
+span_body_width_um = 2300
+span_body_color = [214, 184, 138, 255]
+kicad_footprints = ["R_Axial_DIN0207", "Resistor_THT:R_Axial", "R_Axial_DIN0207_L6.3mm", "Resistor_THT:R_Axial_DIN0207"]
+kicad_symbols = ["Device:R"]
+
+[name_i18n]
+ja = "抵抗 1/4W (アキシャル)"
+"zh-CN" = "电阻 1/4W (轴向)"
+"zh-TW" = "電阻 1/4W (軸向)"
+ko = "저항 1/4W (액셜)"
+de = "Widerstand 1/4W (Axial)"
+fr = "Résistance 1/4W (Axial)"
+es = "Resistencia 1/4W (Axial)"
+
+[description_i18n]
+ja = "1/4W アキシャルリード抵抗（伸縮対応）"
+"zh-CN" = "1/4W 轴向直插电阻（可拉伸跨距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 10160, y = 0 }
+drill_um = 800
+pad_um = 1500

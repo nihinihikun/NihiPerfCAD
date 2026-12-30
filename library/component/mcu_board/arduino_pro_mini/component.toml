@@ -1,0 +1,207 @@
+schema_version = 1
+id = "mcu_board/arduino_pro_mini"
+name = "Arduino Pro Mini (24P)"
+category = "Modules & Dev Boards"
+ref_prefix = "U"
+default_value = "Pro_Mini"
+description = "Arduino Pro Mini (24-pin 600mil module)."
+variable_span = false
+kicad_footprints = ["Arduino_Pro_Mini", "Module:Arduino_Pro_Mini"]
+kicad_symbols = ["MCU_Module:Arduino_Pro_Mini"]
+
+[name_i18n]
+ja = "Arduino Pro Mini (24P)"
+"zh-CN" = "Arduino Pro Mini (24P)"
+"zh-TW" = "Arduino Pro Mini (24P)"
+ko = "Arduino Pro Mini (24P)"
+de = "Arduino Pro Mini (24P)"
+fr = "Arduino Pro Mini (24P)"
+es = "Arduino Pro Mini (24P)"
+
+[description_i18n]
+ja = "Arduino Pro Mini（24ピン 600mil）"
+"zh-CN" = "Arduino Pro Mini（24 脚 600mil）"
+
+[[pins]]
+number = "1"
+name = "TXO"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "2"
+name = "RXI"
+pos = { x = 0, y = 2540 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "3"
+name = "RST"
+pos = { x = 0, y = 5080 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "4"
+name = "GND"
+pos = { x = 0, y = 7620 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "5"
+name = "D2"
+pos = { x = 0, y = 10160 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "6"
+name = "D3"
+pos = { x = 0, y = 12700 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "7"
+name = "D4"
+pos = { x = 0, y = 15240 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "8"
+name = "D5"
+pos = { x = 0, y = 17780 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "9"
+name = "D6"
+pos = { x = 0, y = 20320 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "10"
+name = "D7"
+pos = { x = 0, y = 22860 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "11"
+name = "D8"
+pos = { x = 0, y = 25400 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "12"
+name = "D9"
+pos = { x = 0, y = 27940 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "13"
+name = "D10"
+pos = { x = 15240, y = 27940 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "14"
+name = "D11"
+pos = { x = 15240, y = 25400 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "15"
+name = "D12"
+pos = { x = 15240, y = 22860 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "16"
+name = "D13"
+pos = { x = 15240, y = 20320 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "17"
+name = "A0"
+pos = { x = 15240, y = 17780 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "18"
+name = "A1"
+pos = { x = 15240, y = 15240 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "19"
+name = "A2"
+pos = { x = 15240, y = 12700 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "20"
+name = "A3"
+pos = { x = 15240, y = 10160 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "21"
+name = "VCC"
+pos = { x = 15240, y = 7620 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "22"
+name = "RST"
+pos = { x = 15240, y = 5080 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "23"
+name = "GND"
+pos = { x = 15240, y = 2540 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "24"
+name = "RAW"
+pos = { x = 15240, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[graphics]]
+kind = "rect"
+min = { x = -1400, y = -2400 }
+max = { x = 16640, y = 30340 }
+fill = [22, 86, 128, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 350
+
+[[graphics]]
+kind = "text"
+pos = { x = 7620, y = 13970 }
+text = "PRO MINI"
+size_um = 1600
+color = [248, 250, 252, 255]

@@ -1,0 +1,52 @@
+schema_version = 1
+id = "capacitor/tantalum_254mm"
+name = "Tantalum Capacitor (2.54mm)"
+category = "Capacitors"
+ref_prefix = "C"
+default_value = "10uF"
+description = "Polarized dipped tantalum capacitor on 2.54mm pitch."
+variable_span = false
+kicad_footprints = ["CP_Radial_Tantal_D4.5mm_P2.50mm", "Capacitor_THT:CP_Radial_Tantal"]
+kicad_symbols = ["Device:C_Polarized"]
+
+[name_i18n]
+ja = "タンタルコンデンサ (2.54mm)"
+"zh-CN" = "钽电容 (2.54mm)"
+"zh-TW" = "鉭電容 (2.54mm)"
+ko = "탄탈 커패시터 (2.54mm)"
+de = "Tantalkondensator (2.54mm)"
+fr = "Condensateur tantale (2.54mm)"
+es = "Condensador tántalo (2.54mm)"
+
+[description_i18n]
+ja = "極性付タンタルコンデンサ（2.54mmピッチ）"
+"zh-CN" = "极性钽电容（2.54mm 间距）"
+
+[[pins]]
+number = "1"
+name = "+"
+pos = { x = 0, y = 0 }
+drill_um = 800
+pad_um = 1550
+
+[[pins]]
+number = "2"
+name = "-"
+pos = { x = 2540, y = 0 }
+drill_um = 800
+pad_um = 1550
+
+[[graphics]]
+kind = "circle"
+center = { x = 1270, y = 0 }
+radius_um = 2000
+fill = [238, 168, 36, 255]
+stroke = [168, 112, 18, 255]
+stroke_width_um = 200
+
+[[graphics]]
+kind = "text"
+pos = { x = 450, y = 0 }
+text = "+"
+size_um = 1100
+color = [30, 41, 59, 255]

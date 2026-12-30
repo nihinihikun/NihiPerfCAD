@@ -1,0 +1,83 @@
+schema_version = 1
+id = "connector/sma_jack_5p"
+name = "SMA Jack Vertical (5P)"
+category = "Connectors & Headers"
+ref_prefix = "J"
+default_value = "SMA"
+description = "Vertical through-hole SMA RF jack (center signal + 4 corner GND pins on 5.08mm square)."
+variable_span = false
+kicad_footprints = ["SMA_Amphenol_132134_Vertical", "Connector_Coaxial:SMA_Amphenol_132134_Vertical"]
+kicad_symbols = ["Connector:Conn_Coaxial"]
+
+[name_i18n]
+ja = "SMA コネクタ 縦型 (5P)"
+"zh-CN" = "SMA 射频座 立式 (5P)"
+"zh-TW" = "SMA 射頻座 立式 (5P)"
+ko = "SMA 커넥터 수직 (5P)"
+de = "SMA-Buchse Vertikal (5P)"
+fr = "Embase SMA verticale (5P)"
+es = "Conector SMA vertical (5P)"
+
+[description_i18n]
+ja = "基板用 縦型 SMA-J コネクタ（中央芯線＋四隅 GND 5.08mm角）"
+"zh-CN" = "直插立式 SMA 射频母座（中心信号 + 四角 GND，5.08mm 方阵）"
+
+[[pins]]
+number = "1"
+name = "SIG"
+pos = { x = 2540, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "GND"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "GND"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "GND"
+pos = { x = 0, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "GND"
+pos = { x = 5080, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -800, y = -800 }
+max = { x = 5880, y = 5880 }
+stroke = [120, 86, 15, 255]
+stroke_width_um = 200
+corner_radius_um = 150
+fill = [217, 169, 46, 255]
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = 2540 }
+radius_um = 2700
+stroke = [120, 86, 15, 255]
+stroke_width_um = 200
+fill = [234, 185, 52, 255]
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = 2540 }
+radius_um = 900
+stroke = [120, 86, 15, 255]
+stroke_width_um = 140
+fill = [248, 250, 252, 255]

@@ -1,0 +1,45 @@
+schema_version = 1
+id = "inductor/crystal_cyl_32k"
+name = "Crystal Cylindrical (2.54mm)"
+category = "Inductors"
+ref_prefix = "Y"
+default_value = "32.768kHz"
+description = "Cylindrical watch crystal (2.54mm pitch)."
+variable_span = false
+kicad_footprints = ["Crystal_C38-LF_D3.0mm_L8.0mm_Vertical", "Crystal:Crystal_C38"]
+kicad_symbols = ["Device:Crystal"]
+
+[name_i18n]
+ja = "円筒型水晶振動子 (2.54mm)"
+"zh-CN" = "圆柱晶振 (2.54mm)"
+"zh-TW" = "圓柱晶振 (2.54mm)"
+ko = "원통형 크리스털 (2.54mm)"
+de = "Zylinderquarz (2.54mm)"
+fr = "Quartz cylindrique (2.54mm)"
+es = "Cristal cilíndrico (2.54mm)"
+
+[description_i18n]
+ja = "円筒型水晶振動子（2.54mmピッチ）"
+"zh-CN" = "圆柱型晶振（2.54mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 750
+pad_um = 1450
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 2540, y = 0 }
+drill_um = 750
+pad_um = 1450
+
+[[graphics]]
+kind = "circle"
+center = { x = 1270, y = 0 }
+radius_um = 1650
+fill = [196, 206, 218, 255]
+stroke = [100, 116, 139, 255]
+stroke_width_um = 200

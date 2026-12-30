@@ -1,0 +1,67 @@
+schema_version = 1
+id = "capacitor/supercap_11mm"
+name = "Supercapacitor D11.5mm (5.08mm)"
+category = "Capacitors"
+ref_prefix = "C"
+default_value = "1F 5.5V"
+description = "Coin-style electric double-layer supercapacitor (11.5mm diameter, 5.08mm pitch)."
+variable_span = false
+kicad_footprints = ["CP_Radial_D11.5mm_P5.00mm"]
+kicad_symbols = ["Device:C_Polarized"]
+
+[name_i18n]
+ja = "電気二重層コンデンサ φ11.5mm (5.08mm)"
+"zh-CN" = "超级电容 φ11.5mm (5.08mm)"
+"zh-TW" = "超級電容 φ11.5mm (5.08mm)"
+ko = "슈퍼커패시터 φ11.5mm (5.08mm)"
+de = "Superkondensator D11.5mm (5.08mm)"
+fr = "Supercondensateur D11.5mm (5.08mm)"
+es = "Supercondensador D11.5mm (5.08mm)"
+
+[description_i18n]
+ja = "薄型コイン状 電気二重層コンデンサ（φ11.5mm，5.08mmピッチ）"
+"zh-CN" = "扣式法拉电容 / 超级电容（φ11.5mm，5.08mm 间距）"
+
+[[pins]]
+number = "1"
+name = "+"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "-"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = 0 }
+radius_um = 5750
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+fill = [30, 41, 59, 255]
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = 0 }
+radius_um = 4600
+stroke = [148, 163, 184, 255]
+stroke_width_um = 160
+fill = [51, 65, 85, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 2540, y = -1100 }
+text = "EDLC"
+size_um = 1200
+color = [248, 250, 252, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 0, y = 1800 }
+text = "+"
+size_um = 1200
+color = [248, 113, 113, 255]

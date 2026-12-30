@@ -1,0 +1,58 @@
+schema_version = 1
+id = "akizuki_ae_c_200mm"
+name = "Akizuki Type-C 2.00mm Pitch PTH (72x47mm)"
+manufacturer = "Akizuki Denshi"
+part_number = "AE-C-200"
+description = "2.00mm pitch double-sided PTH perfboard for JST PH / XBee / 2mm connectors, 32x20 holes"
+board_type = "double_sided_pth"
+pitch_x_um = 2000
+pitch_y_um = 2000
+board_color = [46, 98, 92, 255]
+
+[name_i18n]
+ja = "秋月 Cタイプ 2.00mmピッチ 両面 (72x47mm)"
+"zh-CN" = "秋月 C 型 2.00mm 间距 双面 (72x47mm)"
+"zh-TW" = "秋月 C 型 2.00mm 間距 雙面 (72x47mm)"
+ko = "아키즈키 C타입 2.00mm 피치 양면 (72x47mm)"
+de = "Akizuki Typ-C 2.00mm Raster PTH (72x47mm)"
+fr = "Akizuki Type-C Pas 2.00mm PTH (72x47mm)"
+es = "Akizuki Tipo-C Paso 2.00mm PTH (72x47mm)"
+
+[description_i18n]
+ja = "2.0mmピッチ両面スルーホール基板（JST PH / XBee等向け）32x20穴"
+"zh-CN" = "2.0mm 间距双面通孔板（适用 JST PH / XBee 等），32x20 孔"
+"zh-TW" = "2.0mm 間距雙面貫孔板（適用 JST PH / XBee 等），32x20 孔"
+
+[outline]
+shape = "rect"
+width_um = 72000
+height_um = 47000
+corner_radius_um = 1200
+
+[[hole_grids]]
+origin_x_um = 5000
+origin_y_um = 4500
+cols = 32
+rows = 20
+pitch_x_um = 2000
+pitch_y_um = 2000
+hole_diameter_um = 800
+pad_diameter_um = 1450
+clip_to_outline = true
+clip_margin_um = 1000
+
+[[mounting_holes]]
+pos = { x = 3200, y = 3200 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 68800, y = 3200 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 3200, y = 43800 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 68800, y = 43800 }
+diameter_um = 3200

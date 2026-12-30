@@ -1,0 +1,92 @@
+schema_version = 1
+id = "connector/terminal_block_4p_508"
+name = "Terminal Block 4P (5.08mm)"
+category = "Connectors & Headers"
+ref_prefix = "J"
+default_value = "TB_4P"
+description = "4-pin screw terminal block (5.08mm pitch)."
+variable_span = false
+kicad_footprints = ["TerminalBlock_bornier-4_P5.08mm", "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS_1,5-4-5.08"]
+kicad_symbols = ["Connector:Screw_Terminal_01x04"]
+
+[name_i18n]
+ja = "ターミナルブロック 4P (5.08mm)"
+"zh-CN" = "螺丝端子 4P (5.08mm)"
+"zh-TW" = "螺絲端子 4P (5.08mm)"
+ko = "터미널 블록 4P (5.08mm)"
+de = "Schraubklemme 4P (5.08mm)"
+fr = "Bornier 4P (5.08mm)"
+es = "Bornera 4P (5.08mm)"
+
+[description_i18n]
+ja = "ネジ式ターミナルブロック 4ピン（5.08mmピッチ）"
+"zh-CN" = "4 位螺丝接线端子（5.08mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 1300
+pad_um = 2400
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 5080, y = 0 }
+drill_um = 1300
+pad_um = 2400
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 10160, y = 0 }
+drill_um = 1300
+pad_um = 2400
+
+[[pins]]
+number = "4"
+name = "4"
+pos = { x = 15240, y = 0 }
+drill_um = 1300
+pad_um = 2400
+
+[[graphics]]
+kind = "rect"
+min = { x = -2540, y = -3800 }
+max = { x = 17780, y = 3800 }
+fill = [22, 130, 82, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 250
+
+[[graphics]]
+kind = "circle"
+center = { x = 0, y = 0 }
+radius_um = 1450
+fill = [196, 204, 214, 255]
+stroke = [51, 65, 85, 255]
+stroke_width_um = 180
+
+[[graphics]]
+kind = "circle"
+center = { x = 5080, y = 0 }
+radius_um = 1450
+fill = [196, 204, 214, 255]
+stroke = [51, 65, 85, 255]
+stroke_width_um = 180
+
+[[graphics]]
+kind = "circle"
+center = { x = 10160, y = 0 }
+radius_um = 1450
+fill = [196, 204, 214, 255]
+stroke = [51, 65, 85, 255]
+stroke_width_um = 180
+
+[[graphics]]
+kind = "circle"
+center = { x = 15240, y = 0 }
+radius_um = 1450
+fill = [196, 204, 214, 255]
+stroke = [51, 65, 85, 255]
+stroke_width_um = 180

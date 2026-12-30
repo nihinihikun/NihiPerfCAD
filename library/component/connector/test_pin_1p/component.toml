@@ -1,0 +1,45 @@
+schema_version = 1
+id = "connector/test_pin_1p"
+name = "Test Pin (1P)"
+category = "Connectors & Headers"
+ref_prefix = "TP"
+default_value = "TP"
+description = "Single-pin test point / check terminal."
+variable_span = false
+kicad_footprints = ["TestPoint_THTPad_D1.5mm", "TestPoint:TestPoint_THTPad"]
+kicad_symbols = ["Connector:TestPoint"]
+
+[name_i18n]
+ja = "チェックピン (1P)"
+"zh-CN" = "测试点 (1P)"
+"zh-TW" = "測試點 (1P)"
+ko = "테스트 핀 (1P)"
+de = "Testpunkt (1P)"
+fr = "Point de test (1P)"
+es = "Punto de prueba (1P)"
+
+[description_i18n]
+ja = "1ピン チェック端子 / テストピン"
+"zh-CN" = "单脚测试点 / 测量端子"
+
+[[pins]]
+number = "1"
+name = "TP"
+pos = { x = 0, y = 0 }
+drill_um = 1000
+pad_um = 1900
+
+[[graphics]]
+kind = "circle"
+center = { x = 0, y = 0 }
+radius_um = 1450
+fill = [245, 158, 11, 255]
+stroke = [254, 243, 199, 255]
+stroke_width_um = 220
+
+[[graphics]]
+kind = "circle"
+center = { x = 0, y = 0 }
+radius_um = 650
+fill = [203, 213, 225, 255]
+stroke_width_um = 200

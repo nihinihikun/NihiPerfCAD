@@ -1,0 +1,75 @@
+schema_version = 1
+id = "resistor/trimpot_3296w"
+name = "Multiturn Trimpot 3296W (Vertical 3P)"
+category = "Resistors"
+ref_prefix = "RV"
+default_value = "10k"
+description = "Vertical multiturn trimmer potentiometer (Bourns 3296W style, 2.54mm 3-pin inline, 9.5x4.8mm)."
+variable_span = false
+kicad_footprints = ["Potentiometer_Bourns_3296W_Vertical", "Potentiometer_THT:Potentiometer_Bourns_3296W_Vertical"]
+kicad_symbols = ["Device:R_Potentiometer_Trim"]
+
+[name_i18n]
+ja = "多回転半固定抵抗 3296W (縦型 3P)"
+"zh-CN" = "多圈微调电位器 3296W (立式 3P)"
+"zh-TW" = "多圈微調電位器 3296W (立式 3P)"
+ko = "다회전 트리머 3296W (수직 3P)"
+de = "Mehrgang-Trimmer 3296W (Vertikal 3P)"
+fr = "Potentiomètre multitour 3296W (Vertical 3P)"
+es = "Trimmer multivuelta 3296W (Vertical 3P)"
+
+[description_i18n]
+ja = "縦型 多回転半固定ボリューム 3296W（2.54mm 3ピン一列，9.5x4.8mm）"
+"zh-CN" = "立式多圈微调电位器 3296W（2.54mm 3 脚直排，9.5x4.8mm）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "W"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -2210, y = -2400 }
+max = { x = 7290, y = 2400 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [29, 78, 216, 255]
+
+[[graphics]]
+kind = "circle"
+center = { x = -900, y = 0 }
+radius_um = 1100
+stroke = [120, 90, 10, 255]
+stroke_width_um = 160
+fill = [234, 179, 8, 255]
+
+[[graphics]]
+kind = "line"
+start = { x = -1600, y = 0 }
+end = { x = -200, y = 0 }
+stroke = [71, 55, 10, 255]
+stroke_width_um = 240
+
+[[graphics]]
+kind = "text"
+pos = { x = 3440, y = 0 }
+text = "3296"
+size_um = 1050
+color = [248, 250, 252, 255]

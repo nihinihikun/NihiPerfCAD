@@ -1,0 +1,83 @@
+schema_version = 1
+id = "connector/audio_jack_35mm"
+name = "Audio Jack 3.5mm (5P)"
+category = "Connectors & Headers"
+ref_prefix = "J"
+default_value = "Audio_3.5mm"
+description = "3.5mm stereo audio jack (5-pin switched)."
+variable_span = false
+kicad_footprints = ["Jack_3.5mm_CUI_SJ1-3525N", "Connector_Audio:Jack_3.5mm"]
+kicad_symbols = ["Connector_Audio:AudioJack3_SwitchTR"]
+
+[name_i18n]
+ja = "オーディオジャック 3.5mm (5P)"
+"zh-CN" = "音频插座 3.5mm (5P)"
+"zh-TW" = "音訊插座 3.5mm (5P)"
+ko = "오디오 잭 3.5mm (5P)"
+de = "Klinkenbuchse 3.5mm (5P)"
+fr = "Prise jack 3.5mm (5P)"
+es = "Conector audio 3.5mm (5P)"
+
+[description_i18n]
+ja = "3.5mm ステレオミニジャック（5ピン）"
+"zh-CN" = "3.5mm 立体声音频插座（5 脚）"
+
+[[pins]]
+number = "1"
+name = "GND"
+pos = { x = 0, y = 0 }
+drill_um = 1000
+pad_um = 1800
+
+[[pins]]
+number = "2"
+name = "TIP"
+pos = { x = 0, y = 7620 }
+drill_um = 1000
+pad_um = 1800
+
+[[pins]]
+number = "3"
+name = "RING"
+pos = { x = 5080, y = 7620 }
+drill_um = 1000
+pad_um = 1800
+
+[[pins]]
+number = "4"
+name = "TSW"
+pos = { x = 0, y = 5080 }
+drill_um = 1000
+pad_um = 1800
+
+[[pins]]
+number = "5"
+name = "RSW"
+pos = { x = 5080, y = 5080 }
+drill_um = 1000
+pad_um = 1800
+
+[[graphics]]
+kind = "rect"
+min = { x = -1200, y = -1400 }
+max = { x = 6280, y = 10200 }
+fill = [34, 40, 50, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 300
+
+[[graphics]]
+kind = "rect"
+min = { x = 600, y = 10200 }
+max = { x = 4480, y = 12600 }
+fill = [180, 188, 198, 255]
+stroke = [100, 116, 139, 255]
+stroke_width_um = 180
+corner_radius_um = 150
+
+[[graphics]]
+kind = "text"
+pos = { x = 2540, y = 2800 }
+text = "3.5"
+size_um = 1200
+color = [226, 232, 240, 255]

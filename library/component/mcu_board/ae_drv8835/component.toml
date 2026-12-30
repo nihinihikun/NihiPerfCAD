@@ -1,0 +1,123 @@
+schema_version = 1
+id = "mcu_board/ae_drv8835"
+name = "AE-DRV8835 Motor Driver (12P)"
+category = "Modules & Dev Boards"
+ref_prefix = "U"
+default_value = "DRV8835"
+description = "Akizuki DRV8835 dual DC / stepper motor driver module (2x6 pins, 12.7mm width)."
+variable_span = false
+kicad_footprints = ["AE-DRV8835"]
+kicad_symbols = ["Driver_Motor:DRV8835"]
+
+[name_i18n]
+ja = "AE-DRV8835 モータドライバ (12P)"
+"zh-CN" = "AE-DRV8835 电机驱动模块 (12P)"
+"zh-TW" = "AE-DRV8835 馬達驅動模組 (12P)"
+ko = "AE-DRV8835 모터 드라이버 (12P)"
+de = "AE-DRV8835 Motortreiber (12P)"
+fr = "AE-DRV8835 Pilote moteur (12P)"
+es = "AE-DRV8835 Driver motor (12P)"
+
+[description_i18n]
+ja = "秋月 DRV8835 ステッピング＆DCモータドライバモジュール（6ピン×2列，12.7mm幅）"
+"zh-CN" = "秋月 DRV8835 双路直流/步进电机驱动模块（2×6 脚，12.7mm 宽）"
+
+[[pins]]
+number = "1"
+name = "GND"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "VCC"
+pos = { x = 0, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "B2"
+pos = { x = 0, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "B1"
+pos = { x = 0, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "A2"
+pos = { x = 0, y = 10160 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "6"
+name = "A1"
+pos = { x = 0, y = 12700 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "7"
+name = "AIN1"
+pos = { x = 12700, y = 12700 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "8"
+name = "AIN2"
+pos = { x = 12700, y = 10160 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "9"
+name = "BIN1"
+pos = { x = 12700, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "10"
+name = "BIN2"
+pos = { x = 12700, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "11"
+name = "MODE"
+pos = { x = 12700, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "12"
+name = "VM"
+pos = { x = 12700, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -1600, y = -1800 }
+max = { x = 14300, y = 14500 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [22, 101, 52, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 6350, y = 6350 }
+text = "DRV8835"
+size_um = 1300
+color = [248, 250, 252, 255]

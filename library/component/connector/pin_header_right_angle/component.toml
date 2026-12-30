@@ -1,0 +1,30 @@
+schema_version = 1
+id = "connector/pin_header_right_angle"
+name = "Pin Header Right-Angle (1xN)"
+category = "Connectors & Headers"
+ref_prefix = "J"
+default_value = "PinHeader_RA_1x04"
+description = "Parametric 2.54mm right-angle pin header (1x1 to 1x40)."
+variable_span = false
+kicad_footprints = ["PinHeader_1x", "Connector_PinHeader_2.54mm:PinHeader_1x"]
+kicad_symbols = ["Connector_Generic:Conn_01x"]
+
+[parametric]
+kind = "pin_header"
+default_rows = 1
+default_cols = 4
+pitch_um = 2540
+allow_dual_row = false
+
+[name_i18n]
+ja = "L字ピンヘッダ (1xN)"
+"zh-CN" = "弯排针 (1xN)"
+"zh-TW" = "彎排針 (1xN)"
+ko = "L형 핀 헤더 (1xN)"
+de = "Stiftleiste gewinkelt (1xN)"
+fr = "Embase mâle coudée (1xN)"
+es = "Conector macho angular (1xN)"
+
+[description_i18n]
+ja = "任意ピン数 2.54mm L字ピンヘッダ（1列 × 1〜40ピン）"
+"zh-CN" = "可变引脚数 2.54mm 弯排针（单排 × 1–40 脚）"

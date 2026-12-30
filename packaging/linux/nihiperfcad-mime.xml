@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-nihiperfcad-project">
+    <comment>NihiPerfCAD Perfboard Project</comment>
+    <comment xml:lang="ja">NihiPerfCAD 基板プロジェクト</comment>
+    <comment xml:lang="zh_CN">NihiPerfCAD 电路板项目</comment>
+    <glob pattern="*.npcad"/>
+    <glob pattern="*.npass"/>
+  </mime-type>
+</mime-info>

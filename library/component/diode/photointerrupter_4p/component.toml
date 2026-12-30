@@ -1,0 +1,69 @@
+schema_version = 1
+id = "diode/photointerrupter_4p"
+name = "Photointerrupter (4P)"
+category = "Diodes & LEDs"
+ref_prefix = "U"
+default_value = "SG206"
+description = "Slotted transmissive optical photointerrupter (4-pin, 5.08mm x 2.54mm)."
+variable_span = false
+kicad_footprints = ["OptoDevice:Sharp_GP1S094HCZ0F"]
+kicad_symbols = ["Sensor_Optical:GP1S094HCZ0F"]
+
+[name_i18n]
+ja = "フォトインタラプタ (4P)"
+"zh-CN" = "光电开关 (4P)"
+"zh-TW" = "光電開關 (4P)"
+ko = "포토 인터럽터 (4P)"
+de = "Gabellichtschranke (4P)"
+fr = "Fourche optique (4P)"
+es = "Fotointerruptor (4P)"
+
+[description_i18n]
+ja = "透過型フォトインタラプタ（スリット付 4ピン，5.08mm×2.54mm）"
+"zh-CN" = "槽型对射光电开关（4 脚，5.08mm×2.54mm）"
+
+[[pins]]
+number = "1"
+name = "A"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "K"
+pos = { x = 0, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "C"
+pos = { x = 5080, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "E"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -1400, y = -1400 }
+max = { x = 6480, y = 3940 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [24, 28, 36, 255]
+
+[[graphics]]
+kind = "rect"
+min = { x = 1300, y = -1200 }
+max = { x = 3780, y = 3740 }
+stroke = [100, 116, 139, 255]
+stroke_width_um = 120
+corner_radius_um = 60
+fill = [148, 163, 184, 255]

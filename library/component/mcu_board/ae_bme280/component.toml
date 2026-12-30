@@ -1,0 +1,90 @@
+schema_version = 1
+id = "mcu_board/ae_bme280"
+name = "AE-BME280 (6P)"
+category = "Modules & Dev Boards"
+ref_prefix = "U"
+default_value = "AE-BME280"
+description = "Akizuki AE-BME280 temperature/humidity/pressure sensor module (6-pin)."
+variable_span = false
+kicad_footprints = ["AE-BME280", "PinHeader_1x06_P2.54mm_Vertical"]
+kicad_symbols = ["AE-BME280:AE-BME280", "Sensor_Pressure:BME280"]
+
+[name_i18n]
+ja = "AE-BME280 (6P)"
+"zh-CN" = "AE-BME280 (6P)"
+"zh-TW" = "AE-BME280 (6P)"
+ko = "AE-BME280 (6P)"
+de = "AE-BME280 (6P)"
+fr = "AE-BME280 (6P)"
+es = "AE-BME280 (6P)"
+
+[description_i18n]
+ja = "秋月 AE-BME280 温湿度・気圧センサモジュール（6ピン）"
+"zh-CN" = "秋月 AE-BME280 温湿度气压传感器模块（6 脚）"
+
+[[pins]]
+number = "1"
+name = "VDD"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "2"
+name = "GND"
+pos = { x = 2540, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "3"
+name = "CSB"
+pos = { x = 5080, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "4"
+name = "SDI"
+pos = { x = 7620, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "5"
+name = "SDO"
+pos = { x = 10160, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "6"
+name = "SCK"
+pos = { x = 12700, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[graphics]]
+kind = "rect"
+min = { x = -1400, y = -10800 }
+max = { x = 14100, y = 1600 }
+fill = [24, 112, 74, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 220
+corner_radius_um = 300
+
+[[graphics]]
+kind = "rect"
+min = { x = 4900, y = -6800 }
+max = { x = 7800, y = -3900 }
+fill = [196, 206, 218, 255]
+stroke = [71, 85, 105, 255]
+stroke_width_um = 160
+corner_radius_um = 100
+
+[[graphics]]
+kind = "text"
+pos = { x = 6350, y = -8600 }
+text = "BME280"
+size_um = 1300
+color = [248, 250, 252, 255]

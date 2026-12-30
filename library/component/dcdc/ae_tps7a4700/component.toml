@@ -1,0 +1,95 @@
+schema_version = 1
+id = "dcdc/ae_tps7a4700"
+name = "AE-TPS7A4700 Low-Noise LDO (8P)"
+category = "Power & DC-DC"
+ref_prefix = "U"
+default_value = "TPS7A4700"
+description = "Akizuki TPS7A4700 ultra-low-noise programmable linear regulator kit (2x4 pins, 15.24mm width)."
+variable_span = false
+kicad_footprints = ["AE-TPS7A4700"]
+kicad_symbols = ["Regulator_Linear:TPS7A4700"]
+
+[name_i18n]
+ja = "AE-TPS7A4700 低雑音電源 (8P)"
+"zh-CN" = "AE-TPS7A4700 低噪声稳压模块 (8P)"
+"zh-TW" = "AE-TPS7A4700 低雜訊穩壓模組 (8P)"
+ko = "AE-TPS7A4700 저잡음 전원 (8P)"
+de = "AE-TPS7A4700 Low-Noise LDO (8P)"
+fr = "AE-TPS7A4700 LDO faible bruit (8P)"
+es = "AE-TPS7A4700 LDO bajo ruido (8P)"
+
+[description_i18n]
+ja = "秋月 TPS7A4700 超ローノイズ可変電源モジュール（4ピン×2列，15.24mm幅）"
+"zh-CN" = "秋月 TPS7A4700 超低噪声可调稳压电源模块（2×4 脚，15.24mm 宽）"
+
+[[pins]]
+number = "1"
+name = "VIN"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "EN"
+pos = { x = 0, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "GND"
+pos = { x = 0, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "GND"
+pos = { x = 0, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "GND"
+pos = { x = 15240, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "6"
+name = "GND"
+pos = { x = 15240, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "7"
+name = "VOUT"
+pos = { x = 15240, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "8"
+name = "VOUT"
+pos = { x = 15240, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -2200, y = -3200 }
+max = { x = 17440, y = 10820 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [22, 101, 52, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 7620, y = 3810 }
+text = "TPS7A4700"
+size_um = 1300
+color = [248, 250, 252, 255]

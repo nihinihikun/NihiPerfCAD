@@ -1,0 +1,158 @@
+schema_version = 1
+id = "diode/led_7seg_1digit"
+name = "7-Segment LED 1-Digit (10P)"
+category = "Diodes & LEDs"
+ref_prefix = "DS"
+default_value = "7SEG"
+description = "1-digit 10-pin 7-segment LED display (15.24mm row spacing)."
+variable_span = false
+kicad_footprints = ["7SegmentLED_LTS6760_LTS6780", "Display_7Segment:7SegmentLED"]
+kicad_symbols = ["Display_Character:7SEGMENT"]
+
+[name_i18n]
+ja = "7セグメント LED 1桁 (10P)"
+"zh-CN" = "七段数码管 1位 (10P)"
+"zh-TW" = "七段顯示器 1位 (10P)"
+ko = "7세그먼트 LED 1자리 (10P)"
+de = "7-Segment-LED 1-stellig (10P)"
+fr = "Afficheur 7 segments 1 chiffre (10P)"
+es = "LED 7 segmentos 1 dígito (10P)"
+
+[description_i18n]
+ja = "1桁 10ピン 7セグメント LED ディスプレイ"
+"zh-CN" = "1 位 10 脚七段数码管"
+
+[[pins]]
+number = "1"
+name = "E"
+pos = { x = 0, y = 15240 }
+drill_um = 800
+pad_um = 1550
+
+[[pins]]
+number = "2"
+name = "D"
+pos = { x = 2540, y = 15240 }
+drill_um = 800
+pad_um = 1550
+
+[[pins]]
+number = "3"
+name = "COM"
+pos = { x = 5080, y = 15240 }
+drill_um = 800
+pad_um = 1550
+
+[[pins]]
+number = "4"
+name = "C"
+pos = { x = 7620, y = 15240 }
+drill_um = 800
+pad_um = 1550
+
+[[pins]]
+number = "5"
+name = "DP"
+pos = { x = 10160, y = 15240 }
+drill_um = 800
+pad_um = 1550
+
+[[pins]]
+number = "6"
+name = "B"
+pos = { x = 10160, y = 0 }
+drill_um = 800
+pad_um = 1550
+
+[[pins]]
+number = "7"
+name = "A"
+pos = { x = 7620, y = 0 }
+drill_um = 800
+pad_um = 1550
+
+[[pins]]
+number = "8"
+name = "COM"
+pos = { x = 5080, y = 0 }
+drill_um = 800
+pad_um = 1550
+
+[[pins]]
+number = "9"
+name = "F"
+pos = { x = 2540, y = 0 }
+drill_um = 800
+pad_um = 1550
+
+[[pins]]
+number = "10"
+name = "G"
+pos = { x = 0, y = 0 }
+drill_um = 800
+pad_um = 1550
+
+[[graphics]]
+kind = "rect"
+min = { x = -1200, y = -1800 }
+max = { x = 11360, y = 17040 }
+fill = [26, 30, 38, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 300
+
+[[graphics]]
+kind = "line"
+start = { x = 2200, y = 2200 }
+end = { x = 7800, y = 2200 }
+stroke = [239, 68, 68, 255]
+stroke_width_um = 850
+
+[[graphics]]
+kind = "line"
+start = { x = 2200, y = 7620 }
+end = { x = 7800, y = 7620 }
+stroke = [239, 68, 68, 255]
+stroke_width_um = 850
+
+[[graphics]]
+kind = "line"
+start = { x = 2200, y = 13040 }
+end = { x = 7800, y = 13040 }
+stroke = [239, 68, 68, 255]
+stroke_width_um = 850
+
+[[graphics]]
+kind = "line"
+start = { x = 2000, y = 2600 }
+end = { x = 2000, y = 7200 }
+stroke = [239, 68, 68, 255]
+stroke_width_um = 850
+
+[[graphics]]
+kind = "line"
+start = { x = 8000, y = 2600 }
+end = { x = 8000, y = 7200 }
+stroke = [239, 68, 68, 255]
+stroke_width_um = 850
+
+[[graphics]]
+kind = "line"
+start = { x = 2000, y = 8000 }
+end = { x = 2000, y = 12600 }
+stroke = [239, 68, 68, 255]
+stroke_width_um = 850
+
+[[graphics]]
+kind = "line"
+start = { x = 8000, y = 8000 }
+end = { x = 8000, y = 12600 }
+stroke = [239, 68, 68, 255]
+stroke_width_um = 850
+
+[[graphics]]
+kind = "circle"
+center = { x = 9800, y = 13200 }
+radius_um = 700
+fill = [239, 68, 68, 255]
+stroke_width_um = 200

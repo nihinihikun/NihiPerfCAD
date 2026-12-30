@@ -1,0 +1,62 @@
+schema_version = 1
+id = "connector/terminal_block_2p_254"
+name = "Terminal Block 2P (2.54mm)"
+category = "Connectors & Headers"
+ref_prefix = "J"
+default_value = "TB_2P_2.54"
+description = "Compact 2-pin screw terminal block on 2.54mm pitch."
+variable_span = false
+kicad_footprints = ["TerminalBlock_bornier-2_P2.54mm"]
+kicad_symbols = ["Connector:Screw_Terminal_01x02"]
+
+[name_i18n]
+ja = "ターミナルブロック 2P (2.54mm)"
+"zh-CN" = "螺丝端子 2P (2.54mm)"
+"zh-TW" = "螺絲端子 2P (2.54mm)"
+ko = "터미널 블록 2P (2.54mm)"
+de = "Schraubklemme 2P (2.54mm)"
+fr = "Bornier 2P (2.54mm)"
+es = "Bornera 2P (2.54mm)"
+
+[description_i18n]
+ja = "小型 2.54mm ピッチ ネジ式ターミナルブロック 2P"
+"zh-CN" = "紧凑型 2.54mm 间距 2 位螺丝接线端子"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 1000
+pad_um = 1750
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 2540, y = 0 }
+drill_um = 1000
+pad_um = 1750
+
+[[graphics]]
+kind = "rect"
+min = { x = -1350, y = -3200 }
+max = { x = 3890, y = 3200 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [22, 163, 74, 255]
+
+[[graphics]]
+kind = "circle"
+center = { x = 0, y = 0 }
+radius_um = 850
+stroke = [51, 65, 85, 255]
+stroke_width_um = 140
+fill = [203, 213, 225, 255]
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = 0 }
+radius_um = 850
+stroke = [51, 65, 85, 255]
+stroke_width_um = 140
+fill = [203, 213, 225, 255]

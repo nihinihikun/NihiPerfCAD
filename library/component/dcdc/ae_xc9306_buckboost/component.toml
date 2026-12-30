@@ -1,0 +1,81 @@
+schema_version = 1
+id = "dcdc/ae_xc9306_buckboost"
+name = "AE-XC9306 (DIP-6)"
+category = "Power & DC-DC"
+ref_prefix = "U"
+default_value = "AE-XC9306"
+description = "Akizuki AE-XC9306 synchronous buck-boost DC-DC module (DIP-6 300mil)."
+variable_span = false
+kicad_footprints = ["AE-XC9306", "DIP-6_W7.62mm"]
+kicad_symbols = ["Regulator_Switching:XC9306"]
+
+[name_i18n]
+ja = "AE-XC9306 (DIP-6)"
+"zh-CN" = "AE-XC9306 (DIP-6)"
+"zh-TW" = "AE-XC9306 (DIP-6)"
+ko = "AE-XC9306 (DIP-6)"
+de = "AE-XC9306 (DIP-6)"
+fr = "AE-XC9306 (DIP-6)"
+es = "AE-XC9306 (DIP-6)"
+
+[description_i18n]
+ja = "秋月 AE-XC9306 昇降圧DC/DCモジュール（DIP-6 300mil）"
+"zh-CN" = "秋月 AE-XC9306 升降压 DC-DC 模块（DIP-6 300mil）"
+
+[[pins]]
+number = "1"
+name = "VIN"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "CE"
+pos = { x = 0, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "GND"
+pos = { x = 0, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "GND"
+pos = { x = 7620, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "VOUT"
+pos = { x = 7620, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "6"
+name = "PWM"
+pos = { x = 7620, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -1400, y = -1600 }
+max = { x = 9020, y = 6680 }
+fill = [24, 110, 82, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 220
+corner_radius_um = 300
+
+[[graphics]]
+kind = "text"
+pos = { x = 3810, y = 2540 }
+text = "XC9306"
+size_um = 1150
+color = [248, 250, 252, 255]

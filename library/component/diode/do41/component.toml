@@ -1,0 +1,43 @@
+schema_version = 1
+id = "diode/do41"
+name = "DO-41 (Axial)"
+category = "Diodes & LEDs"
+ref_prefix = "D"
+default_value = "DO-41"
+description = "Rectifier / Schottky axial diode package DO-41 (stretchable, e.g. 1N4007, 1N5819)."
+variable_span = true
+default_span_um = 10160
+min_span_um = 2540
+span_body_length_um = 5200
+span_body_width_um = 2600
+span_body_color = [34, 38, 46, 255]
+polarity_band_color = [226, 232, 240, 255]
+kicad_footprints = ["D_DO-41", "Diode_THT:D_DO-41", "D_DO-41_SOD81"]
+kicad_symbols = ["Device:D", "Diode:1N4007", "Diode:1N5819", "Device:D_Schottky"]
+
+[name_i18n]
+ja = "DO-41 (アキシャル)"
+"zh-CN" = "DO-41 (轴向)"
+"zh-TW" = "DO-41 (軸向)"
+ko = "DO-41 (액셜)"
+de = "DO-41 (Axial)"
+fr = "DO-41 (Axial)"
+es = "DO-41 (Axial)"
+
+[description_i18n]
+ja = "整流・ショットキーダイオード用 DO-41 パッケージ（伸縮対応）"
+"zh-CN" = "整流/肖特基二极管 DO-41 封装（可拉伸）"
+
+[[pins]]
+number = "1"
+name = "A"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1600
+
+[[pins]]
+number = "2"
+name = "K"
+pos = { x = 10160, y = 0 }
+drill_um = 900
+pad_um = 1600

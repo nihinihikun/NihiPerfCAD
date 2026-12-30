@@ -1,0 +1,215 @@
+schema_version = 1
+id = "ic/dip24_300mil"
+name = "DIP-24 (300mil)"
+category = "ICs & Sockets"
+ref_prefix = "U"
+default_value = "DIP-24"
+description = "DIP-24 slim package (300mil / 7.62mm width)."
+variable_span = false
+kicad_footprints = ["DIP-24_W7.62mm", "Package_DIP:DIP-24_W7.62mm"]
+kicad_symbols = ["74xx:74HC154"]
+
+[name_i18n]
+ja = "DIP-24 (300mil)"
+"zh-CN" = "DIP-24 (300mil)"
+"zh-TW" = "DIP-24 (300mil)"
+ko = "DIP-24 (300mil)"
+de = "DIP-24 (300mil)"
+fr = "DIP-24 (300mil)"
+es = "DIP-24 (300mil)"
+
+[description_i18n]
+ja = "DIP-24 スリムパッケージ（300mil / 7.62mm幅）"
+"zh-CN" = "DIP-24 窄体封装（300mil / 7.62mm 宽）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 0, y = 2540 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 0, y = 5080 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "4"
+name = "4"
+pos = { x = 0, y = 7620 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "5"
+name = "5"
+pos = { x = 0, y = 10160 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "6"
+name = "6"
+pos = { x = 0, y = 12700 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "7"
+name = "7"
+pos = { x = 0, y = 15240 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "8"
+name = "8"
+pos = { x = 0, y = 17780 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "9"
+name = "9"
+pos = { x = 0, y = 20320 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "10"
+name = "10"
+pos = { x = 0, y = 22860 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "11"
+name = "11"
+pos = { x = 0, y = 25400 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "12"
+name = "12"
+pos = { x = 0, y = 27940 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "13"
+name = "13"
+pos = { x = 7620, y = 27940 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "14"
+name = "14"
+pos = { x = 7620, y = 25400 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "15"
+name = "15"
+pos = { x = 7620, y = 22860 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "16"
+name = "16"
+pos = { x = 7620, y = 20320 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "17"
+name = "17"
+pos = { x = 7620, y = 17780 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "18"
+name = "18"
+pos = { x = 7620, y = 15240 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "19"
+name = "19"
+pos = { x = 7620, y = 12700 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "20"
+name = "20"
+pos = { x = 7620, y = 10160 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "21"
+name = "21"
+pos = { x = 7620, y = 7620 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "22"
+name = "22"
+pos = { x = 7620, y = 5080 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "23"
+name = "23"
+pos = { x = 7620, y = 2540 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "24"
+name = "24"
+pos = { x = 7620, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[graphics]]
+kind = "rect"
+min = { x = 650, y = -1150 }
+max = { x = 6970, y = 29090 }
+fill = [32, 37, 46, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 220
+corner_radius_um = 300
+
+[[graphics]]
+kind = "circle"
+center = { x = 3810, y = -1150 }
+radius_um = 950
+fill = [71, 85, 105, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 180
+
+[[graphics]]
+kind = "circle"
+center = { x = 1650, y = 100 }
+radius_um = 500
+fill = [248, 250, 252, 255]
+stroke_width_um = 200

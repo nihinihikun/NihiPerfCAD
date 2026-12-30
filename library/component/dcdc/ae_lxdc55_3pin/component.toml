@@ -1,0 +1,60 @@
+schema_version = 1
+id = "dcdc/ae_lxdc55_3pin"
+name = "AE-LXDC55 (3P)"
+category = "Power & DC-DC"
+ref_prefix = "U"
+default_value = "LXDC55"
+description = "Akizuki LXDC55 synchronous buck DC-DC module (3-pin 2.54mm)."
+variable_span = false
+kicad_footprints = ["AE-LXDC55", "PinHeader_1x03_P2.54mm_Vertical"]
+kicad_symbols = ["Regulator_Switching:OKI-78SR-5_1.5-W36-C"]
+
+[name_i18n]
+ja = "AE-LXDC55 (3P)"
+"zh-CN" = "AE-LXDC55 (3P)"
+"zh-TW" = "AE-LXDC55 (3P)"
+ko = "AE-LXDC55 (3P)"
+de = "AE-LXDC55 (3P)"
+fr = "AE-LXDC55 (3P)"
+es = "AE-LXDC55 (3P)"
+
+[description_i18n]
+ja = "秋月 LXDC55 同期整流降圧DC/DCモジュール（3ピン 2.54mm）"
+"zh-CN" = "秋月 LXDC55 同步降压 DC-DC 模块（3 脚 2.54mm）"
+
+[[pins]]
+number = "1"
+name = "VIN"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[pins]]
+number = "2"
+name = "GND"
+pos = { x = 2540, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[pins]]
+number = "3"
+name = "VOUT"
+pos = { x = 5080, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[graphics]]
+kind = "rect"
+min = { x = -4800, y = -10200 }
+max = { x = 9880, y = 1800 }
+fill = [24, 110, 74, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 300
+
+[[graphics]]
+kind = "text"
+pos = { x = 2540, y = -4200 }
+text = "LXDC55"
+size_um = 1250
+color = [248, 250, 252, 255]

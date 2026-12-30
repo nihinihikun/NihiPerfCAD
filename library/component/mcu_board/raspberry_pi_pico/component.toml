@@ -1,0 +1,264 @@
+schema_version = 1
+id = "mcu_board/raspberry_pi_pico"
+name = "Raspberry Pi Pico (40P)"
+category = "Modules & Dev Boards"
+ref_prefix = "U"
+default_value = "RPi_Pico"
+description = "Raspberry Pi Pico / Pico W / Pico 2 (40-pin DIP-style module)."
+variable_span = false
+kicad_footprints = ["RPi_Pico", "RaspberryPi_Pico"]
+kicad_symbols = ["MCU_Module:Raspberry_Pi_Pico", "Pico"]
+
+[name_i18n]
+ja = "Raspberry Pi Pico (40P)"
+"zh-CN" = "Raspberry Pi Pico (40P)"
+"zh-TW" = "Raspberry Pi Pico (40P)"
+ko = "Raspberry Pi Pico (40P)"
+de = "Raspberry Pi Pico (40P)"
+fr = "Raspberry Pi Pico (40P)"
+es = "Raspberry Pi Pico (40P)"
+
+[description_i18n]
+ja = "Raspberry Pi Pico / Pico W / Pico 2（40ピン）"
+"zh-CN" = "Raspberry Pi Pico / Pico W / Pico 2（40 脚）"
+
+[[pins]]
+number = "1"
+name = "GP0"
+pos = { x = 0, y = 0 }
+
+[[pins]]
+number = "2"
+name = "GP1"
+pos = { x = 0, y = 2540 }
+
+[[pins]]
+number = "3"
+name = "GND"
+pos = { x = 0, y = 5080 }
+
+[[pins]]
+number = "4"
+name = "GP2"
+pos = { x = 0, y = 7620 }
+
+[[pins]]
+number = "5"
+name = "GP3"
+pos = { x = 0, y = 10160 }
+
+[[pins]]
+number = "6"
+name = "GP4"
+pos = { x = 0, y = 12700 }
+
+[[pins]]
+number = "7"
+name = "GP5"
+pos = { x = 0, y = 15240 }
+
+[[pins]]
+number = "8"
+name = "GND"
+pos = { x = 0, y = 17780 }
+
+[[pins]]
+number = "9"
+name = "GP6"
+pos = { x = 0, y = 20320 }
+
+[[pins]]
+number = "10"
+name = "GP7"
+pos = { x = 0, y = 22860 }
+
+[[pins]]
+number = "11"
+name = "GP8"
+pos = { x = 0, y = 25400 }
+
+[[pins]]
+number = "12"
+name = "GP9"
+pos = { x = 0, y = 27940 }
+
+[[pins]]
+number = "13"
+name = "GND"
+pos = { x = 0, y = 30480 }
+
+[[pins]]
+number = "14"
+name = "GP10"
+pos = { x = 0, y = 33020 }
+
+[[pins]]
+number = "15"
+name = "GP11"
+pos = { x = 0, y = 35560 }
+
+[[pins]]
+number = "16"
+name = "GP12"
+pos = { x = 0, y = 38100 }
+
+[[pins]]
+number = "17"
+name = "GP13"
+pos = { x = 0, y = 40640 }
+
+[[pins]]
+number = "18"
+name = "GND"
+pos = { x = 0, y = 43180 }
+
+[[pins]]
+number = "19"
+name = "GP14"
+pos = { x = 0, y = 45720 }
+
+[[pins]]
+number = "20"
+name = "GP15"
+pos = { x = 0, y = 48260 }
+
+[[pins]]
+number = "21"
+name = "GP16"
+pos = { x = 17780, y = 48260 }
+
+[[pins]]
+number = "22"
+name = "GP17"
+pos = { x = 17780, y = 45720 }
+
+[[pins]]
+number = "23"
+name = "GND"
+pos = { x = 17780, y = 43180 }
+
+[[pins]]
+number = "24"
+name = "GP18"
+pos = { x = 17780, y = 40640 }
+
+[[pins]]
+number = "25"
+name = "GP19"
+pos = { x = 17780, y = 38100 }
+
+[[pins]]
+number = "26"
+name = "GP20"
+pos = { x = 17780, y = 35560 }
+
+[[pins]]
+number = "27"
+name = "GP21"
+pos = { x = 17780, y = 33020 }
+
+[[pins]]
+number = "28"
+name = "GND"
+pos = { x = 17780, y = 30480 }
+
+[[pins]]
+number = "29"
+name = "GP22"
+pos = { x = 17780, y = 27940 }
+
+[[pins]]
+number = "30"
+name = "RUN"
+pos = { x = 17780, y = 25400 }
+
+[[pins]]
+number = "31"
+name = "GP26"
+pos = { x = 17780, y = 22860 }
+
+[[pins]]
+number = "32"
+name = "GP27"
+pos = { x = 17780, y = 20320 }
+
+[[pins]]
+number = "33"
+name = "AGND"
+pos = { x = 17780, y = 17780 }
+
+[[pins]]
+number = "34"
+name = "GP28"
+pos = { x = 17780, y = 15240 }
+
+[[pins]]
+number = "35"
+name = "ADC_VREF"
+pos = { x = 17780, y = 12700 }
+
+[[pins]]
+number = "36"
+name = "3V3"
+pos = { x = 17780, y = 10160 }
+
+[[pins]]
+number = "37"
+name = "3V3_EN"
+pos = { x = 17780, y = 7620 }
+
+[[pins]]
+number = "38"
+name = "GND"
+pos = { x = 17780, y = 5080 }
+
+[[pins]]
+number = "39"
+name = "VSYS"
+pos = { x = 17780, y = 2540 }
+
+[[pins]]
+number = "40"
+name = "VBUS"
+pos = { x = 17780, y = 0 }
+
+[[graphics]]
+kind = "rect"
+min = { x = -1610, y = -1370 }
+max = { x = 19390, y = 49630 }
+fill = [18, 118, 72, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 260
+corner_radius_um = 600
+
+[[graphics]]
+kind = "rect"
+min = { x = 4890, y = -2700 }
+max = { x = 12890, y = 2800 }
+fill = [192, 198, 208, 255]
+stroke = [71, 85, 105, 255]
+stroke_width_um = 220
+
+[[graphics]]
+kind = "rect"
+min = { x = 4600, y = 9200 }
+max = { x = 8600, y = 13600 }
+fill = [241, 245, 249, 255]
+stroke = [71, 85, 105, 255]
+stroke_width_um = 180
+corner_radius_um = 400
+
+[[graphics]]
+kind = "rect"
+min = { x = 5390, y = 20500 }
+max = { x = 12390, y = 27500 }
+fill = [24, 28, 36, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+
+[[graphics]]
+kind = "text"
+pos = { x = 8890, y = 35500 }
+text = "RPi Pico"
+size_um = 2000
+color = [248, 250, 252, 255]

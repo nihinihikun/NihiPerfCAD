@@ -1,0 +1,60 @@
+schema_version = 1
+id = "inductor/piezo_buzzer_12mm"
+name = "Buzzer D12mm (7.62mm)"
+category = "Inductors"
+ref_prefix = "BZ"
+default_value = "Buzzer"
+description = "12mm round piezo/magnetic buzzer (7.62mm pitch)."
+variable_span = false
+kicad_footprints = ["Buzzer_12x9.5RM7.6", "Buzzer_Beeper:Buzzer_12x9.5RM7.6"]
+kicad_symbols = ["Device:Buzzer"]
+
+[name_i18n]
+ja = "ブザー φ12mm (7.62mm)"
+"zh-CN" = "蜂鸣器 φ12mm (7.62mm)"
+"zh-TW" = "蜂鳴器 φ12mm (7.62mm)"
+ko = "부저 φ12mm (7.62mm)"
+de = "Summer D12mm (7.62mm)"
+fr = "Buzzer D12mm (7.62mm)"
+es = "Zumbador D12mm (7.62mm)"
+
+[description_i18n]
+ja = "φ12mm 電子ブザー / 圧電サウンダ（7.62mmピッチ）"
+"zh-CN" = "φ12mm 电子蜂鸣器（7.62mm 间距）"
+
+[[pins]]
+number = "1"
+name = "+"
+pos = { x = 0, y = 0 }
+drill_um = 850
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "-"
+pos = { x = 7620, y = 0 }
+drill_um = 850
+pad_um = 1650
+
+[[graphics]]
+kind = "circle"
+center = { x = 3810, y = 0 }
+radius_um = 6000
+fill = [30, 35, 44, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+
+[[graphics]]
+kind = "circle"
+center = { x = 3810, y = 0 }
+radius_um = 1400
+fill = [15, 23, 42, 255]
+stroke = [148, 163, 184, 255]
+stroke_width_um = 180
+
+[[graphics]]
+kind = "text"
+pos = { x = 800, y = -2500 }
+text = "+"
+size_um = 1400
+color = [248, 250, 252, 255]

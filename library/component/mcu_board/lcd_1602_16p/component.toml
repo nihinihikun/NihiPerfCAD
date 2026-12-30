@@ -1,0 +1,169 @@
+schema_version = 1
+id = "mcu_board/lcd_1602_16p"
+name = "Character LCD 16x2 (16P)"
+category = "Modules & Dev Boards"
+ref_prefix = "DS"
+default_value = "LCD_1602"
+description = "Standard 16x2 parallel character LCD module (HD44780 compatible, 16-pin 2.54mm header)."
+variable_span = false
+kicad_footprints = ["Display:WC1602A"]
+kicad_symbols = ["Display_Character:WC1602A"]
+
+[name_i18n]
+ja = "キャラクタLCD 16x2 (16P)"
+"zh-CN" = "字符液晶 LCD 16x2 (16P)"
+"zh-TW" = "字元液晶 LCD 16x2 (16P)"
+ko = "캐릭터 LCD 16x2 (16P)"
+de = "Zeichen-LCD 16x2 (16P)"
+fr = "Écran LCD 16x2 (16P)"
+es = "Pantalla LCD 16x2 (16P)"
+
+[description_i18n]
+ja = "標準 16文字×2行 パラレル接続キャラクタ LCD（SC1602 / SD1602 互換 16ピン）"
+"zh-CN" = "标准 16×2 并口字符液晶屏模块（HD44780 兼容 16 脚）"
+
+[[pins]]
+number = "1"
+name = "VSS"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "VDD"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "V0"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "RS"
+pos = { x = 7620, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "RW"
+pos = { x = 10160, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "6"
+name = "E"
+pos = { x = 12700, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "7"
+name = "D0"
+pos = { x = 15240, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "8"
+name = "D1"
+pos = { x = 17780, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "9"
+name = "D2"
+pos = { x = 20320, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "10"
+name = "D3"
+pos = { x = 22860, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "11"
+name = "D4"
+pos = { x = 25400, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "12"
+name = "D5"
+pos = { x = 27940, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "13"
+name = "D6"
+pos = { x = 30480, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "14"
+name = "D7"
+pos = { x = 33020, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "15"
+name = "A"
+pos = { x = 35560, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "16"
+name = "K"
+pos = { x = 38100, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -8000, y = -2500 }
+max = { x = 72000, y = 33500 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [22, 101, 52, 255]
+
+[[graphics]]
+kind = "rect"
+min = { x = -2000, y = 5500 }
+max = { x = 66000, y = 29500 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 300
+fill = [24, 34, 48, 255]
+
+[[graphics]]
+kind = "rect"
+min = { x = 2000, y = 9500 }
+max = { x = 62000, y = 25500 }
+stroke = [54, 83, 20, 255]
+stroke_width_um = 180
+corner_radius_um = 150
+fill = [132, 204, 22, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 32000, y = 17500 }
+text = "LCD 16x2"
+size_um = 3200
+color = [15, 23, 42, 255]

@@ -1,0 +1,69 @@
+schema_version = 1
+id = "transistor/to247"
+name = "TO-247-3 (Vertical)"
+category = "Transistors & FETs"
+ref_prefix = "Q"
+default_value = "TO-247"
+description = "Generic TO-247-3 / TO-3P 3-pin vertical package on 5.08mm pitch."
+variable_span = false
+kicad_footprints = ["TO-247-3_Vertical", "Package_TO_SOT_THT:TO-247-3_Vertical"]
+kicad_symbols = ["Transistor_FET:IRFP250N", "TW030N120C:TW030N120C", "Device:Q_NMOS_GDS"]
+
+[name_i18n]
+ja = "TO-247-3 (縦型)"
+"zh-CN" = "TO-247-3 (立式)"
+"zh-TW" = "TO-247-3 (立式)"
+ko = "TO-247-3 (수직)"
+de = "TO-247-3 (Vertikal)"
+fr = "TO-247-3 (Vertical)"
+es = "TO-247-3 (Vertical)"
+
+[description_i18n]
+ja = "汎用 TO-247-3 (TO-3P) 縦型 3ピンパッケージ（5.08mmピッチ）"
+"zh-CN" = "通用 TO-247-3 (TO-3P) 立式 3 脚封装（5.08mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 1400
+pad_um = 2500
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 5080, y = 0 }
+drill_um = 1400
+pad_um = 2500
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 10160, y = 0 }
+drill_um = 1400
+pad_um = 2500
+
+[[graphics]]
+kind = "rect"
+min = { x = -2800, y = -2800 }
+max = { x = 12960, y = 2500 }
+fill = [26, 31, 40, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 260
+corner_radius_um = 250
+
+[[graphics]]
+kind = "rect"
+min = { x = -2800, y = -2800 }
+max = { x = 12960, y = -1400 }
+fill = [196, 206, 218, 255]
+stroke = [100, 116, 139, 255]
+stroke_width_um = 180
+corner_radius_um = 100
+
+[[graphics]]
+kind = "text"
+pos = { x = 5080, y = 600 }
+text = "TO-247"
+size_um = 1250
+color = [226, 232, 240, 255]

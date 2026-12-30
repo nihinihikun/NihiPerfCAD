@@ -1,0 +1,70 @@
+schema_version = 1
+id = "transistor/to220_horizontal"
+name = "TO-220 (Horizontal)"
+category = "Transistors & FETs"
+ref_prefix = "Q"
+default_value = "TO-220"
+description = "Generic TO-220 3-pin horizontal (lay-flat) mount package on 2.54mm grid."
+variable_span = false
+kicad_footprints = ["TO-220-3_Horizontal_TabDown", "Package_TO_SOT_THT:TO-220-3_Horizontal_TabDown"]
+kicad_symbols = ["Regulator_Linear:L7805", "Device:Q_NMOS_GDS"]
+
+[name_i18n]
+ja = "TO-220 (横型)"
+"zh-CN" = "TO-220 (卧式)"
+"zh-TW" = "TO-220 (臥式)"
+ko = "TO-220 (수평)"
+de = "TO-220 (Horizontal)"
+fr = "TO-220 (Horizontal)"
+es = "TO-220 (Horizontal)"
+
+[description_i18n]
+ja = "汎用 TO-220 横型（寝かせ実装）3ピンパッケージ（2.54mmピッチ）"
+"zh-CN" = "通用 TO-220 卧式 3 脚封装（2.54mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 1000
+pad_um = 1800
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 2540, y = 0 }
+drill_um = 1000
+pad_um = 1800
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 5080, y = 0 }
+drill_um = 1000
+pad_um = 1800
+
+[[graphics]]
+kind = "rect"
+min = { x = -2500, y = -13500 }
+max = { x = 7580, y = -4200 }
+fill = [30, 35, 44, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 250
+
+[[graphics]]
+kind = "rect"
+min = { x = -2500, y = -19500 }
+max = { x = 7580, y = -13500 }
+fill = [196, 204, 216, 255]
+stroke = [100, 116, 139, 255]
+stroke_width_um = 200
+corner_radius_um = 150
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = -16500 }
+radius_um = 1800
+fill = [20, 26, 36, 255]
+stroke = [100, 116, 139, 255]
+stroke_width_um = 180

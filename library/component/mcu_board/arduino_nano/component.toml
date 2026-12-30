@@ -1,0 +1,258 @@
+schema_version = 1
+id = "mcu_board/arduino_nano"
+name = "Arduino Nano (30P)"
+category = "Modules & Dev Boards"
+ref_prefix = "U"
+default_value = "Arduino_Nano"
+description = "Arduino Nano / Nano Every (30-pin 600mil module)."
+variable_span = false
+kicad_footprints = ["Arduino_Nano", "Module:Arduino_Nano"]
+kicad_symbols = ["MCU_Module:Arduino_Nano_v3.x"]
+
+[name_i18n]
+ja = "Arduino Nano (30P)"
+"zh-CN" = "Arduino Nano (30P)"
+"zh-TW" = "Arduino Nano (30P)"
+ko = "Arduino Nano (30P)"
+de = "Arduino Nano (30P)"
+fr = "Arduino Nano (30P)"
+es = "Arduino Nano (30P)"
+
+[description_i18n]
+ja = "Arduino Nano / Nano Every（30ピン 600mil）"
+"zh-CN" = "Arduino Nano / Nano Every（30 脚 600mil）"
+
+[[pins]]
+number = "1"
+name = "D13"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "2"
+name = "3V3"
+pos = { x = 0, y = 2540 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "3"
+name = "AREF"
+pos = { x = 0, y = 5080 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "4"
+name = "A0"
+pos = { x = 0, y = 7620 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "5"
+name = "A1"
+pos = { x = 0, y = 10160 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "6"
+name = "A2"
+pos = { x = 0, y = 12700 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "7"
+name = "A3"
+pos = { x = 0, y = 15240 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "8"
+name = "A4"
+pos = { x = 0, y = 17780 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "9"
+name = "A5"
+pos = { x = 0, y = 20320 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "10"
+name = "A6"
+pos = { x = 0, y = 22860 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "11"
+name = "A7"
+pos = { x = 0, y = 25400 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "12"
+name = "5V"
+pos = { x = 0, y = 27940 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "13"
+name = "RST"
+pos = { x = 0, y = 30480 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "14"
+name = "GND"
+pos = { x = 0, y = 33020 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "15"
+name = "VIN"
+pos = { x = 0, y = 35560 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "16"
+name = "TX1"
+pos = { x = 15240, y = 35560 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "17"
+name = "RX0"
+pos = { x = 15240, y = 33020 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "18"
+name = "RST"
+pos = { x = 15240, y = 30480 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "19"
+name = "GND"
+pos = { x = 15240, y = 27940 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "20"
+name = "D2"
+pos = { x = 15240, y = 25400 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "21"
+name = "D3"
+pos = { x = 15240, y = 22860 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "22"
+name = "D4"
+pos = { x = 15240, y = 20320 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "23"
+name = "D5"
+pos = { x = 15240, y = 17780 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "24"
+name = "D6"
+pos = { x = 15240, y = 15240 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "25"
+name = "D7"
+pos = { x = 15240, y = 12700 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "26"
+name = "D8"
+pos = { x = 15240, y = 10160 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "27"
+name = "D9"
+pos = { x = 15240, y = 7620 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "28"
+name = "D10"
+pos = { x = 15240, y = 5080 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "29"
+name = "D11"
+pos = { x = 15240, y = 2540 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "30"
+name = "D12"
+pos = { x = 15240, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[graphics]]
+kind = "rect"
+min = { x = -1400, y = -3200 }
+max = { x = 16640, y = 38760 }
+fill = [18, 92, 134, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 400
+
+[[graphics]]
+kind = "rect"
+min = { x = 3800, y = -4500 }
+max = { x = 11440, y = 1600 }
+fill = [186, 196, 208, 255]
+stroke = [100, 116, 139, 255]
+stroke_width_um = 200
+corner_radius_um = 250
+
+[[graphics]]
+kind = "text"
+pos = { x = 7620, y = 17780 }
+text = "NANO"
+size_um = 2000
+color = [248, 250, 252, 255]

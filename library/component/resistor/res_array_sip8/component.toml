@@ -1,0 +1,95 @@
+schema_version = 1
+id = "resistor/res_array_sip8"
+name = "Resistor Array SIP-8"
+category = "Resistors"
+ref_prefix = "RN"
+default_value = "10k"
+description = "8-pin bussed SIP resistor network array (2.54mm pitch)."
+variable_span = false
+kicad_footprints = ["R_Array_SIP8", "Resistor_THT:R_Array_SIP8"]
+kicad_symbols = ["Device:R_Network07"]
+
+[name_i18n]
+ja = "集合抵抗 SIP-8"
+"zh-CN" = "排阻 SIP-8"
+"zh-TW" = "排阻 SIP-8"
+ko = "저항 어레이 SIP-8"
+de = "Widerstandsnetzwerk SIP-8"
+fr = "Réseau de résistances SIP-8"
+es = "Red de resistencias SIP-8"
+
+[description_i18n]
+ja = "SIP-8 集合抵抗（7素子コモン，2.54mmピッチ）"
+"zh-CN" = "SIP-8 公共端排阻（7 元件，2.54mm 间距）"
+
+[[pins]]
+number = "1"
+name = "COM"
+pos = { x = 0, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "2"
+name = "R1"
+pos = { x = 2540, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "3"
+name = "R2"
+pos = { x = 5080, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "4"
+name = "R3"
+pos = { x = 7620, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "5"
+name = "R4"
+pos = { x = 10160, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "6"
+name = "R5"
+pos = { x = 12700, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "7"
+name = "R6"
+pos = { x = 15240, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[pins]]
+number = "8"
+name = "R7"
+pos = { x = 17780, y = 0 }
+drill_um = 800
+pad_um = 1500
+
+[[graphics]]
+kind = "rect"
+min = { x = -1100, y = -1100 }
+max = { x = 18880, y = 1100 }
+fill = [210, 165, 62, 255]
+stroke = [120, 88, 24, 255]
+stroke_width_um = 200
+corner_radius_um = 250
+
+[[graphics]]
+kind = "circle"
+center = { x = 0, y = 0 }
+radius_um = 550
+fill = [248, 250, 252, 255]
+stroke_width_um = 200

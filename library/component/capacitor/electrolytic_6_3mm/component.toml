@@ -1,0 +1,67 @@
+schema_version = 1
+id = "capacitor/electrolytic_6_3mm"
+name = "Electrolytic Capacitor D6.3mm (2.54mm)"
+category = "Capacitors"
+ref_prefix = "C"
+default_value = "220uF"
+description = "Aluminum electrolytic capacitor, 6.3mm diameter, 2.54mm pitch."
+variable_span = false
+kicad_footprints = ["CP_Radial_D6.3mm_P2.50mm", "Capacitor_THT:CP_Radial_D6.3mm_P2.50mm"]
+kicad_symbols = ["Device:C_Polarized", "Device:CP"]
+
+[name_i18n]
+ja = "電解コンデンサ φ6.3mm (2.54mm)"
+"zh-CN" = "电解电容 φ6.3mm (2.54mm)"
+"zh-TW" = "電解電容 φ6.3mm (2.54mm)"
+ko = "전해 커패시터 φ6.3mm (2.54mm)"
+de = "Elko D6.3mm (2.54mm)"
+fr = "Condensateur électrolytique D6.3mm (2.54mm)"
+es = "Condensador electrolítico D6.3mm (2.54mm)"
+
+[description_i18n]
+ja = "φ6.3mm アルミ電解コンデンサ（2.54mmピッチ）"
+"zh-CN" = "φ6.3mm 铝电解电容（2.54mm 间距）"
+
+[[pins]]
+number = "1"
+name = "+"
+pos = { x = 0, y = 0 }
+drill_um = 850
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "-"
+pos = { x = 2540, y = 0 }
+drill_um = 850
+pad_um = 1650
+
+[[graphics]]
+kind = "circle"
+center = { x = 1270, y = 0 }
+radius_um = 3150
+fill = [26, 52, 124, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+
+[[graphics]]
+kind = "rect"
+min = { x = 2593, y = -2047 }
+max = { x = 3947, y = 2047 }
+fill = [226, 232, 240, 235]
+stroke_width_um = 200
+corner_radius_um = 120
+
+[[graphics]]
+kind = "text"
+pos = { x = -53, y = 0 }
+text = "+"
+size_um = 1417
+color = [248, 250, 252, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 3223, y = 0 }
+text = "-"
+size_um = 1417
+color = [30, 41, 59, 255]

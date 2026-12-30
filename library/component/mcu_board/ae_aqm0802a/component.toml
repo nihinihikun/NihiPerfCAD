@@ -1,0 +1,83 @@
+schema_version = 1
+id = "mcu_board/ae_aqm0802a"
+name = "AE-AQM0802A LCD (5P)"
+category = "Modules & Dev Boards"
+ref_prefix = "DS"
+default_value = "AQM0802A"
+description = "Akizuki AE-AQM0802A 8x2 I2C character LCD module (5-pin)."
+variable_span = false
+kicad_footprints = ["AE-AQM0802A", "PinHeader_1x05_P2.54mm_Vertical"]
+kicad_symbols = ["Display_Character:AQM0802A"]
+
+[name_i18n]
+ja = "AE-AQM0802A LCD (5P)"
+"zh-CN" = "AE-AQM0802A LCD (5P)"
+"zh-TW" = "AE-AQM0802A LCD (5P)"
+ko = "AE-AQM0802A LCD (5P)"
+de = "AE-AQM0802A LCD (5P)"
+fr = "AE-AQM0802A LCD (5P)"
+es = "AE-AQM0802A LCD (5P)"
+
+[description_i18n]
+ja = "秋月 AE-AQM0802A I2C キャラクタ液晶 8x2（5ピン）"
+"zh-CN" = "秋月 AE-AQM0802A I2C 字符液晶 8x2（5 脚）"
+
+[[pins]]
+number = "1"
+name = "VDD"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "2"
+name = "RST"
+pos = { x = 2540, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "3"
+name = "SCL"
+pos = { x = 5080, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "4"
+name = "SDA"
+pos = { x = 7620, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "5"
+name = "GND"
+pos = { x = 10160, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[graphics]]
+kind = "rect"
+min = { x = -9920, y = -24800 }
+max = { x = 20080, y = 1800 }
+fill = [26, 114, 74, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 400
+
+[[graphics]]
+kind = "rect"
+min = { x = -8200, y = -22500 }
+max = { x = 18360, y = -4500 }
+fill = [154, 182, 134, 255]
+stroke = [51, 65, 85, 255]
+stroke_width_um = 220
+corner_radius_um = 200
+
+[[graphics]]
+kind = "text"
+pos = { x = 5080, y = -13500 }
+text = "AQM0802"
+size_um = 2000
+color = [30, 41, 59, 255]

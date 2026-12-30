@@ -1,0 +1,68 @@
+schema_version = 1
+id = "connector/dc_jack_21mm"
+name = "DC Jack 2.1mm (3P)"
+category = "Connectors & Headers"
+ref_prefix = "J"
+default_value = "DC_2.1mm"
+description = "2.1mm barrel DC power jack for 2.54mm perfboard."
+variable_span = false
+kicad_footprints = ["BarrelJack_Horizontal", "Connector_BarrelJack:BarrelJack_CUI_PJ-102A_Horizontal"]
+kicad_symbols = ["Connector:Barrel_Jack_Switch", "Connector:Barrel_Jack"]
+
+[name_i18n]
+ja = "DCジャック φ2.1mm (3P)"
+"zh-CN" = "DC 插座 φ2.1mm (3P)"
+"zh-TW" = "DC 插座 φ2.1mm (3P)"
+ko = "DC 잭 φ2.1mm (3P)"
+de = "DC-Buchse 2.1mm (3P)"
+fr = "Prise DC 2.1mm (3P)"
+es = "Conector DC 2.1mm (3P)"
+
+[description_i18n]
+ja = "基板用 φ2.1mm DC ジャック（2.54mmピッチ互換）"
+"zh-CN" = "φ2.1mm 直插 DC 电源插座（兼容 2.54mm）"
+
+[[pins]]
+number = "1"
+name = "V+"
+pos = { x = 0, y = 0 }
+drill_um = 1200
+pad_um = 2200
+
+[[pins]]
+number = "2"
+name = "GND"
+pos = { x = 0, y = 5080 }
+drill_um = 1200
+pad_um = 2200
+
+[[pins]]
+number = "3"
+name = "SW"
+pos = { x = 5080, y = 2540 }
+drill_um = 1200
+pad_um = 2200
+
+[[graphics]]
+kind = "rect"
+min = { x = -4500, y = -1800 }
+max = { x = 4500, y = 12400 }
+fill = [28, 32, 40, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 300
+
+[[graphics]]
+kind = "rect"
+min = { x = -3600, y = 10800 }
+max = { x = 3600, y = 12400 }
+fill = [148, 163, 184, 255]
+stroke_width_um = 200
+corner_radius_um = 100
+
+[[graphics]]
+kind = "text"
+pos = { x = 0, y = 7600 }
+text = "DC 2.1"
+size_um = 1200
+color = [226, 232, 240, 255]

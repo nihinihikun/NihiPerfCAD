@@ -1,0 +1,76 @@
+schema_version = 1
+id = "mcu_board/ae_ft234x"
+name = "AE-FT234X (4P)"
+category = "Modules & Dev Boards"
+ref_prefix = "U"
+default_value = "AE-FT234X"
+description = "Akizuki AE-FT234X USB-serial converter module (4-pin)."
+variable_span = false
+kicad_footprints = ["AE-FT234X", "PinHeader_1x04_P2.54mm_Vertical"]
+kicad_symbols = ["Interface_USB:FT234XD"]
+
+[name_i18n]
+ja = "AE-FT234X (4P)"
+"zh-CN" = "AE-FT234X (4P)"
+"zh-TW" = "AE-FT234X (4P)"
+ko = "AE-FT234X (4P)"
+de = "AE-FT234X (4P)"
+fr = "AE-FT234X (4P)"
+es = "AE-FT234X (4P)"
+
+[description_i18n]
+ja = "秋月 AE-FT234X USBシリアル変換モジュール（4ピン）"
+"zh-CN" = "秋月 AE-FT234X USB 转串口模块（4 脚）"
+
+[[pins]]
+number = "1"
+name = "5V"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "2"
+name = "GND"
+pos = { x = 2540, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "3"
+name = "TXD"
+pos = { x = 5080, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "4"
+name = "RXD"
+pos = { x = 7620, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[graphics]]
+kind = "rect"
+min = { x = -1600, y = -14200 }
+max = { x = 9220, y = 1600 }
+fill = [24, 114, 74, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 220
+corner_radius_um = 300
+
+[[graphics]]
+kind = "rect"
+min = { x = 800, y = -15200 }
+max = { x = 6820, y = -10400 }
+fill = [190, 198, 210, 255]
+stroke = [100, 116, 139, 255]
+stroke_width_um = 180
+corner_radius_um = 150
+
+[[graphics]]
+kind = "text"
+pos = { x = 3810, y = -5600 }
+text = "FT234X"
+size_um = 1250
+color = [248, 250, 252, 255]

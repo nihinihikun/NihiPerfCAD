@@ -1,0 +1,27 @@
+[package]
+name = "nihiperfcad-app"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "NihiPerfCAD"
+path = "src/main.rs"
+
+[dependencies]
+nihiperfcad-core = { path = "../nihiperfcad-core" }
+eframe.workspace = true
+egui.workspace = true
+rfd.workspace = true
+arboard.workspace = true
+image.workspace = true
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
+
+[target.'cfg(windows)'.build-dependencies]
+winresource.workspace = true

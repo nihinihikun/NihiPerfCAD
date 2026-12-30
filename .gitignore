@@ -1,0 +1,24 @@
+# Build artifacts & release staging
+/target/
+/dist/
+
+# Local root binaries (for local testing)
+/NihiPerfCAD
+/NihiPerfCAD.exe
+/NihiPerfCAD-LibEditor
+/NihiPerfCAD-LibEditor.exe
+/nihiperfcad-cli
+/nihiperfcad-cli.exe
+
+# Runtime generated user data & internal design notes
+/autosave/
+/logs/
+/AIarea
+/directry.txt
+/setting.txt
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+**/*.rs.bk
+*.pdb

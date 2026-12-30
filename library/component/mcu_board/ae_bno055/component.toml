@@ -1,0 +1,104 @@
+schema_version = 1
+id = "mcu_board/ae_bno055"
+name = "AE-BNO055 (8P)"
+category = "Modules & Dev Boards"
+ref_prefix = "U"
+default_value = "AE-BNO055"
+description = "Akizuki AE-BNO055 9-axis IMU sensor module (8-pin 300mil)."
+variable_span = false
+kicad_footprints = ["AE-BNO055", "AE-BNO055:AE-BNO055"]
+kicad_symbols = ["AE-BNO055:AE-BNO055"]
+
+[name_i18n]
+ja = "AE-BNO055 (8P)"
+"zh-CN" = "AE-BNO055 (8P)"
+"zh-TW" = "AE-BNO055 (8P)"
+ko = "AE-BNO055 (8P)"
+de = "AE-BNO055 (8P)"
+fr = "AE-BNO055 (8P)"
+es = "AE-BNO055 (8P)"
+
+[description_i18n]
+ja = "秋月 AE-BNO055 9軸IMUセンサモジュール（8ピン 300mil）"
+"zh-CN" = "秋月 AE-BNO055 九轴姿态传感器模块（8 脚 300mil）"
+
+[[pins]]
+number = "1"
+name = "VIN"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "GND"
+pos = { x = 0, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "SDA/T"
+pos = { x = 0, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "SCL/R"
+pos = { x = 0, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "NRST"
+pos = { x = 7620, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "6"
+name = "INT"
+pos = { x = 7620, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "7"
+name = "GND"
+pos = { x = 7620, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "8"
+name = "VOUT"
+pos = { x = 7620, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -1690, y = -5190 }
+max = { x = 9310, y = 12810 }
+fill = [22, 108, 72, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 350
+
+[[graphics]]
+kind = "rect"
+min = { x = 1300, y = 1900 }
+max = { x = 6400, y = 5800 }
+fill = [28, 32, 40, 255]
+stroke = [148, 163, 184, 255]
+stroke_width_um = 180
+corner_radius_um = 150
+
+[[graphics]]
+kind = "text"
+pos = { x = 3810, y = 9800 }
+text = "BNO055"
+size_um = 1350
+color = [248, 250, 252, 255]

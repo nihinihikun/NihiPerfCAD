@@ -1,0 +1,81 @@
+schema_version = 1
+id = "diode/bridge_dip4"
+name = "Bridge Rectifier (DIP-4)"
+category = "Diodes & LEDs"
+ref_prefix = "D"
+default_value = "BRIDGE"
+description = "Full-wave bridge rectifier in DIP-4 package (5.08x7.62mm)."
+variable_span = false
+kicad_footprints = ["Diode_Bridge_DIP-4", "Diode_THT:Diode_Bridge"]
+kicad_symbols = ["Device:D_Bridge_+-AA"]
+
+[name_i18n]
+ja = "ブリッジダイオード (DIP-4)"
+"zh-CN" = "整流桥 (DIP-4)"
+"zh-TW" = "整流橋 (DIP-4)"
+ko = "브리지 정류기 (DIP-4)"
+de = "Brückengleichrichter (DIP-4)"
+fr = "Pont redresseur (DIP-4)"
+es = "Puente rectificador (DIP-4)"
+
+[description_i18n]
+ja = "全波整流ブリッジダイオード DIP-4 パッケージ"
+"zh-CN" = "DIP-4 封装全波整流桥"
+
+[[pins]]
+number = "1"
+name = "+"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[pins]]
+number = "2"
+name = "-"
+pos = { x = 5080, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[pins]]
+number = "3"
+name = "AC1"
+pos = { x = 5080, y = 7620 }
+drill_um = 950
+pad_um = 1750
+
+[[pins]]
+number = "4"
+name = "AC2"
+pos = { x = 0, y = 7620 }
+drill_um = 950
+pad_um = 1750
+
+[[graphics]]
+kind = "rect"
+min = { x = -1200, y = 600 }
+max = { x = 6280, y = 7020 }
+fill = [32, 36, 44, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 220
+corner_radius_um = 300
+
+[[graphics]]
+kind = "text"
+pos = { x = 400, y = 1900 }
+text = "+"
+size_um = 1200
+color = [248, 250, 252, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 4700, y = 1900 }
+text = "-"
+size_um = 1200
+color = [248, 250, 252, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 2540, y = 5600 }
+text = "~  ~"
+size_um = 1200
+color = [226, 232, 240, 255]

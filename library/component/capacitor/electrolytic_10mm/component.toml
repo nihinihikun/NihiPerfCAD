@@ -1,0 +1,67 @@
+schema_version = 1
+id = "capacitor/electrolytic_10mm"
+name = "Electrolytic Capacitor D10mm (5.08mm)"
+category = "Capacitors"
+ref_prefix = "C"
+default_value = "1000uF"
+description = "Aluminum electrolytic capacitor, 10mm diameter, 5.08mm pitch."
+variable_span = false
+kicad_footprints = ["CP_Radial_D10.0mm_P5.00mm", "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm"]
+kicad_symbols = ["Device:C_Polarized", "Device:CP"]
+
+[name_i18n]
+ja = "電解コンデンサ φ10mm (5.08mm)"
+"zh-CN" = "电解电容 φ10mm (5.08mm)"
+"zh-TW" = "電解電容 φ10mm (5.08mm)"
+ko = "전해 커패시터 φ10mm (5.08mm)"
+de = "Elko D10mm (5.08mm)"
+fr = "Condensateur électrolytique D10mm (5.08mm)"
+es = "Condensador electrolítico D10mm (5.08mm)"
+
+[description_i18n]
+ja = "φ10mm アルミ電解コンデンサ（5.08mmピッチ）"
+"zh-CN" = "φ10mm 铝电解电容（5.08mm 间距）"
+
+[[pins]]
+number = "1"
+name = "+"
+pos = { x = 0, y = 0 }
+drill_um = 850
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "-"
+pos = { x = 5080, y = 0 }
+drill_um = 850
+pad_um = 1650
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = 0 }
+radius_um = 5000
+fill = [26, 52, 124, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+
+[[graphics]]
+kind = "rect"
+min = { x = 4640, y = -3250 }
+max = { x = 6790, y = 3250 }
+fill = [226, 232, 240, 235]
+stroke_width_um = 200
+corner_radius_um = 120
+
+[[graphics]]
+kind = "text"
+pos = { x = 440, y = 0 }
+text = "+"
+size_um = 2250
+color = [248, 250, 252, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 5640, y = 0 }
+text = "-"
+size_um = 2250
+color = [30, 41, 59, 255]

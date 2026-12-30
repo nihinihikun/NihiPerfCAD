@@ -1,0 +1,126 @@
+schema_version = 1
+id = "mcu_board/seeed_xiao"
+name = "Seeed XIAO (14P)"
+category = "Modules & Dev Boards"
+ref_prefix = "U"
+default_value = "Seeed_XIAO"
+description = "Seeed Studio XIAO series 14-pin board (RP2040 / ESP32C3 / S3 / C6 / SAMD21 / nRF52840 pin-compatible)."
+variable_span = false
+kicad_footprints = ["XIAO", "Seeed_XIAO", "XIAO-ESP32-C3-DIP", "XIAO-ESP32-S3-DIP", "XIAO-ESP32-C6-DIP"]
+kicad_symbols = ["Seeed_XIAO_RP2040", "XIAO", "Seeed_XIAO:XIAO-ESP32-C3", "Seeed_XIAO:XIAO-ESP32-S3"]
+
+[name_i18n]
+ja = "Seeed XIAO (14P)"
+"zh-CN" = "Seeed XIAO (14P)"
+"zh-TW" = "Seeed XIAO (14P)"
+ko = "Seeed XIAO (14P)"
+de = "Seeed XIAO (14P)"
+fr = "Seeed XIAO (14P)"
+es = "Seeed XIAO (14P)"
+
+[description_i18n]
+ja = "Seeed Studio XIAO シリーズ共通 14ピン（RP2040 / ESP32C3・S3・C6 等ピン互換）"
+"zh-CN" = "Seeed Studio XIAO 全系列通用 14 脚（RP2040 / ESP32C3·S3·C6 兼容）"
+
+[[pins]]
+number = "1"
+name = "D0"
+pos = { x = 0, y = 0 }
+
+[[pins]]
+number = "2"
+name = "D1"
+pos = { x = 0, y = 2540 }
+
+[[pins]]
+number = "3"
+name = "D2"
+pos = { x = 0, y = 5080 }
+
+[[pins]]
+number = "4"
+name = "D3"
+pos = { x = 0, y = 7620 }
+
+[[pins]]
+number = "5"
+name = "D4/SDA"
+pos = { x = 0, y = 10160 }
+
+[[pins]]
+number = "6"
+name = "D5/SCL"
+pos = { x = 0, y = 12700 }
+
+[[pins]]
+number = "7"
+name = "D6/TX"
+pos = { x = 0, y = 15240 }
+
+[[pins]]
+number = "8"
+name = "D7/RX"
+pos = { x = 15240, y = 15240 }
+
+[[pins]]
+number = "9"
+name = "D8/SCK"
+pos = { x = 15240, y = 12700 }
+
+[[pins]]
+number = "10"
+name = "D9/MISO"
+pos = { x = 15240, y = 10160 }
+
+[[pins]]
+number = "11"
+name = "D10/MOSI"
+pos = { x = 15240, y = 7620 }
+
+[[pins]]
+number = "12"
+name = "3V3"
+pos = { x = 15240, y = 5080 }
+
+[[pins]]
+number = "13"
+name = "GND"
+pos = { x = 15240, y = 2540 }
+
+[[pins]]
+number = "14"
+name = "5V"
+pos = { x = 15240, y = 0 }
+
+[[graphics]]
+kind = "rect"
+min = { x = -1130, y = -2880 }
+max = { x = 16370, y = 18120 }
+fill = [22, 27, 36, 255]
+stroke = [148, 163, 184, 255]
+stroke_width_um = 250
+corner_radius_um = 800
+
+[[graphics]]
+kind = "rect"
+min = { x = 3120, y = -4100 }
+max = { x = 12120, y = 2400 }
+fill = [192, 198, 208, 255]
+stroke = [71, 85, 105, 255]
+stroke_width_um = 220
+corner_radius_um = 600
+
+[[graphics]]
+kind = "rect"
+min = { x = 4620, y = 6600 }
+max = { x = 10620, y = 12600 }
+fill = [42, 48, 60, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 180
+
+[[graphics]]
+kind = "text"
+pos = { x = 7620, y = 15500 }
+text = "XIAO"
+size_um = 1600
+color = [248, 250, 252, 255]

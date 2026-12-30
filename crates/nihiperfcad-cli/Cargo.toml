@@ -1,0 +1,15 @@
+[package]
+name = "nihiperfcad-cli"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "nihiperfcad-cli"
+path = "src/main.rs"
+
+[dependencies]
+nihiperfcad-core = { path = "../nihiperfcad-core" }
+serde.workspace = true
+serde_json.workspace = true

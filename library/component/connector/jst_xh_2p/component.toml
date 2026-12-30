@@ -1,0 +1,63 @@
+schema_version = 1
+id = "connector/jst_xh_2p"
+name = "JST XH 2P (Vertical)"
+category = "Connectors & Headers"
+ref_prefix = "J"
+default_value = "JST_XH_2P"
+description = "JST XH 2-pin vertical top-entry header (2.50mm/2.54mm perfboard compatible)."
+variable_span = false
+kicad_footprints = ["JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical", "Connector_JST:JST_XH_B2B-XH-A"]
+kicad_symbols = ["Connector_Generic:Conn_01x02"]
+
+[name_i18n]
+ja = "JST XH 2P (縦型)"
+"zh-CN" = "JST XH 2P (立式)"
+"zh-TW" = "JST XH 2P (立式)"
+ko = "JST XH 2P (수직)"
+de = "JST XH 2P (Vertikal)"
+fr = "JST XH 2P (Vertical)"
+es = "JST XH 2P (Vertical)"
+
+[description_i18n]
+ja = "JST XH 2ピン 縦型トップエントリコネクタ"
+"zh-CN" = "JST XH 2 脚立式插座"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -2200, y = -2400 }
+max = { x = 4740, y = 3400 }
+fill = [242, 245, 248, 255]
+stroke = [148, 163, 184, 255]
+stroke_width_um = 220
+corner_radius_um = 250
+
+[[graphics]]
+kind = "rect"
+min = { x = -1600, y = -1700 }
+max = { x = 4140, y = 2600 }
+fill = [210, 216, 224, 255]
+stroke = [100, 116, 139, 255]
+stroke_width_um = 160
+corner_radius_um = 150
+
+[[graphics]]
+kind = "rect"
+min = { x = -900, y = -2400 }
+max = { x = 900, y = -1700 }
+fill = [245, 158, 11, 255]
+stroke_width_um = 200
+corner_radius_um = 200

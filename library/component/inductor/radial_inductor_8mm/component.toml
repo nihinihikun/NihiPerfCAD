@@ -1,0 +1,53 @@
+schema_version = 1
+id = "inductor/radial_inductor_8mm"
+name = "Power Inductor D8mm (5.08mm)"
+category = "Inductors"
+ref_prefix = "L"
+default_value = "100uH"
+description = "Radial drum power inductor, 8mm diameter, 5.08mm pitch."
+variable_span = false
+kicad_footprints = ["L_Radial_D8.0mm_P5.00mm", "Inductor_THT:L_Radial_D8.0mm"]
+kicad_symbols = ["Device:L"]
+
+[name_i18n]
+ja = "パワーインダクタ φ8mm (5.08mm)"
+"zh-CN" = "功率电感 φ8mm (5.08mm)"
+"zh-TW" = "功率電感 φ8mm (5.08mm)"
+ko = "파워 인덕터 φ8mm (5.08mm)"
+de = "Leistungsinduktivität D8mm (5.08mm)"
+fr = "Inductance de puissance D8mm (5.08mm)"
+es = "Inductor de potencia D8mm (5.08mm)"
+
+[description_i18n]
+ja = "φ8mm ラジアルパワーインダクタ（5.08mmピッチ）"
+"zh-CN" = "φ8mm 工字功率电感（5.08mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 5080, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = 0 }
+radius_um = 4000
+fill = [42, 48, 58, 255]
+stroke = [148, 163, 184, 255]
+stroke_width_um = 240
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = 0 }
+radius_um = 2400
+fill = [180, 112, 54, 255]
+stroke = [120, 74, 34, 255]
+stroke_width_um = 180

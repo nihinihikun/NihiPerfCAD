@@ -1,0 +1,287 @@
+schema_version = 1
+id = "akizuki_ae_c_bb"
+name = "Akizuki Type-C Breadboard Pattern (72x47mm)"
+manufacturer = "Akizuki Denshi"
+part_number = "AE-C-BB"
+description = "Breadboard-compatible power rails (top/bottom) and 5-hole vertical strips for 300mil DIP ICs"
+board_type = "double_sided_pth"
+pitch_x_um = 2540
+pitch_y_um = 2540
+board_color = [34, 96, 82, 255]
+
+[name_i18n]
+ja = "秋月 Cタイプ ブレッドボード型 (72x47mm)"
+"zh-CN" = "秋月 C 型 面包板走线型 (72x47mm)"
+"zh-TW" = "秋月 C 型 麵包板走線型 (72x47mm)"
+ko = "아키즈키 C타입 브레드보드형 (72x47mm)"
+de = "Akizuki Typ-C Breadboard-Muster (72x47mm)"
+fr = "Akizuki Type-C Motif breadboard (72x47mm)"
+es = "Akizuki Tipo-C Patrón protoboard (72x47mm)"
+
+[description_i18n]
+ja = "ブレッドボード互換の電源バス(上下各2本)＋中央5穴縦連結パターン基板（300mil DIP対応）"
+"zh-CN" = "兼容面包板布局的上下电源总线与中央5孔纵向连接板（支持300mil DIP）"
+"zh-TW" = "相容麵包板布局的上下電源匯流排與中央5孔縱向連接板（支援300mil DIP）"
+ko = "브레드보드 호환 전원 버스 및 중앙 5홀 세로 연결 패턴 기판 (300mil DIP 지원)"
+
+[outline]
+shape = "rect"
+width_um = 72000
+height_um = 47000
+corner_radius_um = 1200
+
+[[hole_grids]]
+origin_x_um = 4250
+origin_y_um = 4450
+cols = 26
+rows = 16
+pitch_x_um = 2540
+pitch_y_um = 2540
+hole_diameter_um = 900
+pad_diameter_um = 1800
+clip_to_outline = true
+clip_margin_um = 1200
+
+[[prewires]]
+side = "bottom"
+label = "VCC_TOP"
+width_um = 850
+points = [{ x = 6790, y = 4450 }, { x = 65270, y = 4450 }]
+
+[[prewires]]
+side = "bottom"
+label = "GND_TOP"
+width_um = 850
+points = [{ x = 6790, y = 6990 }, { x = 65270, y = 6990 }]
+
+[[prewires]]
+side = "bottom"
+label = "VCC_BOT"
+width_um = 850
+points = [{ x = 6790, y = 40010 }, { x = 65270, y = 40010 }]
+
+[[prewires]]
+side = "bottom"
+label = "GND_BOT"
+width_um = 850
+points = [{ x = 6790, y = 42550 }, { x = 65270, y = 42550 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 9330, y = 9530 }, { x = 9330, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 11870, y = 9530 }, { x = 11870, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 14410, y = 9530 }, { x = 14410, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 16950, y = 9530 }, { x = 16950, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 19490, y = 9530 }, { x = 19490, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 22030, y = 9530 }, { x = 22030, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 24570, y = 9530 }, { x = 24570, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 27110, y = 9530 }, { x = 27110, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 29650, y = 9530 }, { x = 29650, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 32190, y = 9530 }, { x = 32190, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 34730, y = 9530 }, { x = 34730, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 37270, y = 9530 }, { x = 37270, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 39810, y = 9530 }, { x = 39810, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 42350, y = 9530 }, { x = 42350, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 44890, y = 9530 }, { x = 44890, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 47430, y = 9530 }, { x = 47430, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 49970, y = 9530 }, { x = 49970, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 52510, y = 9530 }, { x = 52510, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 55050, y = 9530 }, { x = 55050, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 57590, y = 9530 }, { x = 57590, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 60130, y = 9530 }, { x = 60130, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 62670, y = 9530 }, { x = 62670, y = 19690 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 9330, y = 27310 }, { x = 9330, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 11870, y = 27310 }, { x = 11870, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 14410, y = 27310 }, { x = 14410, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 16950, y = 27310 }, { x = 16950, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 19490, y = 27310 }, { x = 19490, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 22030, y = 27310 }, { x = 22030, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 24570, y = 27310 }, { x = 24570, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 27110, y = 27310 }, { x = 27110, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 29650, y = 27310 }, { x = 29650, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 32190, y = 27310 }, { x = 32190, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 34730, y = 27310 }, { x = 34730, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 37270, y = 27310 }, { x = 37270, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 39810, y = 27310 }, { x = 39810, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 42350, y = 27310 }, { x = 42350, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 44890, y = 27310 }, { x = 44890, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 47430, y = 27310 }, { x = 47430, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 49970, y = 27310 }, { x = 49970, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 52510, y = 27310 }, { x = 52510, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 55050, y = 27310 }, { x = 55050, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 57590, y = 27310 }, { x = 57590, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 60130, y = 27310 }, { x = 60130, y = 37470 }]
+
+[[prewires]]
+side = "bottom"
+width_um = 700
+points = [{ x = 62670, y = 27310 }, { x = 62670, y = 37470 }]

@@ -1,0 +1,74 @@
+schema_version = 1
+id = "dcdc/iso_sip4_b0505s"
+name = "Isolated DC-DC SIP-4 (4P)"
+category = "Power & DC-DC"
+ref_prefix = "PS"
+default_value = "ISO_SIP4"
+description = "Isolated 1W DC-DC converter in SIP-4 package (e.g. B0505S, MAU106)."
+variable_span = false
+kicad_footprints = ["Converter_DCDC_MORNSUN_B05xxS-1WR3_THT", "Converter_DCDC:Converter_DCDC_TRACO_TMA-xxxxS_THT"]
+kicad_symbols = ["Converter_DCDC:B0505S-1WR3", "Converter_DCDC:MAU106"]
+
+[name_i18n]
+ja = "絶縁型DC/DC SIP-4 (4P)"
+"zh-CN" = "隔离型 DC-DC SIP-4 (4P)"
+"zh-TW" = "隔離型 DC-DC SIP-4 (4P)"
+ko = "절연형 DC-DC SIP-4 (4P)"
+de = "Isolierter DC-DC SIP-4 (4P)"
+fr = "DC-DC isolé SIP-4 (4P)"
+es = "DC-DC aislado SIP-4 (4P)"
+
+[description_i18n]
+ja = "絶縁型DC/DCコンバータ SIP-4 パッケージ（B0505S / MAU106 等）"
+"zh-CN" = "SIP-4 封装隔离型 DC-DC（如 B0505S / MAU106）"
+
+[[pins]]
+number = "1"
+name = "-VIN"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "+VIN"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "-VOUT"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "+VOUT"
+pos = { x = 7620, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -2100, y = -4200 }
+max = { x = 9720, y = 1900 }
+fill = [26, 30, 38, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 220
+
+[[graphics]]
+kind = "circle"
+center = { x = -1100, y = 900 }
+radius_um = 420
+fill = [248, 250, 252, 255]
+stroke_width_um = 200
+
+[[graphics]]
+kind = "text"
+pos = { x = 3810, y = -1400 }
+text = "ISO 1W"
+size_um = 1200
+color = [245, 158, 11, 255]

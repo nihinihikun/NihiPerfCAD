@@ -1,0 +1,85 @@
+schema_version = 1
+id = "connector/jst_xa_3p_ra"
+name = "JST XA 3P (Horizontal)"
+category = "Connectors & Headers"
+ref_prefix = "J"
+default_value = "JST_XA_3P_RA"
+description = "JST XA 3-pin locking horizontal side-entry (right-angle) header."
+variable_span = false
+kicad_footprints = ["JST_XA_S03B-XASK-1_1x03_P2.50mm_Horizontal", "Connector_JST:JST_XA_S03B-XASK-1"]
+kicad_symbols = ["Connector_Generic:Conn_01x03"]
+
+[name_i18n]
+ja = "JST XA 3P (横型)"
+"zh-CN" = "JST XA 3P (卧式)"
+"zh-TW" = "JST XA 3P (臥式)"
+ko = "JST XA 3P (수평)"
+de = "JST XA 3P (Horizontal)"
+fr = "JST XA 3P (Horizontal)"
+es = "JST XA 3P (Horizontal)"
+
+[description_i18n]
+ja = "JST XA ロック付 3ピン 横型（L字）コネクタ"
+"zh-CN" = "JST XA 带锁 3 脚卧式弯角插座"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "3"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -2500, y = -1400 }
+max = { x = 7580, y = 10200 }
+fill = [238, 242, 247, 255]
+stroke = [148, 163, 184, 255]
+stroke_width_um = 220
+corner_radius_um = 220
+
+[[graphics]]
+kind = "rect"
+min = { x = -1800, y = 2800 }
+max = { x = 6880, y = 10200 }
+fill = [202, 210, 222, 255]
+stroke = [100, 116, 139, 255]
+stroke_width_um = 180
+corner_radius_um = 100
+
+[[graphics]]
+kind = "rect"
+min = { x = 1240, y = 8800 }
+max = { x = 3840, y = 10200 }
+fill = [148, 163, 184, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+
+[[graphics]]
+kind = "rect"
+min = { x = -900, y = -1400 }
+max = { x = 900, y = -600 }
+fill = [245, 158, 11, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+
+[[graphics]]
+kind = "text"
+pos = { x = 2540, y = 6200 }
+text = "XA-3P"
+size_um = 1050
+color = [51, 65, 85, 255]

@@ -1,0 +1,90 @@
+schema_version = 1
+id = "dcdc/ae_okl_t6_buck"
+name = "AE-OKL-T/6 6A Buck (6P)"
+category = "Power & DC-DC"
+ref_prefix = "U"
+default_value = "OKL-T/6"
+description = "Akizuki Murata OKL-T/6-W12N-C 6A adjustable buck DC-DC converter kit (6-pin 2.54mm)."
+variable_span = false
+kicad_footprints = ["AE-OKL-T6"]
+kicad_symbols = ["Regulator_Switching:OKL-T_6-W12N-C"]
+
+[name_i18n]
+ja = "AE-OKL-T/6 6A降圧DC/DC (6P)"
+"zh-CN" = "AE-OKL-T/6 6A 降压模块 (6P)"
+"zh-TW" = "AE-OKL-T/6 6A 降壓模組 (6P)"
+ko = "AE-OKL-T/6 6A 강압 DC/DC (6P)"
+de = "AE-OKL-T/6 6A Abwärtswandler (6P)"
+fr = "AE-OKL-T/6 Buck 6A (6P)"
+es = "AE-OKL-T/6 Buck 6A (6P)"
+
+[description_i18n]
+ja = "秋月 OKL-T/6-W12N-C 最大6A 高効率降圧DC/DC可変電源キット（6ピン 2.54mm）"
+"zh-CN" = "秋月 Murata OKL-T/6 6A 高效可调降压 DC-DC 模块（6 脚 2.54mm）"
+
+[[pins]]
+number = "1"
+name = "ON/OFF"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "VIN"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "GND"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "VOUT"
+pos = { x = 7620, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "SENSE"
+pos = { x = 10160, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "6"
+name = "TRIM"
+pos = { x = 12700, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -2200, y = -13500 }
+max = { x = 14900, y = 2200 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [22, 101, 52, 255]
+
+[[graphics]]
+kind = "rect"
+min = { x = 500, y = -11800 }
+max = { x = 12200, y = -2400 }
+stroke = [148, 163, 184, 255]
+stroke_width_um = 160
+corner_radius_um = 180
+fill = [30, 41, 59, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 6350, y = -7000 }
+text = "OKL-T/6"
+size_um = 1300
+color = [248, 250, 252, 255]

@@ -1,0 +1,1205 @@
+use nihiperfcad_core::command::{
+    CommandHistory, DeleteFilter, copy_selected, delete_selected, drag_move_selected,
+    paste_clipboard,
+};
+use nihiperfcad_core::config::{AppSettings, RootPaths, ThemeMode};
+use nihiperfcad_core::error::AppLogger;
+use nihiperfcad_core::export::{
+    ExportOptions, export_exact_scale_pdf, export_png_file, export_svg_file,
+};
+use nihiperfcad_core::io::{export_bom_csv, load_project, save_project};
+use nihiperfcad_core::library::{LibraryManager, import_kicad_mod, render_wrl_top_view_png};
+use nihiperfcad_core::model::{
+    BoardDef, BoardType, ComponentDef, Coord, EntityId, PatternCut, PinDef, PlacedComponent,
+    Prewire, Project, Rotation, Side, SnapMode, Wire, WireKind,
+};
+use nihiperfcad_core::netlist::{
+    DrcKind, analyze_project, auto_map_netlist, export_kicad_netlist, parse_kicad_netlist,
+};
+use std::collections::{BTreeMap, HashSet};
+use std::fs;
+use std::path::PathBuf;
+
+fn temp_test_dir(name: &str) -> PathBuf {
+    let dir =
+        std::env::temp_dir().join(format!("nihiperfcad_test_{}_{}", name, std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn sample_resistor_def() -> ComponentDef {
+    ComponentDef {
+        schema_version: 1,
+        id: "resistor/axial_1_4w".to_string(),
+        name: "1/4W 炭素皮膜抵抗".to_string(),
+        name_i18n: BTreeMap::new(),
+        category: "抵抗".to_string(),
+        ref_prefix: "R".to_string(),
+        default_value: "10k".to_string(),
+        description: "可変スパン抵抗".to_string(),
+        description_i18n: BTreeMap::new(),
+        variable_span: true,
+        min_span_um: 2540,
+        default_span_um: 10160,
+        span_body_length_um: 6200,
+        span_body_width_um: 2400,
+        span_body_color: [0xD6, 0xB8, 0x8A, 0xFF],
+        polarity_band_color: None,
+        parametric: None,
+        pins: vec![
+            PinDef {
+                number: "1".to_string(),
+                name: "1".to_string(),
+                pos: Coord::new(0, 0),
+                drill_um: 800,
+                pad_um: 1500,
+            },
+            PinDef {
+                number: "2".to_string(),
+                name: "2".to_string(),
+                pos: Coord::new(10160, 0),
+                drill_um: 800,
+                pad_um: 1500,
+            },
+        ],
+        graphics: Vec::new(),
+        body_bounds: None,
+        kicad_footprints: vec!["R_Axial_DIN0207".to_string()],
+        kicad_symbols: vec!["Device:R".to_string()],
+        top_image_path: None,
+    }
+}
+
+#[test]
+fn test_directry_and_settings_roundtrip() {
+    let dir = temp_test_dir("cfg");
+    let (roots, created) = RootPaths::resolve_on_startup(&dir, None, None).unwrap();
+    assert!(created);
+    assert!(roots.directry_file().exists());
+
+    // 2回目は既存 directry.txt を読み込む
+    let (roots2, created2) = RootPaths::resolve_on_startup(&dir, None, None).unwrap();
+    assert!(!created2);
+    assert_eq!(roots.root_dir(), roots2.root_dir());
+
+    // 相対パス解決とパストラバーサル拒否
+    assert!(roots2.resolve_rel("library/board_list.txt").is_ok());
+    assert!(roots2.resolve_rel("../escape.txt").is_err());
+
+    // setting.txt の保存・再読込・色変更引き継ぎ
+    let set_path = roots2.setting_path();
+    let (mut settings, _) = AppSettings::load_or_create(&set_path).unwrap();
+    settings.theme = ThemeMode::Light;
+    settings.wire_colors.top_tinned = [0x11, 0x22, 0x33, 0xFF];
+    settings.save(&set_path).unwrap();
+
+    let (reloaded, _) = AppSettings::load_or_create(&set_path).unwrap();
+    assert_eq!(reloaded.theme, ThemeMode::Light);
+    assert_eq!(reloaded.wire_colors.top_tinned, [0x11, 0x22, 0x33, 0xFF]);
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_library_fail_soft_skips_broken_entries() {
+    let dir = temp_test_dir("lib_failsoft");
+    let roots = RootPaths::from_root(dir.clone());
+    fs::create_dir_all(roots.boards_dir().join("good_board")).unwrap();
+    fs::create_dir_all(roots.boards_dir().join("broken_board")).unwrap();
+    fs::create_dir_all(roots.components_dir().join("resistor/good_r")).unwrap();
+    fs::create_dir_all(roots.components_dir().join("resistor/bad_r")).unwrap();
+
+    let good_board = BoardDef::create_custom(
+        "good_board".to_string(),
+        "正常基板".to_string(),
+        10,
+        8,
+        2540,
+        BoardType::DoubleSidedPth,
+    );
+    fs::write(
+        roots.boards_dir().join("good_board/board.toml"),
+        toml::to_string_pretty(&good_board).unwrap(),
+    )
+    .unwrap();
+    fs::write(
+        roots.boards_dir().join("broken_board/board.toml"),
+        "this is = [broken toml",
+    )
+    .unwrap();
+    fs::write(
+        roots.board_list_path(),
+        "# 基板リスト\nboard/good_board\nboard/broken_board\nboard/missing_board\n../illegal_path\n",
+    )
+    .unwrap();
+
+    let good_comp = sample_resistor_def();
+    fs::write(
+        roots
+            .components_dir()
+            .join("resistor/good_r/component.toml"),
+        toml::to_string_pretty(&good_comp).unwrap(),
+    )
+    .unwrap();
+    // ピンが空の不正部品
+    let mut bad_comp = sample_resistor_def();
+    bad_comp.id = "bad_r".to_string();
+    bad_comp.pins.clear();
+    fs::write(
+        roots.components_dir().join("resistor/bad_r/component.toml"),
+        toml::to_string_pretty(&bad_comp).unwrap(),
+    )
+    .unwrap();
+    fs::write(
+        roots.component_list_path(),
+        "component/resistor/good_r\ncomponent/resistor/bad_r\n",
+    )
+    .unwrap();
+
+    let mut logger = AppLogger::new(Some(roots.log_file_path()));
+    let lib = LibraryManager::load_from_root(&roots, &mut logger);
+    assert_eq!(lib.boards().len(), 1);
+    assert_eq!(lib.components().len(), 1);
+    // broken_board, missing_board, illegal_path, bad_r の4件がスキップ警告になる
+    assert_eq!(lib.issues().len(), 4);
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_undo_redo_drag_and_wires_only_delete() {
+    let board = BoardDef::create_custom(
+        "b1".to_string(),
+        "TestBoard".to_string(),
+        12,
+        10,
+        2540,
+        BoardType::DoubleSidedPth,
+    );
+    let mut lib = LibraryManager::default();
+    lib.insert_board_for_test(board.clone());
+    lib.insert_component_for_test(sample_resistor_def());
+
+    let mut project = Project::new("TestProj", board.clone());
+    let mut history = CommandHistory::default();
+
+    // 部品と接続配線を配置
+    let c_uid = history.execute(&mut project, "部品配置", |p| {
+        let uid = p.alloc_uid();
+        p.components.push(PlacedComponent {
+            uid,
+            component_id: "resistor/axial_1_4w".to_string(),
+            ref_des: "R1".to_string(),
+            value: "10k".to_string(),
+            side: Side::Top,
+            pos: Coord::new(2540, 2540),
+            rotation: Rotation::Deg0,
+            mirrored: false,
+            span_end: Some(Coord::new(12700, 2540)),
+            param_rows: None,
+            param_cols: None,
+            free_placement: false,
+            label_offset: Coord::ZERO,
+            show_label: true,
+            notes: String::new(),
+            snapshot: Some(sample_resistor_def()),
+        });
+        let w_uid = p.alloc_uid();
+        p.wires.push(Wire {
+            uid: w_uid,
+            side: Side::Bottom,
+            kind: WireKind::Tinned,
+            points: vec![Coord::new(12700, 2540), Coord::new(12700, 7620)],
+            width_um: 600,
+            color_override: None,
+            net_name: None,
+            free_placement: false,
+        });
+        uid
+    });
+    assert!(history.is_dirty());
+
+    // Drag移動 (F8): R1を下に2.54mm動かすと接続されていた配線始点も追従する
+    let mut sel = HashSet::new();
+    sel.insert(EntityId::Component(c_uid));
+    history.execute(&mut project, "ドラッグ移動", |p| {
+        drag_move_selected(p, &lib, &sel, Coord::new(0, 2540));
+    });
+    assert_eq!(project.components[0].pos, Coord::new(2540, 5080));
+    assert_eq!(
+        project.components[0].span_end,
+        Some(Coord::new(12700, 5080))
+    );
+    assert_eq!(project.wires[0].points[0], Coord::new(12700, 5080));
+    assert_eq!(project.wires[0].points[1], Coord::new(12700, 7620));
+
+    // コピー＆ペーストで R2 が自動採番される
+    let clip = copy_selected(&project, &sel);
+    history.execute(&mut project, "ペースト", |p| {
+        paste_clipboard(p, &clip, Coord::new(0, 5080));
+    });
+    assert_eq!(project.components.len(), 2);
+    assert_eq!(project.components[1].ref_des, "R2");
+
+    // 配線のみ削除
+    let mut all_sel = HashSet::new();
+    all_sel.insert(EntityId::Component(project.components[0].uid));
+    all_sel.insert(EntityId::Wire(project.wires[0].uid));
+    history.execute(&mut project, "配線のみ削除", |p| {
+        delete_selected(p, &all_sel, DeleteFilter::WiresOnly);
+    });
+    assert_eq!(project.wires.len(), 0);
+    assert_eq!(project.components.len(), 2);
+
+    // Undo で復元確認
+    assert!(history.undo(&mut project).is_some());
+    assert_eq!(project.wires.len(), 1);
+    assert!(history.redo(&mut project).is_some());
+    assert_eq!(project.wires.len(), 0);
+
+    // スナップ切替が可逆的であること
+    let p_half = board.snap_coord(Coord::new(3800, 2600), SnapMode::PitchHalf);
+    assert_eq!(p_half, Coord::new(3810, 2540));
+}
+
+#[test]
+fn test_drc_bare_wire_short_vs_enamel_and_pattern_cut() {
+    let mut board = BoardDef::create_custom(
+        "b_pw".to_string(),
+        "PrewireTest".to_string(),
+        10,
+        10,
+        2540,
+        BoardType::DoubleSidedPth,
+    );
+    // プリワイヤ（電源ライン）を追加
+    board.prewires.push(Prewire {
+        side: Side::Bottom,
+        points: vec![
+            Coord::new(2540, 2540),
+            Coord::new(5080, 2540),
+            Coord::new(7620, 2540),
+        ],
+        width_um: 800,
+        label: Some("VCC".to_string()),
+    });
+
+    let mut lib = LibraryManager::default();
+    lib.insert_board_for_test(board.clone());
+    lib.insert_component_for_test(sample_resistor_def());
+
+    let mut project = Project::new("DRC Test", board.clone());
+    // 同面で交差する2本のスズメッキ線 → 裸線ショートエラー
+    let w1 = project.alloc_uid();
+    project.wires.push(Wire {
+        uid: w1,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![Coord::new(5080, 10160), Coord::new(15240, 10160)],
+        width_um: 600,
+        color_override: None,
+        net_name: Some("NET_A".to_string()),
+        free_placement: false,
+    });
+    let w2 = project.alloc_uid();
+    project.wires.push(Wire {
+        uid: w2,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![Coord::new(10160, 5080), Coord::new(10160, 15240)],
+        width_um: 600,
+        color_override: None,
+        net_name: Some("NET_B".to_string()),
+        free_placement: false,
+    });
+
+    let analysis = analyze_project(&project, &board, &lib);
+    assert!(
+        analysis
+            .drc_issues
+            .iter()
+            .any(|i| i.kind == DrcKind::BareWireShort),
+        "スズメッキ線交差が検出されるべき"
+    );
+
+    // エナメル線へ変更すると裸線ショートは出なくなる
+    project.wires[1].kind = WireKind::Enamel;
+    let analysis_enamel = analyze_project(&project, &board, &lib);
+    assert!(
+        !analysis_enamel
+            .drc_issues
+            .iter()
+            .any(|i| i.kind == DrcKind::BareWireShort),
+        "エナメル線交差はショート警告対象外"
+    );
+
+    // パターンカットでプリワイヤが分断されることを確認
+    let c1_uid = project.alloc_uid();
+    project.components.push(PlacedComponent {
+        uid: c1_uid,
+        component_id: "resistor/axial_1_4w".to_string(),
+        ref_des: "R1".to_string(),
+        value: "1k".to_string(),
+        side: Side::Top,
+        pos: Coord::new(2540, 2540),
+        rotation: Rotation::Deg0,
+        mirrored: false,
+        span_end: Some(Coord::new(2540, 5080)),
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: Some(sample_resistor_def()),
+    });
+    let c2_uid = project.alloc_uid();
+    project.components.push(PlacedComponent {
+        uid: c2_uid,
+        component_id: "resistor/axial_1_4w".to_string(),
+        ref_des: "R2".to_string(),
+        value: "1k".to_string(),
+        side: Side::Top,
+        pos: Coord::new(7620, 2540),
+        rotation: Rotation::Deg0,
+        mirrored: false,
+        span_end: Some(Coord::new(7620, 5080)),
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: Some(sample_resistor_def()),
+    });
+
+    let before_cut = analyze_project(&project, &board, &lib);
+    assert_eq!(
+        before_cut.pin_to_net.get(&(c1_uid, "1".to_string())),
+        before_cut.pin_to_net.get(&(c2_uid, "1".to_string()))
+    );
+
+    let pc_uid = project.alloc_uid();
+    project.pattern_cuts.push(PatternCut {
+        uid: pc_uid,
+        side: Side::Bottom,
+        pos: Coord::new(6350, 2540),
+        size_um: 1200,
+    });
+    let after_cut = analyze_project(&project, &board, &lib);
+    assert_ne!(
+        after_cut.pin_to_net.get(&(c1_uid, "1".to_string())),
+        after_cut.pin_to_net.get(&(c2_uid, "1".to_string()))
+    );
+}
+
+#[test]
+fn test_kicad_netlist_mod_wrl_and_exports() {
+    let dir = temp_test_dir("kicad_exp");
+    let board = BoardDef::create_custom(
+        "b_exp".to_string(),
+        "ExportBoard".to_string(),
+        14,
+        10,
+        2540,
+        BoardType::DoubleSidedPth,
+    );
+    let mut lib = LibraryManager::default();
+    lib.insert_board_for_test(board.clone());
+    lib.insert_component_for_test(sample_resistor_def());
+
+    let mut project = Project::new("KiCadRoundtrip", board.clone());
+    let u1 = project.alloc_uid();
+    project.components.push(PlacedComponent {
+        uid: u1,
+        component_id: "resistor/axial_1_4w".to_string(),
+        ref_des: "R1".to_string(),
+        value: "4.7k".to_string(),
+        side: Side::Top,
+        pos: Coord::new(5080, 5080),
+        rotation: Rotation::Deg0,
+        mirrored: false,
+        span_end: Some(Coord::new(15240, 5080)),
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: "カーボン抵抗".to_string(),
+        snapshot: Some(sample_resistor_def()),
+    });
+    let u2 = project.alloc_uid();
+    project.components.push(PlacedComponent {
+        uid: u2,
+        component_id: "resistor/axial_1_4w".to_string(),
+        ref_des: "R2".to_string(),
+        value: "4.7k".to_string(),
+        side: Side::Top,
+        pos: Coord::new(15240, 7620),
+        rotation: Rotation::Deg0,
+        mirrored: false,
+        span_end: Some(Coord::new(25400, 7620)),
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: "カーボン抵抗".to_string(),
+        snapshot: Some(sample_resistor_def()),
+    });
+    let w_mid = project.alloc_uid();
+    project.wires.push(Wire {
+        uid: w_mid,
+        side: Side::Bottom,
+        kind: WireKind::Jumper,
+        points: vec![Coord::new(15240, 5080), Coord::new(15240, 7620)],
+        width_um: 600,
+        color_override: None,
+        net_name: Some("MID".to_string()),
+        free_placement: false,
+    });
+
+    // KiCad .net エクスポート＆再インポート
+    let analysis = analyze_project(&project, &board, &lib);
+    let net_text = export_kicad_netlist(&project, &board, &lib, &analysis);
+    let mut parsed = parse_kicad_netlist(&net_text, "test.net").unwrap();
+    auto_map_netlist(&mut parsed, &lib);
+    assert_eq!(parsed.components.len(), 2);
+    assert_eq!(
+        parsed.components[0].mapped_component_id.as_deref(),
+        Some("resistor/axial_1_4w")
+    );
+    assert!(
+        parsed
+            .nets
+            .iter()
+            .any(|n| n.name == "MID" && n.nodes.len() == 2)
+    );
+
+    // KiCad .kicad_mod パーステスト
+    let mod_path = dir.join("sample.kicad_mod");
+    fs::write(
+        &mod_path,
+        r#"(footprint "DIP-8_W7.62mm"
+            (fp_rect (start -1.0 -1.0) (end 8.62 8.62))
+            (pad "1" thru_hole rect (at 0 0) (size 1.6 1.6) (drill 0.8))
+            (pad "2" thru_hole oval (at 0 2.54) (size 1.6 1.6) (drill 0.8))
+            (model "DIP-8.wrl")
+        )"#,
+    )
+    .unwrap();
+    let (imp_def, model_ref) = import_kicad_mod(&mod_path, "IC").unwrap();
+    assert_eq!(imp_def.pins.len(), 2);
+    assert_eq!(model_ref.as_deref(), Some("DIP-8.wrl"));
+
+    // VRML .wrl 3Dトップビュー PNG生成テスト
+    let wrl_path = dir.join("cube.wrl");
+    let png_3d = dir.join("cube_top.png");
+    fs::write(
+        &wrl_path,
+        r#"#VRML V2.0 utf8
+        Shape {
+            appearance Appearance { material Material { diffuseColor 0.2 0.5 0.8 } }
+            geometry IndexedFaceSet {
+                coord Coordinate { point [ -1 -1 0, 1 -1 0, 1 1 0, -1 1 0 ] }
+                coordIndex [ 0 1 2 3 -1 ]
+            }
+        }"#,
+    )
+    .unwrap();
+    render_wrl_top_view_png(&wrl_path, &png_3d, 128, 128).unwrap();
+    assert!(png_3d.exists());
+
+    // .npass / BOM / SVG / PNG / PDF 出力テスト
+    let npass_path = dir.join("sample.npass");
+    save_project(&npass_path, &project).unwrap();
+    let (loaded_proj, _) = load_project(&npass_path).unwrap();
+    assert_eq!(loaded_proj.components.len(), 2);
+
+    let bom_path = dir.join("bom.csv");
+    export_bom_csv(&bom_path, &project, &lib).unwrap();
+    assert!(fs::read_to_string(&bom_path).unwrap().contains("R1 R2"));
+
+    let settings = AppSettings::default();
+    let opts = ExportOptions::default();
+    let svg_path = dir.join("board.svg");
+    let png_path = dir.join("board.png");
+    let pdf_path = dir.join("board.pdf");
+    export_svg_file(&svg_path, &project, &board, &lib, &settings, &opts).unwrap();
+    export_png_file(&png_path, &project, &board, &lib, &settings, &opts).unwrap();
+    export_exact_scale_pdf(&pdf_path, &project, &board, &lib, &settings, &opts).unwrap();
+    assert!(svg_path.exists());
+    assert!(png_path.exists());
+    assert!(fs::read(&pdf_path).unwrap().starts_with(b"%PDF-1.4"));
+
+    // 「表面と裏面」同時出力 & 4辺の裏返し軸 (Right / Left / Bottom / Top) の SVG / PNG / 1:1 PDF 検証
+    use nihiperfcad_core::export::{
+        BoardFlipEdge, ExportSideMode, render_raster_image, render_svg,
+    };
+    let single_svg = render_svg(&project, &board, &lib, &settings, &opts);
+    assert!(!single_svg.contains("Fold Axis"));
+
+    for edge in BoardFlipEdge::ALL {
+        let both_opts = ExportOptions {
+            side_mode: ExportSideMode::TopAndBottom,
+            flip_edge: edge,
+            dpi: 150,
+            ..Default::default()
+        };
+        let svg_both = render_svg(&project, &board, &lib, &settings, &both_opts);
+        assert!(svg_both.contains("Top (Component Side)"));
+        assert!(svg_both.contains(edge.fold_axis_label_en()));
+        let (bw, bh, _, png_bytes) =
+            render_raster_image(&project, &board, &lib, &settings, &both_opts).unwrap();
+        assert!(!png_bytes.is_empty());
+        if edge.is_horizontal_layout() {
+            assert!(
+                bw > bh,
+                "横並び表裏出力は横長になるべき: {edge:?} {bw}x{bh}"
+            );
+            assert!(svg_both.contains("H-Mirror"));
+        } else {
+            assert!(
+                bh > bw,
+                "縦並び表裏出力は縦長になるべき: {edge:?} {bw}x{bh}"
+            );
+            assert!(svg_both.contains("V-Mirror"));
+        }
+        let pdf_both = dir.join(format!("both_{}.pdf", edge.filename_tag()));
+        export_exact_scale_pdf(&pdf_both, &project, &board, &lib, &settings, &both_opts).unwrap();
+        let pdf_data = fs::read(&pdf_both).unwrap();
+        assert!(pdf_data.starts_with(b"%PDF-1.4"));
+        let pdf_txt = String::from_utf8_lossy(&pdf_data);
+        assert!(pdf_txt.contains("Top & Bottom"));
+    }
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_workspace_sample_library_loads_cleanly() {
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let workspace_root = manifest_dir
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let roots = RootPaths::from_root(workspace_root);
+    let mut logger = AppLogger::new(None);
+    let lib = LibraryManager::load_from_root(&roots, &mut logger);
+    assert!(
+        lib.issues().is_empty(),
+        "標準ライブラリにエラー/警告がありました: {:?}",
+        lib.issues()
+    );
+    assert_eq!(lib.boards().len(), 18);
+    assert_eq!(lib.components().len(), 147);
+
+    // 全147部品すべてが有効なピン・境界を持ち，英語・日本語で正常表示できることを一括検証
+    for entry in lib.components() {
+        let eff = entry.def.materialize(None, None);
+        assert!(
+            !eff.pins.is_empty(),
+            "ピンが空の部品があります: {}",
+            entry.def.id
+        );
+        assert!(
+            !entry
+                .def
+                .display_name(nihiperfcad_core::i18n::Language::En)
+                .is_empty(),
+            "英語名が空です: {}",
+            entry.def.id
+        );
+        assert!(
+            !entry
+                .def
+                .display_name(nihiperfcad_core::i18n::Language::Ja)
+                .is_empty(),
+            "日本語名が空です: {}",
+            entry.def.id
+        );
+    }
+}
+
+#[test]
+fn test_parametric_connector_and_board_rotation() {
+    use nihiperfcad_core::agent_api::{HeadlessSession, parse_agent_commands_json};
+
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let workspace_root = manifest_dir
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let roots = RootPaths::from_root(workspace_root);
+    let mut logger = AppLogger::new(None);
+    let lib = LibraryManager::load_from_root(&roots, &mut logger);
+
+    // 1. パラメトリック部品（ピンヘッダ・ピンソケット）の任意ピン数展開を検証
+    let header_def = lib.get_component("connector/pin_header").unwrap();
+    let socket_def = lib.get_component("connector/pin_socket").unwrap();
+    assert!(header_def.parametric.is_some());
+    assert!(socket_def.parametric.is_some());
+
+    let h_1x10 = header_def.materialize(Some(1), Some(10));
+    assert_eq!(h_1x10.pins.len(), 10);
+    assert_eq!(h_1x10.pins[9].number, "10");
+    assert_eq!(h_1x10.pins[9].pos, Coord::new(9 * 2540, 0));
+    assert_eq!(h_1x10.default_value, "PinHeader_1x10");
+
+    let s_2x5 = socket_def.materialize(Some(2), Some(5));
+    assert_eq!(s_2x5.pins.len(), 10);
+    // 2列ジグザグ番号順: (0,0)=1, (0,2540)=2, (2540,0)=3, (2540,2540)=4 ...
+    assert_eq!(s_2x5.pins[0].number, "1");
+    assert_eq!(s_2x5.pins[0].pos, Coord::new(0, 0));
+    assert_eq!(s_2x5.pins[1].number, "2");
+    assert_eq!(s_2x5.pins[1].pos, Coord::new(0, 2540));
+    assert_eq!(s_2x5.pins[2].number, "3");
+    assert_eq!(s_2x5.pins[2].pos, Coord::new(2540, 0));
+    assert_eq!(s_2x5.default_value, "PinSocket_2x05");
+
+    // 2. 基板回転（部品・配線連動あり / なし）を検証
+    let board_c = lib.get_board("akizuki_ae_c_th").unwrap().clone();
+    let orig_bounds = board_c.outline.bounds();
+    assert_eq!(orig_bounds.width(), 72000);
+    assert_eq!(orig_bounds.height(), 47000);
+
+    let mut proj_with = Project::new("RotWith", board_c.clone());
+    let uid1 = proj_with.alloc_uid();
+    proj_with.components.push(PlacedComponent {
+        uid: uid1,
+        component_id: "connector/pin_header".to_string(),
+        ref_des: "J1".to_string(),
+        value: "PinHeader_1x06".to_string(),
+        side: Side::Top,
+        pos: Coord::new(10000, 12000),
+        rotation: Rotation::Deg0,
+        mirrored: false,
+        span_end: None,
+        param_rows: Some(1),
+        param_cols: Some(6),
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: Some(header_def.clone()),
+    });
+    let w_uid = proj_with.alloc_uid();
+    proj_with.wires.push(Wire {
+        uid: w_uid,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![Coord::new(10000, 12000), Coord::new(10000, 17080)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+
+    // 右90°回転（部品・配線も一緒に回転）
+    proj_with.rotate_board(&board_c, true, true);
+    let rot_board = proj_with.board_snapshot.as_ref().unwrap();
+    let rot_bounds = rot_board.outline.bounds();
+    assert_eq!(rot_bounds.width(), 47000);
+    assert_eq!(rot_bounds.height(), 72000);
+    // 右90°変換: (x, y) -> (H - y, x) = (47000 - 12000, 10000) = (35000, 10000)
+    assert_eq!(proj_with.components[0].pos, Coord::new(35000, 10000));
+    assert_eq!(proj_with.components[0].rotation, Rotation::Deg90);
+    assert_eq!(proj_with.wires[0].points[0], Coord::new(35000, 10000));
+    assert_eq!(proj_with.wires[0].points[1], Coord::new(29920, 10000));
+
+    // 基板のみ回転（部品・配線座標は不変）
+    let mut proj_only = Project::new("RotOnly", board_c.clone());
+    let uid2 = proj_only.alloc_uid();
+    proj_only.components.push(PlacedComponent {
+        uid: uid2,
+        component_id: "connector/pin_socket".to_string(),
+        ref_des: "J2".to_string(),
+        value: "PinSocket_2x03".to_string(),
+        side: Side::Top,
+        pos: Coord::new(10000, 12000),
+        rotation: Rotation::Deg0,
+        mirrored: false,
+        span_end: None,
+        param_rows: Some(2),
+        param_cols: Some(3),
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: Some(socket_def.clone()),
+    });
+    proj_only.rotate_board(&board_c, true, false);
+    let rot_only_bounds = proj_only.board_snapshot.as_ref().unwrap().outline.bounds();
+    assert_eq!(rot_only_bounds.width(), 47000);
+    assert_eq!(rot_only_bounds.height(), 72000);
+    assert_eq!(proj_only.components[0].pos, Coord::new(10000, 12000));
+    assert_eq!(proj_only.components[0].rotation, Rotation::Deg0);
+
+    // 3. BOM出力でピン数違いが別行に集計されること＆AI API の rows/cols と rotate_board を検証
+    let out_dir = temp_test_dir("param_rot");
+    let bom_path = out_dir.join("bom.csv");
+    let mut session = HeadlessSession::open(roots).unwrap();
+    let script = r#"[
+        { "op": "new_project", "name": "param_test", "board_id": "akizuki_ae_c_th" },
+        { "op": "place_component", "component_id": "connector/pin_header", "pos": { "grid": "C3" }, "ref_des": "J1", "rows": 1, "cols": 8 },
+        { "op": "place_component", "component_id": "connector/pin_socket", "pos": { "grid": "C6" }, "ref_des": "J2", "rows": 2, "cols": 5 },
+        { "op": "add_wire", "side": "bottom", "kind": "tinned", "points": [{ "pin": "J1.8" }, { "pin": "J2.10" }], "net_name": "LINK" },
+        { "op": "rotate_board", "cw": true, "rotate_contents": true },
+        { "op": "analyze" }
+    ]"#;
+    let cmds = parse_agent_commands_json(script).unwrap();
+    let report = session.execute_batch(cmds, true);
+    assert!(
+        report.ok,
+        "AIパラメトリック＆基板回転失敗: {:?}",
+        report.steps
+    );
+    assert_eq!(session.project.components[0].param_cols, Some(8));
+    assert_eq!(session.project.components[1].param_rows, Some(2));
+    assert_eq!(session.project.components[1].param_cols, Some(5));
+    // 回転後もピン間配線が同一ネット LINK として維持されること
+    let analyze_step = report.steps.iter().find(|s| s.op == "analyze").unwrap();
+    let nets = analyze_step.data.as_ref().unwrap()["nets"]
+        .as_array()
+        .unwrap();
+    assert!(
+        nets.iter()
+            .any(|n| n["name"] == "LINK" && n["pins"].as_array().unwrap().len() == 2),
+        "基板回転後も J1.8 と J2.10 のネット接続が保たれるべき"
+    );
+    export_bom_csv(&bom_path, &session.project, &session.library).unwrap();
+    let bom_txt = fs::read_to_string(&bom_path).unwrap();
+    assert!(bom_txt.contains("1x8"));
+    assert!(bom_txt.contains("2x5"));
+
+    let _ = fs::remove_dir_all(&out_dir);
+}
+
+#[test]
+fn test_hole_placement_constraint_free_mode_3d_exports_and_i18n() {
+    use nihiperfcad_core::agent_api::{HeadlessSession, parse_agent_commands_json};
+    use nihiperfcad_core::export3d::{Export3DFormat, Export3DOptions, export_3d_file};
+    use nihiperfcad_core::i18n::{ALL_KEYS, Language, tr};
+
+    // 1. 全翻訳キーが 8 言語すべてで空でないことを検証
+    for &lang in &Language::ALL {
+        assert!(!lang.display_name().is_empty());
+        for &key in ALL_KEYS {
+            let text = tr(lang, key);
+            assert!(
+                !text.is_empty() && text != key,
+                "翻訳欠落: lang={lang:?}, key={key}"
+            );
+        }
+    }
+
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let workspace_root = manifest_dir
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let roots = RootPaths::from_root(workspace_root);
+    let mut logger = AppLogger::new(None);
+    let lib = LibraryManager::load_from_root(&roots, &mut logger);
+    let board = lib.get_board("akizuki_ae_c_th").unwrap().clone();
+    let holes = board.hole_positions();
+    let dip8 = lib.get_component("ic/dip8_300mil").unwrap().clone();
+
+    // 2. 基板穴制約と個別自由配置モードの検証
+    let valid_hole = holes[40];
+    let off_hole = valid_hole.offset(1270, 1270); // 穴と穴の中間（1/2ピッチずれ）
+    let mut comp = PlacedComponent {
+        uid: 1,
+        component_id: dip8.id.clone(),
+        ref_des: "U1".to_string(),
+        value: "NE555".to_string(),
+        side: Side::Top,
+        pos: off_hole,
+        rotation: Rotation::Deg0,
+        mirrored: false,
+        span_end: None,
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: Some(dip8.clone()),
+    };
+    // デフォルト（free_placement=false）では穴の中間位置は不可
+    assert!(!BoardDef::validate_component_on_holes(&comp, &dip8, &holes));
+    // スナップ関数は近傍の有効な穴位置（全ピンが穴に収まる位置）を返す
+    let snapped_pos = board
+        .snap_component_pos_to_holes(&comp, &dip8, off_hole, &holes)
+        .expect("近傍に有効な穴配置があるはず");
+    comp.pos = snapped_pos;
+    assert!(BoardDef::validate_component_on_holes(&comp, &dip8, &holes));
+    // 基板外の極端な座標はスナップ候補なし（配置不可）
+    assert!(
+        board
+            .snap_component_pos_to_holes(&comp, &dip8, Coord::new(-50000, -50000), &holes)
+            .is_none()
+    );
+    // 自由配置モードを有効にすると穴の中間位置でも許可される
+    comp.pos = off_hole;
+    comp.free_placement = true;
+    assert!(BoardDef::validate_component_on_holes(&comp, &dip8, &holes));
+
+    // 配線も同様にデフォルトは穴のみ・自由配置ONで穴間許可
+    let mut wire = Wire {
+        uid: 2,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![valid_hole, off_hole],
+        width_um: 1000, // 個別太さ 1.00mm
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    };
+    assert!(!BoardDef::validate_wire_on_holes(&wire, &holes));
+    wire.free_placement = true;
+    assert!(BoardDef::validate_wire_on_holes(&wire, &holes));
+
+    // 3. 3Dモデル4形式 (GLB / OBJ+MTL / STL / VRML) 出力＆配線個別太さ反映を検証
+    let out_dir = temp_test_dir("export3d");
+    let glb_path = out_dir.join("board.glb");
+    let obj_path = out_dir.join("board.obj");
+    let stl_path = out_dir.join("board.stl");
+    let wrl_path = out_dir.join("board.wrl");
+
+    let mut session = HeadlessSession::open(roots).unwrap();
+    let script = format!(
+        r#"[
+            {{ "op": "new_project", "name": "demo3d", "board_id": "akizuki_ae_c_th" }},
+            {{ "op": "place_component", "component_id": "ic/dip8_300mil", "pos": {{ "grid": "G5" }}, "ref_des": "U1" }},
+            {{ "op": "place_component", "component_id": "resistor/axial_1_4w", "pos": {{ "grid": "C5" }}, "span_end": {{ "grid": "F5" }}, "ref_des": "R1" }},
+            {{ "op": "place_component", "component_id": "connector/pin_header", "pos": {{ "grid": "C2" }}, "ref_des": "J1", "rows": 1, "cols": 5 }},
+            {{ "op": "place_component", "component_id": "connector/pin_socket", "pos": {{ "grid": "M2" }}, "ref_des": "J2", "rows": 2, "cols": 3 }},
+            {{ "op": "add_wire", "side": "bottom", "kind": "tinned", "width_um": 1200, "points": [{{ "pin": "R1.2" }}, {{ "pin": "U1.1" }}] }},
+            {{ "op": "add_wire", "side": "top", "kind": "jumper", "width_um": 800, "points": [{{ "pin": "J1.1" }}, {{ "pin": "U1.8" }}] }},
+            {{ "op": "export_3d", "path": "{}", "format": "glb" }}
+        ]"#,
+        glb_path.display().to_string().replace('\\', "\\\\")
+    );
+    let cmds = parse_agent_commands_json(&script).unwrap();
+    let report = session.execute_batch(cmds, true);
+    assert!(report.ok, "3D出力AIバッチ失敗: {:?}", report.steps);
+    assert_eq!(session.project.wires[0].width_um, 1200);
+    assert_eq!(session.project.wires[1].width_um, 800);
+
+    // GLB マジックヘッダ ("glTF" + version 2) 検証
+    let glb_bytes = fs::read(&glb_path).unwrap();
+    assert!(glb_bytes.len() > 1000);
+    assert_eq!(&glb_bytes[0..4], b"glTF");
+    assert_eq!(u32::from_le_bytes(glb_bytes[4..8].try_into().unwrap()), 2);
+
+    // OBJ+MTL / Binary STL / VRML も出力検証
+    let b_cur = session.current_board();
+    let opts3d = Export3DOptions::default();
+    let obj_tris = export_3d_file(
+        &obj_path,
+        Export3DFormat::Obj,
+        &session.project,
+        &b_cur,
+        &session.library,
+        &session.settings,
+        &opts3d,
+    )
+    .unwrap();
+    let stl_tris = export_3d_file(
+        &stl_path,
+        Export3DFormat::Stl,
+        &session.project,
+        &b_cur,
+        &session.library,
+        &session.settings,
+        &opts3d,
+    )
+    .unwrap();
+    let wrl_tris = export_3d_file(
+        &wrl_path,
+        Export3DFormat::Wrl,
+        &session.project,
+        &b_cur,
+        &session.library,
+        &session.settings,
+        &opts3d,
+    )
+    .unwrap();
+    assert!(obj_tris > 1000 && obj_tris == stl_tris && stl_tris == wrl_tris);
+    assert!(obj_path.with_extension("mtl").exists());
+    let stl_bytes = fs::read(&stl_path).unwrap();
+    assert_eq!(stl_bytes.len(), 84 + stl_tris * 50);
+    assert!(
+        fs::read_to_string(&wrl_path)
+            .unwrap()
+            .starts_with("#VRML V2.0")
+    );
+
+    // 言語設定の setting.txt 保存・復元検証
+    let set_path = out_dir.join("setting.txt");
+    let cfg = AppSettings {
+        language: Language::ZhCn,
+        default_wire_width_um: 800,
+        ..Default::default()
+    };
+    cfg.save(&set_path).unwrap();
+    let (reloaded_cfg, _) = AppSettings::load_or_create(&set_path).unwrap();
+    assert_eq!(reloaded_cfg.language, Language::ZhCn);
+    assert_eq!(reloaded_cfg.default_wire_width_um, 800);
+
+    // インストール環境想定：同梱ライブラリからユーザーデータディレクトリへの初回展開＋再読込検証
+    let user_seed_root = out_dir.join("seeded_user_root");
+    let bundled_lib = manifest_dir
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("library");
+    let seeded = RootPaths::seed_library_from_bundled(&bundled_lib, &user_seed_root).unwrap();
+    assert!(seeded);
+    assert!(user_seed_root.join("library/board_list.txt").exists());
+    assert!(user_seed_root.join("library/component_list.txt").exists());
+    // 2回目は既存ユーザーライブラリを上書きしないこと
+    let seeded_again = RootPaths::seed_library_from_bundled(&bundled_lib, &user_seed_root).unwrap();
+    assert!(!seeded_again);
+
+    let _ = fs::remove_dir_all(&out_dir);
+}
+
+#[test]
+fn test_ai_headless_agent_api_grid_pin_and_batch_workflow() {
+    use nihiperfcad_core::agent_api::{HeadlessSession, parse_agent_commands_json};
+
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let workspace_root = manifest_dir
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let out_dir = temp_test_dir("ai_api");
+    let proj_path = out_dir.join("ai_built.npass");
+    let svg_path = out_dir.join("ai_built.svg");
+
+    let roots = RootPaths::from_root(workspace_root);
+    let mut session = HeadlessSession::open(roots).unwrap();
+
+    let script = format!(
+        r#"[
+            {{ "op": "new_project", "name": "ai_demo", "board_id": "akizuki_ae_c_th" }},
+            {{ "op": "place_component", "component_id": "ic/dip8_300mil", "pos": {{ "grid": "G5" }}, "ref_des": "U1", "value": "NE555" }},
+            {{ "op": "place_component", "component_id": "resistor/axial_1_4w", "pos": {{ "grid": "C5" }}, "span_end": {{ "grid": "F5" }}, "ref_des": "R1", "value": "10k" }},
+            {{ "op": "update_component", "ref_des": "R1", "side": "bottom", "span_end": {{ "grid": "E5" }} }},
+            {{ "op": "add_wire", "side": "bottom", "kind": "tinned", "points": [{{ "pin": "R1.2" }}, {{ "pin": "U1.1" }}], "net_name": "TRIG" }},
+            {{ "op": "add_via", "pos": {{ "offset": {{ "from": {{ "pin": "U1.8" }}, "dx_pitch": 1, "dy_pitch": 0 }} }} }},
+            {{ "op": "analyze" }},
+            {{ "op": "save_project", "path": "{}" }},
+            {{ "op": "export_svg", "path": "{}", "view_side": "bottom", "mirror_horizontal": true }}
+        ]"#,
+        proj_path.display().to_string().replace('\\', "\\\\"),
+        svg_path.display().to_string().replace('\\', "\\\\")
+    );
+
+    let cmds = parse_agent_commands_json(&script).unwrap();
+    let report = session.execute_batch(cmds, true);
+    assert!(report.ok, "AIバッチ実行失敗: {:?}", report.steps);
+    assert_eq!(report.drc_errors, 0);
+    assert_eq!(session.project.components.len(), 2);
+    assert_eq!(session.project.components[1].side, Side::Bottom);
+    assert!(proj_path.exists());
+    assert!(svg_path.exists());
+
+    // R1.2 と U1.1 が同じネット "TRIG" に繋がっていることを検証
+    let analyze_step = report.steps.iter().find(|s| s.op == "analyze").unwrap();
+    let nets = analyze_step.data.as_ref().unwrap()["nets"]
+        .as_array()
+        .unwrap();
+    assert!(
+        nets.iter()
+            .any(|n| { n["name"] == "TRIG" && n["pins"].as_array().unwrap().len() == 2 }),
+        "ピン参照配線がネット TRIG として解析されるべき"
+    );
+
+    let _ = fs::remove_dir_all(&out_dir);
+}
+
+#[test]
+fn test_3d_viewer_renderer_and_multilang_library() {
+    use nihiperfcad_core::export3d::{
+        Camera3D, Export3DOptions, build_scene_3d, render_scene_3d_rgba,
+    };
+    use nihiperfcad_core::i18n::Language;
+
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let workspace_root = manifest_dir
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let roots = RootPaths::from_root(workspace_root);
+    let mut logger = AppLogger::new(None);
+    let mut lib = LibraryManager::load_from_root(&roots, &mut logger);
+
+    // 1. 代表ライブラリ全17件が英語ベース＋多言語表示に対応していることを検証
+    for b in lib.boards() {
+        assert!(
+            b.def.display_name(Language::En).is_ascii(),
+            "基板ベース名は英語ベース推奨: {}",
+            b.def.display_name(Language::En)
+        );
+        assert_ne!(
+            b.def.display_name(Language::Ja),
+            b.def.display_name(Language::En)
+        );
+        assert_ne!(
+            b.def.display_name(Language::ZhCn),
+            b.def.display_name(Language::En)
+        );
+    }
+    for c in lib.components() {
+        assert!(
+            c.def.display_name(Language::En).is_ascii(),
+            "部品ベース名は英語ベース推奨: {}",
+            c.def.display_name(Language::En)
+        );
+        assert!(c.def.matches_search("pin", Language::En) || !c.def.id.contains("pin_"));
+    }
+
+    // 2. 日本語単独のユーザー自作部品（name_i18n空・category="抵抗"）も英語部品と同一カテゴリに統合され表示できること
+    let base_res_cnt = lib
+        .components_by_category_for_lang(Language::En)
+        .get("Resistors")
+        .map_or(0, Vec::len);
+    let mut jp_user_part = sample_resistor_def();
+    jp_user_part.id = "custom/jp_only_res".to_string();
+    jp_user_part.name = "俺の自作抵抗".to_string();
+    jp_user_part.category = "抵抗".to_string();
+    lib.insert_component_for_test(jp_user_part);
+
+    let cats_en = lib.components_by_category_for_lang(Language::En);
+    let res_en = cats_en
+        .get("Resistors")
+        .expect("英語UIで日本語カテゴリ '抵抗' も 'Resistors' へ統合されるべき");
+    assert_eq!(res_en.len(), base_res_cnt + 1);
+    let jp_entry = lib.get_component("custom/jp_only_res").unwrap();
+    assert_eq!(jp_entry.display_name(Language::En), "俺の自作抵抗");
+    assert_eq!(jp_entry.display_name(Language::Ja), "俺の自作抵抗");
+    assert!(jp_entry.matches_search("自作", Language::En));
+
+    // 3. 3D ビューワのソフトウェア Z-バッファレンダラが基板・部品・配線を正常描画すること
+    let board = lib.get_board("akizuki_ae_c_th").unwrap().clone();
+    let mut project = Project::new("Viewer3DTest", board.clone());
+    let uid1 = project.alloc_uid();
+    let dip8 = lib.get_component("ic/dip8_300mil").unwrap().clone();
+    project.components.push(PlacedComponent {
+        uid: uid1,
+        component_id: dip8.id.clone(),
+        ref_des: "U1".to_string(),
+        value: "NE555".to_string(),
+        side: Side::Top,
+        pos: Coord::new(22030, 14610),
+        rotation: Rotation::Deg0,
+        mirrored: false,
+        span_end: None,
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: Some(dip8),
+    });
+    let w_uid = project.alloc_uid();
+    project.wires.push(Wire {
+        uid: w_uid,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![Coord::new(22030, 14610), Coord::new(34730, 14610)],
+        width_um: 1000,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    let w_enamel = project.alloc_uid();
+    project.wires.push(Wire {
+        uid: w_enamel,
+        side: Side::Bottom,
+        kind: WireKind::Enamel,
+        points: vec![Coord::new(22030, 17150), Coord::new(34730, 17150)],
+        width_um: 800,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    let w_jumper = project.alloc_uid();
+    let custom_jumper_col = [16, 185, 129, 255];
+    project.wires.push(Wire {
+        uid: w_jumper,
+        side: Side::Top,
+        kind: WireKind::Jumper,
+        points: vec![Coord::new(22030, 19690), Coord::new(34730, 19690)],
+        width_um: 900,
+        color_override: Some(custom_jumper_col),
+        net_name: None,
+        free_placement: false,
+    });
+
+    let settings = AppSettings::default();
+    let scene = build_scene_3d(
+        &project,
+        &board,
+        &lib,
+        &settings,
+        &Export3DOptions::default(),
+    );
+    assert!(scene.total_triangles() > 200);
+    // 3D配線色の検証: スズメッキ線=銀色，エナメル線=銅色，ジャンパ線=個別色/設定色
+    assert!(
+        scene
+            .groups
+            .iter()
+            .any(|g| g.rgba == [214, 222, 232, 255] && g.metallic > 0.85),
+        "スズメッキ線は3Dで銀色メタリックになるべき"
+    );
+    assert!(
+        scene
+            .groups
+            .iter()
+            .any(|g| g.rgba == [202, 114, 54, 255] && g.metallic > 0.75),
+        "エナメル線は3Dで銅色メタリックになるべき"
+    );
+    assert!(
+        scene.groups.iter().any(|g| g.rgba == custom_jumper_col),
+        "ジャンパ線は3Dでそれぞれの設定色/個別色になるべき"
+    );
+
+    let bg = [10u8, 12, 16];
+    let mut cam = Camera3D::default();
+    cam.fit_scene(&scene);
+
+    for (yaw, pitch) in [(-62.0, 42.0), (-90.0, 89.0), (-90.0, -89.0)] {
+        cam.yaw_deg = yaw;
+        cam.pitch_deg = pitch;
+        let buf = render_scene_3d_rgba(&scene, &cam, 240, 180, bg, bg);
+        assert_eq!(buf.len(), 240 * 180 * 4);
+        let non_bg = buf
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|px| px[0] != bg[0] || px[1] != bg[1] || px[2] != bg[2])
+            .count();
+        assert!(
+            non_bg > 4000,
+            "3Dビューワの描画ピクセルが少なすぎます (yaw={yaw}, pitch={pitch}, non_bg={non_bg})"
+        );
+    }
+}

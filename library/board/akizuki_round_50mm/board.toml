@@ -1,0 +1,42 @@
+schema_version = 1
+id = "akizuki_round_50mm"
+name = "Akizuki Round PTH (D50.8mm)"
+manufacturer = "Akizuki Denshi"
+part_number = "AE-ROUND-50"
+description = "50.8mm (2-inch) diameter round double-sided PTH perfboard, 2.54mm pitch"
+board_type = "double_sided_pth"
+pitch_x_um = 2540
+pitch_y_um = 2540
+board_color = [32, 106, 76, 255]
+
+[name_i18n]
+ja = "秋月 丸型 両面スルーホール (φ50.8mm)"
+"zh-CN" = "秋月 圆形 双面通孔板 (φ50.8mm)"
+"zh-TW" = "秋月 圓形 雙面貫孔板 (φ50.8mm)"
+ko = "아키즈키 원형 양면 스루홀 (φ50.8mm)"
+de = "Akizuki Rund PTH (D50.8mm)"
+fr = "Akizuki Ronde PTH (D50.8mm)"
+es = "Akizuki Redonda PTH (D50.8mm)"
+
+[description_i18n]
+ja = "直径50.8mm (2インチ) 丸型両面スルーホール 2.54mmピッチ"
+"zh-CN" = "直径 50.8mm (2英寸) 圆形双面通孔洞洞板，2.54mm 间距"
+"zh-TW" = "直徑 50.8mm (2英吋) 圓形雙面貫孔萬用板，2.54mm 間距"
+ko = "직경 50.8mm (2인치) 원형 양면 스루홀 2.54mm 피치"
+
+[outline]
+shape = "circle"
+center = { x = 25400, y = 25400 }
+diameter_um = 50800
+
+[[hole_grids]]
+origin_x_um = 2540
+origin_y_um = 2540
+cols = 19
+rows = 19
+pitch_x_um = 2540
+pitch_y_um = 2540
+hole_diameter_um = 900
+pad_diameter_um = 1800
+clip_to_outline = true
+clip_margin_um = 1800

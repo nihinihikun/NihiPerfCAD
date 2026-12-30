@@ -1,0 +1,60 @@
+schema_version = 1
+id = "dcdc/sip3_vertical"
+name = "DC-DC 3-Pin SIP (Vertical)"
+category = "Power & DC-DC"
+ref_prefix = "U"
+default_value = "DC-DC"
+description = "78xx-compatible 3-pin vertical buck DC-DC module (OKI-78SR / M78AR033 / BP5293 / R-78E / TSR-1)."
+variable_span = false
+kicad_footprints = ["M78AR03305", "Converter_DCDC_RECOM_R-78E-0.5_THT", "Converter_DCDC:Converter_DCDC_TRACO_TSR-1_THT", "Converter_DCDC_muRata_OKI-78SR_Vertical", "Converter_DCDC:Converter_DCDC_muRata_OKI-78SR_Vertical", "Converter_DCDC_ROHM_BP5293", "Converter_DCDC:Converter_DCDC_RECOM_R-78E-0.5_THT"]
+kicad_symbols = ["Regulator_Switching:R-78E5.0-0.5", "M78AR033-1:M78AR033", "Regulator_Switching:OKI-78SR-5_1.5-W36-C", "Regulator_Switching:R-78E5.0-1.0", "Regulator_Switching:R-78E3.3-0.5"]
+
+[name_i18n]
+ja = "3端子DC/DC (縦型)"
+"zh-CN" = "三端 DC-DC (立式)"
+"zh-TW" = "三端 DC-DC (立式)"
+ko = "3핀 DC-DC (수직)"
+de = "DC-DC 3-Pin SIP (Vertikal)"
+fr = "DC-DC 3 broches SIP (Vertical)"
+es = "DC-DC 3 pines SIP (Vertical)"
+
+[description_i18n]
+ja = "7805互換 3端子降圧DC/DC 縦型（OKI-78SR / M78AR033 / BP5293 / R-78E 等兼用）"
+"zh-CN" = "7805 兼容三端立式降压 DC-DC（适用 OKI-78SR / M78AR033 / BP5293 / R-78E 等）"
+
+[[pins]]
+number = "1"
+name = "+VIN"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[pins]]
+number = "2"
+name = "GND"
+pos = { x = 2540, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[pins]]
+number = "3"
+name = "+VOUT"
+pos = { x = 5080, y = 0 }
+drill_um = 950
+pad_um = 1750
+
+[[graphics]]
+kind = "rect"
+min = { x = -3200, y = -5600 }
+max = { x = 8280, y = 2200 }
+fill = [26, 32, 42, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 300
+
+[[graphics]]
+kind = "text"
+pos = { x = 2540, y = -2400 }
+text = "DC-DC"
+size_um = 1400
+color = [245, 158, 11, 255]

@@ -1,0 +1,42 @@
+schema_version = 1
+id = "resistor/axial_1_2w"
+name = "Resistor 1/2W (Axial)"
+category = "Resistors"
+ref_prefix = "R"
+default_value = "1k"
+description = "1/2W axial lead through-hole resistor (stretchable lead span)."
+variable_span = true
+default_span_um = 12700
+min_span_um = 5080
+span_body_length_um = 9000
+span_body_width_um = 3200
+span_body_color = [208, 174, 126, 255]
+kicad_footprints = ["R_Axial_DIN0309", "Resistor_THT:R_Axial_DIN0309"]
+kicad_symbols = ["Device:R"]
+
+[name_i18n]
+ja = "抵抗 1/2W (アキシャル)"
+"zh-CN" = "电阻 1/2W (轴向)"
+"zh-TW" = "電阻 1/2W (軸向)"
+ko = "저항 1/2W (액셜)"
+de = "Widerstand 1/2W (Axial)"
+fr = "Résistance 1/2W (Axial)"
+es = "Resistencia 1/2W (Axial)"
+
+[description_i18n]
+ja = "1/2W アキシャルリード抵抗（伸縮対応）"
+"zh-CN" = "1/2W 轴向直插电阻（可拉伸跨距）"
+
+[[pins]]
+number = "1"
+name = "1"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "2"
+pos = { x = 12700, y = 0 }
+drill_um = 900
+pad_um = 1650

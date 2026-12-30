@@ -1,0 +1,109 @@
+schema_version = 1
+id = "mcu_board/hx711_adc"
+name = "HX711 Load Cell ADC (10P)"
+category = "Modules & Dev Boards"
+ref_prefix = "U"
+default_value = "HX711"
+description = "HX711 24-bit load cell ADC breakout module (6-pin sensor side + 4-pin MCU side)."
+variable_span = false
+kicad_footprints = ["HX711_Module"]
+kicad_symbols = ["Analog_ADC:HX711"]
+
+[name_i18n]
+ja = "HX711 ロードセルADC (10P)"
+"zh-CN" = "HX711 称重 ADC 模块 (10P)"
+"zh-TW" = "HX711 稱重 ADC 模組 (10P)"
+ko = "HX711 로드셀 ADC (10P)"
+de = "HX711 Wägezellen-ADC (10P)"
+fr = "HX711 ADC cellule charge (10P)"
+es = "HX711 ADC celda carga (10P)"
+
+[description_i18n]
+ja = "HX711 ロードセル用 24bit ADコンバータモジュール（6ピン＋4ピン）"
+"zh-CN" = "HX711 24 位称重传感器 AD 转换模块（6 脚 + 4 脚）"
+
+[[pins]]
+number = "1"
+name = "E+"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "E-"
+pos = { x = 0, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "A-"
+pos = { x = 0, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "A+"
+pos = { x = 0, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "B-"
+pos = { x = 0, y = 10160 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "6"
+name = "B+"
+pos = { x = 0, y = 12700 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "7"
+name = "GND"
+pos = { x = 20320, y = 10160 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "8"
+name = "DT"
+pos = { x = 20320, y = 7620 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "9"
+name = "SCK"
+pos = { x = 20320, y = 5080 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "10"
+name = "VCC"
+pos = { x = 20320, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -1600, y = -1800 }
+max = { x = 21920, y = 14500 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [22, 101, 52, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 10160, y = 6350 }
+text = "HX711"
+size_um = 1500
+color = [248, 250, 252, 255]

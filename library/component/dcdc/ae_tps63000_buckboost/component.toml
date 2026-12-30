@@ -1,0 +1,81 @@
+schema_version = 1
+id = "dcdc/ae_tps63000_buckboost"
+name = "AE-TPS63000 (6P)"
+category = "Power & DC-DC"
+ref_prefix = "U"
+default_value = "AE-TPS63000"
+description = "Akizuki AE-TPS63000 buck-boost DC-DC module (6-pin 2.54mm)."
+variable_span = false
+kicad_footprints = ["AE-TPS63000", "PinHeader_1x06_P2.54mm_Vertical"]
+kicad_symbols = ["Regulator_Switching:TPS63000"]
+
+[name_i18n]
+ja = "AE-TPS63000 (6P)"
+"zh-CN" = "AE-TPS63000 (6P)"
+"zh-TW" = "AE-TPS63000 (6P)"
+ko = "AE-TPS63000 (6P)"
+de = "AE-TPS63000 (6P)"
+fr = "AE-TPS63000 (6P)"
+es = "AE-TPS63000 (6P)"
+
+[description_i18n]
+ja = "秋月 AE-TPS63000 昇降圧DC/DCモジュール（6ピン 2.54mm）"
+"zh-CN" = "秋月 AE-TPS63000 升降压 DC-DC 模块（6 脚 2.54mm）"
+
+[[pins]]
+number = "1"
+name = "VIN"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "2"
+name = "GND"
+pos = { x = 2540, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "3"
+name = "VOUT"
+pos = { x = 5080, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "4"
+name = "EN"
+pos = { x = 7620, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "5"
+name = "PS"
+pos = { x = 10160, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "6"
+name = "PG"
+pos = { x = 12700, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[graphics]]
+kind = "rect"
+min = { x = -1800, y = -13200 }
+max = { x = 14500, y = 1800 }
+fill = [22, 108, 72, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 240
+corner_radius_um = 350
+
+[[graphics]]
+kind = "text"
+pos = { x = 6350, y = -6400 }
+text = "TPS63000"
+size_um = 1400
+color = [248, 250, 252, 255]

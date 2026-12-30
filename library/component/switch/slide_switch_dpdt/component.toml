@@ -1,0 +1,83 @@
+schema_version = 1
+id = "switch/slide_switch_dpdt"
+name = "Slide Switch DPDT (6P 2.54mm)"
+category = "Switches & Relays"
+ref_prefix = "SW"
+default_value = "SW_DPDT"
+description = "2-pole 2-throw (DPDT) PCB slide switch (2x3 pins on 2.54mm pitch)."
+variable_span = false
+kicad_footprints = ["SW_Slide_2P2T_CK_OS202011MS2Q"]
+kicad_symbols = ["Switch:SW_DPDT_x2"]
+
+[name_i18n]
+ja = "スライドスイッチ DPDT (6P 2.54mm)"
+"zh-CN" = "拨动开关 DPDT (6P 2.54mm)"
+"zh-TW" = "滑動開關 DPDT (6P 2.54mm)"
+ko = "슬라이드 스위치 DPDT (6P 2.54mm)"
+de = "Schiebeschalter DPDT (6P 2.54mm)"
+fr = "Interrupteur glissière DPDT (6P 2.54mm)"
+es = "Interruptor deslizante DPDT (6P 2.54mm)"
+
+[description_i18n]
+ja = "2回路2接点 (DPDT) スライドスイッチ（6ピン 2.54mmピッチ）"
+"zh-CN" = "双刀双掷 (DPDT) 直插拨动开关（6 脚 2.54mm 间距）"
+
+[[pins]]
+number = "1"
+name = "1A"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "1C"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "1B"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "2A"
+pos = { x = 0, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "2C"
+pos = { x = 2540, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "6"
+name = "2B"
+pos = { x = 5080, y = 2540 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -1700, y = -1400 }
+max = { x = 6780, y = 3940 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [71, 85, 105, 255]
+
+[[graphics]]
+kind = "rect"
+min = { x = 1340, y = -700 }
+max = { x = 3740, y = 3240 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 140
+corner_radius_um = 100
+fill = [24, 28, 36, 255]

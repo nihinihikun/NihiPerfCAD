@@ -1,0 +1,66 @@
+schema_version = 1
+id = "diode/led_5mm"
+name = "LED 5mm (2.54mm)"
+category = "Diodes & LEDs"
+ref_prefix = "D"
+default_value = "LED"
+description = "5mm round through-hole LED (2.54mm pitch)."
+variable_span = false
+kicad_footprints = ["LED_D5.0mm", "LED_THT:LED_D5.0mm"]
+kicad_symbols = ["Device:LED"]
+
+[name_i18n]
+ja = "LED φ5mm (2.54mm)"
+"zh-CN" = "LED φ5mm (2.54mm)"
+"zh-TW" = "LED φ5mm (2.54mm)"
+ko = "LED φ5mm (2.54mm)"
+de = "LED 5mm (2.54mm)"
+fr = "LED 5mm (2.54mm)"
+es = "LED 5mm (2.54mm)"
+
+[description_i18n]
+ja = "φ5mm 砲弾型 LED（2.54mmピッチ）"
+"zh-CN" = "φ5mm 直插圆头 LED（2.54mm 间距）"
+
+[[pins]]
+number = "1"
+name = "A"
+pos = { x = 0, y = 0 }
+drill_um = 800
+pad_um = 1600
+
+[[pins]]
+number = "2"
+name = "K"
+pos = { x = 2540, y = 0 }
+drill_um = 800
+pad_um = 1600
+
+[[graphics]]
+kind = "circle"
+center = { x = 1270, y = 0 }
+radius_um = 2500
+fill = [220, 38, 38, 225]
+stroke = [254, 202, 202, 255]
+stroke_width_um = 240
+
+[[graphics]]
+kind = "line"
+start = { x = 3550, y = -1350 }
+end = { x = 3550, y = 1350 }
+stroke = [248, 250, 252, 255]
+stroke_width_um = 380
+
+[[graphics]]
+kind = "text"
+pos = { x = -350, y = -1200 }
+text = "A"
+size_um = 1100
+color = [254, 226, 226, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 2900, y = -1200 }
+text = "K"
+size_um = 1100
+color = [254, 226, 226, 255]

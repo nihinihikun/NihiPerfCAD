@@ -1,0 +1,323 @@
+schema_version = 1
+id = "mcu_board/esp32_devkitc"
+name = "ESP32-DevKitC (38P)"
+category = "Modules & Dev Boards"
+ref_prefix = "U"
+default_value = "ESP32-DevKitC"
+description = "ESP32-DevKitC development board (38-pin, 25.4mm row spacing)."
+variable_span = false
+kicad_footprints = ["ESP32-DevKitC", "RF_Module:ESP32-WROOM-32"]
+kicad_symbols = ["RF_Module:ESP32-DevKitC"]
+
+[name_i18n]
+ja = "ESP32-DevKitC (38P)"
+"zh-CN" = "ESP32-DevKitC (38P)"
+"zh-TW" = "ESP32-DevKitC (38P)"
+ko = "ESP32-DevKitC (38P)"
+de = "ESP32-DevKitC (38P)"
+fr = "ESP32-DevKitC (38P)"
+es = "ESP32-DevKitC (38P)"
+
+[description_i18n]
+ja = "ESP32-DevKitC 開発ボード（38ピン，25.4mm幅）"
+"zh-CN" = "ESP32-DevKitC 开发板（38 脚，25.4mm 宽）"
+
+[[pins]]
+number = "1"
+name = "3V3"
+pos = { x = 0, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "2"
+name = "EN"
+pos = { x = 0, y = 2540 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "3"
+name = "VP"
+pos = { x = 0, y = 5080 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "4"
+name = "VN"
+pos = { x = 0, y = 7620 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "5"
+name = "IO34"
+pos = { x = 0, y = 10160 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "6"
+name = "IO35"
+pos = { x = 0, y = 12700 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "7"
+name = "IO32"
+pos = { x = 0, y = 15240 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "8"
+name = "IO33"
+pos = { x = 0, y = 17780 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "9"
+name = "IO25"
+pos = { x = 0, y = 20320 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "10"
+name = "IO26"
+pos = { x = 0, y = 22860 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "11"
+name = "IO27"
+pos = { x = 0, y = 25400 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "12"
+name = "IO14"
+pos = { x = 0, y = 27940 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "13"
+name = "IO12"
+pos = { x = 0, y = 30480 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "14"
+name = "GND"
+pos = { x = 0, y = 33020 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "15"
+name = "IO13"
+pos = { x = 0, y = 35560 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "16"
+name = "D2"
+pos = { x = 0, y = 38100 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "17"
+name = "D3"
+pos = { x = 0, y = 40640 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "18"
+name = "CMD"
+pos = { x = 0, y = 43180 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "19"
+name = "5V"
+pos = { x = 0, y = 45720 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "20"
+name = "CLK"
+pos = { x = 25400, y = 45720 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "21"
+name = "D0"
+pos = { x = 25400, y = 43180 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "22"
+name = "D1"
+pos = { x = 25400, y = 40640 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "23"
+name = "IO15"
+pos = { x = 25400, y = 38100 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "24"
+name = "IO2"
+pos = { x = 25400, y = 35560 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "25"
+name = "IO0"
+pos = { x = 25400, y = 33020 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "26"
+name = "IO4"
+pos = { x = 25400, y = 30480 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "27"
+name = "IO16"
+pos = { x = 25400, y = 27940 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "28"
+name = "IO17"
+pos = { x = 25400, y = 25400 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "29"
+name = "IO5"
+pos = { x = 25400, y = 22860 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "30"
+name = "IO18"
+pos = { x = 25400, y = 20320 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "31"
+name = "IO19"
+pos = { x = 25400, y = 17780 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "32"
+name = "GND"
+pos = { x = 25400, y = 15240 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "33"
+name = "IO21"
+pos = { x = 25400, y = 12700 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "34"
+name = "RXD0"
+pos = { x = 25400, y = 10160 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "35"
+name = "TXD0"
+pos = { x = 25400, y = 7620 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "36"
+name = "IO22"
+pos = { x = 25400, y = 5080 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "37"
+name = "IO23"
+pos = { x = 25400, y = 2540 }
+drill_um = 950
+pad_um = 1700
+
+[[pins]]
+number = "38"
+name = "GND"
+pos = { x = 25400, y = 0 }
+drill_um = 950
+pad_um = 1700
+
+[[graphics]]
+kind = "rect"
+min = { x = -1400, y = -3500 }
+max = { x = 26800, y = 49220 }
+fill = [24, 28, 36, 255]
+stroke = [203, 213, 225, 255]
+stroke_width_um = 260
+corner_radius_um = 500
+
+[[graphics]]
+kind = "rect"
+min = { x = 4000, y = -1800 }
+max = { x = 21400, y = 16200 }
+fill = [182, 192, 204, 255]
+stroke = [100, 116, 139, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+
+[[graphics]]
+kind = "rect"
+min = { x = 8800, y = 45920 }
+max = { x = 16600, y = 50120 }
+fill = [196, 204, 214, 255]
+stroke = [100, 116, 139, 255]
+stroke_width_um = 180
+corner_radius_um = 200
+
+[[graphics]]
+kind = "text"
+pos = { x = 12700, y = 7200 }
+text = "ESP32"
+size_um = 2400
+color = [15, 23, 42, 255]

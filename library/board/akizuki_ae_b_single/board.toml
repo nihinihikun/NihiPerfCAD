@@ -1,0 +1,58 @@
+schema_version = 1
+id = "akizuki_ae_b_single"
+name = "Akizuki Type-B Single-Sided (95x72mm)"
+manufacturer = "Akizuki Denshi"
+part_number = "AE-B-SS"
+description = "Standard Type-B single-sided perfboard, 2.54mm pitch, 34x26 holes"
+board_type = "single_sided"
+pitch_x_um = 2540
+pitch_y_um = 2540
+board_color = [172, 132, 76, 255]
+
+[name_i18n]
+ja = "秋月 Bタイプ 片面 (95x72mm)"
+"zh-CN" = "秋月 B 型 单面板 (95x72mm)"
+"zh-TW" = "秋月 B 型 單面板 (95x72mm)"
+ko = "아키즈키 B타입 단면 (95x72mm)"
+de = "Akizuki Typ-B Einseitig (95x72mm)"
+fr = "Akizuki Type-B Simple face (95x72mm)"
+es = "Akizuki Tipo-B Una cara (95x72mm)"
+
+[description_i18n]
+ja = "標準Bサイズ 片面ユニバーサル基板 2.54mmピッチ 34x26穴"
+"zh-CN" = "标准B尺寸单面洞洞板，2.54mm 间距，34x26 孔"
+"zh-TW" = "標準B尺寸單面萬用板，2.54mm 間距，34x26 孔"
+
+[outline]
+shape = "rect"
+width_um = 95000
+height_um = 72000
+corner_radius_um = 1200
+
+[[hole_grids]]
+origin_x_um = 5590
+origin_y_um = 4250
+cols = 34
+rows = 26
+pitch_x_um = 2540
+pitch_y_um = 2540
+hole_diameter_um = 900
+pad_diameter_um = 1800
+clip_to_outline = true
+clip_margin_um = 1200
+
+[[mounting_holes]]
+pos = { x = 4000, y = 4000 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 91000, y = 4000 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 4000, y = 68000 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 91000, y = 68000 }
+diameter_um = 3200

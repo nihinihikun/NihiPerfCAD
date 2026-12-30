@@ -1,0 +1,82 @@
+schema_version = 1
+id = "switch/rotary_encoder_5p"
+name = "Rotary Encoder w/ Switch (5P)"
+category = "Switches & Relays"
+ref_prefix = "SW"
+default_value = "EC11"
+description = "EC11-style mechanical rotary encoder with push switch (3-pin A/C/B + 2-pin switch)."
+variable_span = false
+kicad_footprints = ["RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm", "Rotary_Encoder:RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm"]
+kicad_symbols = ["Device:RotaryEncoder_Switch"]
+
+[name_i18n]
+ja = "ロータリーエンコーダ スイッチ付 (5P)"
+"zh-CN" = "旋转编码器 带按键 (5P)"
+"zh-TW" = "旋轉編碼器 帶按鍵 (5P)"
+ko = "로터리 엔코더 스위치포함 (5P)"
+de = "Drehgeber mit Taster (5P)"
+fr = "Encodeur rotatif avec bouton (5P)"
+es = "Codificador rotativo con botón (5P)"
+
+[description_i18n]
+ja = "プッシュスイッチ付きロータリーエンコーダ（EC11互換，3+2ピン）"
+"zh-CN" = "EC11 型带按键机械旋转编码器（3 脚编码 + 2 脚按键）"
+
+[[pins]]
+number = "1"
+name = "A"
+pos = { x = 0, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "2"
+name = "C"
+pos = { x = 2540, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "3"
+name = "B"
+pos = { x = 5080, y = 0 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "4"
+name = "SW1"
+pos = { x = 0, y = -12700 }
+drill_um = 900
+pad_um = 1650
+
+[[pins]]
+number = "5"
+name = "SW2"
+pos = { x = 5080, y = -12700 }
+drill_um = 900
+pad_um = 1650
+
+[[graphics]]
+kind = "rect"
+min = { x = -3500, y = -13900 }
+max = { x = 8580, y = 1200 }
+stroke = [203, 213, 225, 255]
+stroke_width_um = 200
+corner_radius_um = 200
+fill = [71, 85, 105, 255]
+
+[[graphics]]
+kind = "circle"
+center = { x = 2540, y = -6350 }
+radius_um = 3100
+stroke = [51, 65, 85, 255]
+stroke_width_um = 200
+fill = [196, 204, 216, 255]
+
+[[graphics]]
+kind = "text"
+pos = { x = 2540, y = -6350 }
+text = "ENC"
+size_um = 1050
+color = [15, 23, 42, 255]

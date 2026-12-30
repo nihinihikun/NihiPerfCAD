@@ -1,0 +1,58 @@
+schema_version = 1
+id = "akizuki_ae_b_127mm"
+name = "Akizuki Type-B 1.27mm Pitch PTH (95x72mm)"
+manufacturer = "Akizuki Denshi"
+part_number = "AE-B-127"
+description = "High-density 1.27mm half-pitch double-sided PTH board, 68x50 holes"
+board_type = "double_sided_pth"
+pitch_x_um = 1270
+pitch_y_um = 1270
+board_color = [28, 84, 112, 255]
+
+[name_i18n]
+ja = "秋月 Bタイプ 1.27mmピッチ 両面 (95x72mm)"
+"zh-CN" = "秋月 B 型 1.27mm 间距 双面 (95x72mm)"
+"zh-TW" = "秋月 B 型 1.27mm 間距 雙面 (95x72mm)"
+ko = "아키즈키 B타입 1.27mm 피치 양면 (95x72mm)"
+de = "Akizuki Typ-B 1.27mm Raster PTH (95x72mm)"
+fr = "Akizuki Type-B Pas 1.27mm PTH (95x72mm)"
+es = "Akizuki Tipo-B Paso 1.27mm PTH (95x72mm)"
+
+[description_i18n]
+ja = "高密度 1.27mmハーフピッチ両面スルーホール基板 68x50穴"
+"zh-CN" = "高密度 1.27mm 半间距双面通孔板，68x50 孔"
+"zh-TW" = "高密度 1.27mm 半間距雙面貫孔板，68x50 孔"
+
+[outline]
+shape = "rect"
+width_um = 95000
+height_um = 72000
+corner_radius_um = 1200
+
+[[hole_grids]]
+origin_x_um = 4955
+origin_y_um = 4885
+cols = 68
+rows = 50
+pitch_x_um = 1270
+pitch_y_um = 1270
+hole_diameter_um = 600
+pad_diameter_um = 1000
+clip_to_outline = true
+clip_margin_um = 635
+
+[[mounting_holes]]
+pos = { x = 3500, y = 3500 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 91500, y = 3500 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 3500, y = 68500 }
+diameter_um = 3200
+
+[[mounting_holes]]
+pos = { x = 91500, y = 68500 }
+diameter_um = 3200
