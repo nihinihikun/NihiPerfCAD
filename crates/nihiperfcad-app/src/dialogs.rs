@@ -6,7 +6,9 @@ use nihiperfcad_core::COMPONENT_SCHEMA_VERSION;
 use nihiperfcad_core::agent_api::agent_api_schema_doc;
 use nihiperfcad_core::config::{KeyBindings, ThemeMode, WireColorSettings};
 use nihiperfcad_core::error::AppError;
-use nihiperfcad_core::export::{BoardFlipEdge, ExportOptions, ExportSideMode};
+use nihiperfcad_core::export::{
+    BoardFlipEdge, BottomFlipMode, DualSideLayout, ExportOptions, ExportSideMode,
+};
 use nihiperfcad_core::export3d::{Export3DFormat, Export3DOptions};
 use nihiperfcad_core::i18n::{Language, tr};
 use nihiperfcad_core::library::{
@@ -1382,7 +1384,7 @@ fn show_export_dialog(app: &mut NihiPerfCadApp, ctx: &Context) {
     Window::new(tr(lang, "exp.title"))
         .open(&mut open)
         .collapsible(false)
-        .default_width(470.0)
+        .default_width(530.0)
         .show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.selectable_value(&mut st.tab, ExportTab::TwoD, tr(lang, "exp.tab_2d"));
@@ -1431,35 +1433,151 @@ fn show_export_dialog(app: &mut NihiPerfCadApp, ctx: &Context) {
                     });
 
                     if st.options.side_mode == ExportSideMode::TopAndBottom {
+                        let cur_layout = st.options.resolved_dual_layout();
+                        let cur_flip = st.options.resolved_bottom_flip();
                         ui.add_space(4.0);
                         ui.group(|ui| {
                             ui.label(RichText::new(tr(lang, "exp.flip_edge_title")).strong());
+
+                            // クイックプリセット（物理4軸＋左上一致＋180°反転をワンクリック選択）
+                            ui.horizontal_wrapped(|ui| {
+                                ui.label(RichText::new(tr(lang, "exp.presets")).small());
+                                let presets: [(DualSideLayout, BottomFlipMode, &str); 8] = [
+                                    (
+                                        DualSideLayout::TopLeftBottomRight,
+                                        BottomFlipMode::MirrorHorizontal,
+                                        "exp.preset_right",
+                                    ),
+                                    (
+                                        DualSideLayout::BottomLeftTopRight,
+                                        BottomFlipMode::MirrorHorizontal,
+                                        "exp.preset_left",
+                                    ),
+                                    (
+                                        DualSideLayout::TopOverBottom,
+                                        BottomFlipMode::MirrorVertical,
+                                        "exp.preset_bottom",
+                                    ),
+                                    (
+                                        DualSideLayout::BottomOverTop,
+                                        BottomFlipMode::MirrorVertical,
+                                        "exp.preset_top",
+                                    ),
+                                    (
+                                        DualSideLayout::TopLeftBottomRight,
+                                        BottomFlipMode::None,
+                                        "exp.preset_lr_same",
+                                    ),
+                                    (
+                                        DualSideLayout::TopOverBottom,
+                                        BottomFlipMode::None,
+                                        "exp.preset_tb_same",
+                                    ),
+                                    (
+                                        DualSideLayout::TopLeftBottomRight,
+                                        BottomFlipMode::Rotate180,
+                                        "exp.preset_lr_180",
+                                    ),
+                                    (
+                                        DualSideLayout::TopOverBottom,
+                                        BottomFlipMode::Rotate180,
+                                        "exp.preset_tb_180",
+                                    ),
+                                ];
+                                for (pl, pf, key) in presets {
+                                    let active = cur_layout == pl && cur_flip == pf;
+                                    if ui.selectable_label(active, tr(lang, key)).clicked() {
+                                        st.options.set_dual_preset(pl, pf);
+                                    }
+                                }
+                            });
+
+                            ui.separator();
+
+                            let mut next_layout = st.options.resolved_dual_layout();
+                            let mut next_flip = st.options.resolved_bottom_flip();
                             ui.horizontal(|ui| {
                                 ui.vertical(|ui| {
-                                    ui.radio_value(
-                                        &mut st.options.flip_edge,
-                                        BoardFlipEdge::RightEdge,
-                                        tr(lang, "exp.flip_right"),
+                                    ui.label(
+                                        RichText::new(tr(lang, "exp.dual_layout_title"))
+                                            .small()
+                                            .strong(),
                                     );
                                     ui.radio_value(
-                                        &mut st.options.flip_edge,
-                                        BoardFlipEdge::LeftEdge,
-                                        tr(lang, "exp.flip_left"),
+                                        &mut next_layout,
+                                        DualSideLayout::TopLeftBottomRight,
+                                        tr(lang, "exp.layout_lr"),
                                     );
                                     ui.radio_value(
-                                        &mut st.options.flip_edge,
-                                        BoardFlipEdge::BottomEdge,
-                                        tr(lang, "exp.flip_bottom"),
+                                        &mut next_layout,
+                                        DualSideLayout::BottomLeftTopRight,
+                                        tr(lang, "exp.layout_rl"),
                                     );
                                     ui.radio_value(
-                                        &mut st.options.flip_edge,
-                                        BoardFlipEdge::TopEdge,
-                                        tr(lang, "exp.flip_top"),
+                                        &mut next_layout,
+                                        DualSideLayout::TopOverBottom,
+                                        tr(lang, "exp.layout_tb"),
+                                    );
+                                    ui.radio_value(
+                                        &mut next_layout,
+                                        DualSideLayout::BottomOverTop,
+                                        tr(lang, "exp.layout_bt"),
+                                    );
+
+                                    ui.add_space(4.0);
+                                    ui.label(
+                                        RichText::new(tr(lang, "exp.bottom_flip_title"))
+                                            .small()
+                                            .strong(),
+                                    );
+                                    ui.radio_value(
+                                        &mut next_flip,
+                                        BottomFlipMode::None,
+                                        tr(lang, "exp.bflip_none"),
+                                    );
+                                    ui.radio_value(
+                                        &mut next_flip,
+                                        BottomFlipMode::MirrorHorizontal,
+                                        tr(lang, "exp.bflip_h"),
+                                    );
+                                    ui.radio_value(
+                                        &mut next_flip,
+                                        BottomFlipMode::MirrorVertical,
+                                        tr(lang, "exp.bflip_v"),
+                                    );
+                                    ui.radio_value(
+                                        &mut next_flip,
+                                        BottomFlipMode::Rotate180,
+                                        tr(lang, "exp.bflip_180"),
                                     );
                                 });
                                 ui.add_space(8.0);
-                                draw_flip_edge_mini_preview(ui, st.options.flip_edge, lang);
+                                ui.vertical_centered(|ui| {
+                                    draw_dual_export_mini_preview(ui, next_layout, next_flip, lang);
+                                    let badge_key = if BoardFlipEdge::from_layout_and_flip(
+                                        next_layout,
+                                        next_flip,
+                                    )
+                                    .is_some()
+                                    {
+                                        "exp.preview_fold"
+                                    } else {
+                                        match next_flip {
+                                            BottomFlipMode::None => "exp.preview_same",
+                                            BottomFlipMode::Rotate180 => "exp.preview_180",
+                                            _ => "exp.preview_custom",
+                                        }
+                                    };
+                                    ui.label(RichText::new(tr(lang, badge_key)).small().weak());
+                                });
                             });
+                            if next_layout != st.options.resolved_dual_layout()
+                                || next_flip != st.options.resolved_bottom_flip()
+                            {
+                                st.options.set_dual_preset(next_layout, next_flip);
+                            }
+
+                            ui.add_space(2.0);
                             ui.horizontal(|ui| {
                                 ui.label(tr(lang, "exp.panel_gap"));
                                 ui.add(
@@ -1473,14 +1591,44 @@ fn show_export_dialog(app: &mut NihiPerfCadApp, ctx: &Context) {
                         });
                         ui.add_space(4.0);
                     } else {
-                        ui.checkbox(&mut st.options.mirror_horizontal, tr(lang, "exp.mirror"));
-                        if st.options.side_mode == ExportSideMode::BottomOnly {
-                            ui.checkbox(&mut st.options.mirror_vertical, tr(lang, "exp.mirror_v"));
-                        }
+                        let single_side = if st.options.side_mode == ExportSideMode::BottomOnly {
+                            Side::Bottom
+                        } else {
+                            Side::Top
+                        };
+                        ui.add_space(4.0);
+                        ui.group(|ui| {
+                            ui.label(RichText::new(tr(lang, "exp.single_orient_title")).strong());
+                            ui.horizontal(|ui| {
+                                ui.vertical(|ui| {
+                                    ui.checkbox(
+                                        &mut st.options.mirror_horizontal,
+                                        tr(lang, "exp.mirror"),
+                                    );
+                                    ui.checkbox(
+                                        &mut st.options.mirror_vertical,
+                                        tr(lang, "exp.mirror_v"),
+                                    );
+                                });
+                                ui.add_space(8.0);
+                                draw_single_export_mini_preview(
+                                    ui,
+                                    single_side,
+                                    st.options.mirror_horizontal,
+                                    st.options.mirror_vertical,
+                                    lang,
+                                );
+                            });
+                        });
+                        ui.add_space(4.0);
                     }
 
                     ui.checkbox(&mut st.options.show_wires, tr(lang, "exp.show_wires"));
                     ui.checkbox(&mut st.options.show_components, tr(lang, "exp.show_comps"));
+                    ui.checkbox(
+                        &mut st.options.show_opposite_side,
+                        tr(lang, "exp.show_opposite"),
+                    );
                     ui.checkbox(&mut st.options.show_labels, tr(lang, "exp.show_labels"));
                     ui.checkbox(&mut st.options.show_rulers, tr(lang, "exp.show_rulers"));
                     ui.checkbox(&mut st.options.white_background, tr(lang, "exp.white_bg"));
@@ -1591,9 +1739,14 @@ fn show_export_dialog(app: &mut NihiPerfCadApp, ctx: &Context) {
     }
 }
 
-/// 「表面と裏面」出力時の裏返し軸と配置（表／裏の向き＋基準角マーク）を直感的に示すミニ図解
-fn draw_flip_edge_mini_preview(ui: &mut egui::Ui, edge: BoardFlipEdge, lang: Language) {
-    let desired = egui::vec2(106.0, 76.0);
+/// 「表面と裏面」出力時の配置と裏面の向き（基準角 A1 黄色ドットの位置＋折り返し軸／区切り線）を示すミニ図解
+fn draw_dual_export_mini_preview(
+    ui: &mut egui::Ui,
+    layout: DualSideLayout,
+    flip: BottomFlipMode,
+    lang: Language,
+) {
+    let desired = egui::vec2(124.0, 92.0);
     let (rect, _) = ui.allocate_exact_size(desired, egui::Sense::hover());
     let painter = ui.painter();
     let bg = ui.visuals().extreme_bg_color;
@@ -1604,6 +1757,7 @@ fn draw_flip_edge_mini_preview(ui: &mut egui::Ui, edge: BoardFlipEdge, lang: Lan
     let top_fill = Color32::from_rgb(30, 108, 70);
     let bot_fill = Color32::from_rgb(44, 86, 118);
     let fold_col = Color32::from_rgb(245, 158, 11);
+    let sep_col = Color32::from_rgb(148, 163, 184);
     let dot_col = Color32::from_rgb(250, 204, 21);
     let top_txt = tr(lang, "side.top");
     let bot_txt = tr(lang, "side.bottom");
@@ -1617,10 +1771,15 @@ fn draw_flip_edge_mini_preview(ui: &mut egui::Ui, edge: BoardFlipEdge, lang: Lan
             Stroke::new(1.0_f32, Color32::from_rgb(203, 213, 225)),
             egui::StrokeKind::Inside,
         );
-        // 基準ピン（左上角）の反転位置を示す小さな黄色ドット
-        let dx = if mx { r.max.x - 5.5 } else { r.min.x + 5.5 };
-        let dy = if my { r.max.y - 5.5 } else { r.min.y + 5.5 };
-        painter.circle_filled(egui::pos2(dx, dy), 2.8, dot_col);
+        // 基準ピン（左上角 A1）の変換後位置を示す黄色ドット
+        let dx = if mx { r.max.x - 6.0 } else { r.min.x + 6.0 };
+        let dy = if my { r.max.y - 6.0 } else { r.min.y + 6.0 };
+        painter.circle_filled(egui::pos2(dx, dy), 3.1, dot_col);
+        painter.circle_stroke(
+            egui::pos2(dx, dy),
+            3.1,
+            Stroke::new(0.8_f32, Color32::from_rgb(15, 23, 42)),
+        );
         painter.text(
             r.center(),
             egui::Align2::CENTER_CENTER,
@@ -1630,55 +1789,142 @@ fn draw_flip_edge_mini_preview(ui: &mut egui::Ui, edge: BoardFlipEdge, lang: Lan
         );
     };
 
-    let (bm_x, bm_y) = edge.bottom_mirrors();
-    if edge.is_horizontal_layout() {
-        let bw = 40.0;
-        let bh = 52.0;
+    let (bm_x, bm_y) = flip.mirrors();
+    let is_physical_fold = BoardFlipEdge::from_layout_and_flip(layout, flip).is_some();
+
+    if layout.is_horizontal() {
+        let bw = 47.0;
+        let bh = 66.0;
         let y0 = rect.center().y - bh * 0.5;
         let left_r =
             egui::Rect::from_min_size(egui::pos2(rect.min.x + 7.0, y0), egui::vec2(bw, bh));
         let right_r =
             egui::Rect::from_min_size(egui::pos2(rect.max.x - 7.0 - bw, y0), egui::vec2(bw, bh));
-        if edge.top_comes_first() {
+        if layout.top_comes_first() {
             draw_board(left_r, true, false, false);
             draw_board(right_r, false, bm_x, bm_y);
         } else {
             draw_board(left_r, false, bm_x, bm_y);
             draw_board(right_r, true, false, false);
         }
-        // 中央の縦ヒンジ軸ライン
         let fx = rect.center().x;
-        painter.line_segment(
-            [
-                egui::pos2(fx, rect.min.y + 5.0),
-                egui::pos2(fx, rect.max.y - 5.0),
-            ],
-            Stroke::new(2.0_f32, fold_col),
-        );
+        if is_physical_fold {
+            painter.line_segment(
+                [
+                    egui::pos2(fx, rect.min.y + 6.0),
+                    egui::pos2(fx, rect.max.y - 6.0),
+                ],
+                Stroke::new(2.2_f32, fold_col),
+            );
+        } else {
+            let mut y = rect.min.y + 8.0;
+            while y + 4.0 < rect.max.y - 6.0 {
+                painter.line_segment(
+                    [
+                        egui::pos2(fx, y),
+                        egui::pos2(fx, (y + 5.0).min(rect.max.y - 6.0)),
+                    ],
+                    Stroke::new(1.2_f32, sep_col),
+                );
+                y += 9.0;
+            }
+        }
     } else {
-        let bw = 64.0;
-        let bh = 25.0;
+        let bw = 82.0;
+        let bh = 31.0;
         let x0 = rect.center().x - bw * 0.5;
         let top_r = egui::Rect::from_min_size(egui::pos2(x0, rect.min.y + 7.0), egui::vec2(bw, bh));
         let bot_r =
             egui::Rect::from_min_size(egui::pos2(x0, rect.max.y - 7.0 - bh), egui::vec2(bw, bh));
-        if edge.top_comes_first() {
+        if layout.top_comes_first() {
             draw_board(top_r, true, false, false);
             draw_board(bot_r, false, bm_x, bm_y);
         } else {
             draw_board(top_r, false, bm_x, bm_y);
             draw_board(bot_r, true, false, false);
         }
-        // 中央の横ヒンジ軸ライン
         let fy = rect.center().y;
-        painter.line_segment(
-            [
-                egui::pos2(rect.min.x + 8.0, fy),
-                egui::pos2(rect.max.x - 8.0, fy),
-            ],
-            Stroke::new(2.0_f32, fold_col),
-        );
+        if is_physical_fold {
+            painter.line_segment(
+                [
+                    egui::pos2(rect.min.x + 8.0, fy),
+                    egui::pos2(rect.max.x - 8.0, fy),
+                ],
+                Stroke::new(2.2_f32, fold_col),
+            );
+        } else {
+            let mut x = rect.min.x + 10.0;
+            while x + 4.0 < rect.max.x - 8.0 {
+                painter.line_segment(
+                    [
+                        egui::pos2(x, fy),
+                        egui::pos2((x + 6.0).min(rect.max.x - 8.0), fy),
+                    ],
+                    Stroke::new(1.2_f32, sep_col),
+                );
+                x += 10.0;
+            }
+        }
     }
+}
+
+/// 単面出力（表面 / 裏面）時の基準角 A1 の位置を直感的に示すミニ図解
+fn draw_single_export_mini_preview(
+    ui: &mut egui::Ui,
+    side: Side,
+    mirror_x: bool,
+    mirror_y: bool,
+    lang: Language,
+) {
+    let desired = egui::vec2(78.0, 52.0);
+    let (rect, _) = ui.allocate_exact_size(desired, egui::Sense::hover());
+    let painter = ui.painter();
+    let bg = ui.visuals().extreme_bg_color;
+    let border = ui.visuals().widgets.noninteractive.bg_stroke;
+    painter.rect_filled(rect, 4.0, bg);
+    painter.rect_stroke(rect, 4.0, border, egui::StrokeKind::Inside);
+
+    let board_r = rect.shrink2(egui::vec2(9.0, 7.0));
+    let is_top = matches!(side, Side::Top);
+    let fill = if is_top {
+        Color32::from_rgb(30, 108, 70)
+    } else {
+        Color32::from_rgb(44, 86, 118)
+    };
+    painter.rect_filled(board_r, 2.0, fill);
+    painter.rect_stroke(
+        board_r,
+        2.0,
+        Stroke::new(1.0_f32, Color32::from_rgb(203, 213, 225)),
+        egui::StrokeKind::Inside,
+    );
+    let dx = if mirror_x {
+        board_r.max.x - 6.0
+    } else {
+        board_r.min.x + 6.0
+    };
+    let dy = if mirror_y {
+        board_r.max.y - 6.0
+    } else {
+        board_r.min.y + 6.0
+    };
+    painter.circle_filled(egui::pos2(dx, dy), 3.0, Color32::from_rgb(250, 204, 21));
+    painter.circle_stroke(
+        egui::pos2(dx, dy),
+        3.0,
+        Stroke::new(0.8_f32, Color32::from_rgb(15, 23, 42)),
+    );
+    painter.text(
+        board_r.center(),
+        egui::Align2::CENTER_CENTER,
+        if is_top {
+            tr(lang, "side.top")
+        } else {
+            tr(lang, "side.bottom")
+        },
+        egui::FontId::proportional(10.5),
+        Color32::WHITE,
+    );
 }
 
 /// テキスト注釈入力ダイアログ

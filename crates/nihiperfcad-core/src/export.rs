@@ -26,7 +26,108 @@ pub enum ExportSideMode {
     TopAndBottom,
 }
 
-/// 基板を裏返す際に軸（ヒンジ）とする辺
+/// 「表面と裏面」同時出力時の2パネルの配置（並べ方）
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DualSideLayout {
+    /// 横並び（左: 表面 ／ 右: 裏面）
+    #[default]
+    TopLeftBottomRight,
+    /// 横並び（左: 裏面 ／ 右: 表面）
+    BottomLeftTopRight,
+    /// 縦並び（上: 表面 ／ 下: 裏面）
+    TopOverBottom,
+    /// 縦並び（上: 裏面 ／ 下: 表面）
+    BottomOverTop,
+}
+
+impl DualSideLayout {
+    pub const ALL: [DualSideLayout; 4] = [
+        DualSideLayout::TopLeftBottomRight,
+        DualSideLayout::BottomLeftTopRight,
+        DualSideLayout::TopOverBottom,
+        DualSideLayout::BottomOverTop,
+    ];
+
+    /// 横並びなら true，縦並びなら false
+    pub fn is_horizontal(self) -> bool {
+        matches!(
+            self,
+            DualSideLayout::TopLeftBottomRight | DualSideLayout::BottomLeftTopRight
+        )
+    }
+
+    /// 表面が先（左または上）に来るなら true
+    pub fn top_comes_first(self) -> bool {
+        matches!(
+            self,
+            DualSideLayout::TopLeftBottomRight | DualSideLayout::TopOverBottom
+        )
+    }
+
+    pub fn filename_tag(self) -> &'static str {
+        match self {
+            DualSideLayout::TopLeftBottomRight => "lr",
+            DualSideLayout::BottomLeftTopRight => "rl",
+            DualSideLayout::TopOverBottom => "tb",
+            DualSideLayout::BottomOverTop => "bt",
+        }
+    }
+}
+
+/// 「表面と裏面」同時出力時の裏面パネルの反転・向き
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BottomFlipMode {
+    /// 反転なし（表と同じ向き・透視図：左上が左上に来る）
+    None,
+    /// 左右反転（左右辺を軸に1回裏返し：左上が右上に来る）
+    #[default]
+    MirrorHorizontal,
+    /// 上下反転（上下辺を軸に1回裏返し：左上が左下に来る）
+    MirrorVertical,
+    /// 180°反転（左右＋上下反転／2回軸回転：左上が右下に来る）
+    Rotate180,
+}
+
+impl BottomFlipMode {
+    pub const ALL: [BottomFlipMode; 4] = [
+        BottomFlipMode::None,
+        BottomFlipMode::MirrorHorizontal,
+        BottomFlipMode::MirrorVertical,
+        BottomFlipMode::Rotate180,
+    ];
+
+    /// 裏面のミラー方向 `(mirror_x, mirror_y)`
+    pub fn mirrors(self) -> (bool, bool) {
+        match self {
+            BottomFlipMode::None => (false, false),
+            BottomFlipMode::MirrorHorizontal => (true, false),
+            BottomFlipMode::MirrorVertical => (false, true),
+            BottomFlipMode::Rotate180 => (true, true),
+        }
+    }
+
+    pub fn filename_tag(self) -> &'static str {
+        match self {
+            BottomFlipMode::None => "same",
+            BottomFlipMode::MirrorHorizontal => "hmirror",
+            BottomFlipMode::MirrorVertical => "vmirror",
+            BottomFlipMode::Rotate180 => "rot180",
+        }
+    }
+
+    pub fn panel_header_en(self) -> &'static str {
+        match self {
+            BottomFlipMode::None => "Bottom (Solder Side / Same Orientation)",
+            BottomFlipMode::MirrorHorizontal => "Bottom (Solder Side / H-Mirror)",
+            BottomFlipMode::MirrorVertical => "Bottom (Solder Side / V-Mirror)",
+            BottomFlipMode::Rotate180 => "Bottom (Solder Side / 180 deg)",
+        }
+    }
+}
+
+/// 基板を裏返す際に軸（ヒンジ）とする辺（物理1回裏返しの定番プリセット・後方互換）
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BoardFlipEdge {
@@ -49,6 +150,47 @@ impl BoardFlipEdge {
         BoardFlipEdge::TopEdge,
     ];
 
+    /// 対応する `DualSideLayout` へ変換
+    pub fn to_layout(self) -> DualSideLayout {
+        match self {
+            BoardFlipEdge::RightEdge => DualSideLayout::TopLeftBottomRight,
+            BoardFlipEdge::LeftEdge => DualSideLayout::BottomLeftTopRight,
+            BoardFlipEdge::BottomEdge => DualSideLayout::TopOverBottom,
+            BoardFlipEdge::TopEdge => DualSideLayout::BottomOverTop,
+        }
+    }
+
+    /// 対応する `BottomFlipMode` へ変換
+    pub fn to_bottom_flip(self) -> BottomFlipMode {
+        if self.is_horizontal_layout() {
+            BottomFlipMode::MirrorHorizontal
+        } else {
+            BottomFlipMode::MirrorVertical
+        }
+    }
+
+    /// 配置と裏面反転が物理1回折り返し軸に一致する場合に `Some(BoardFlipEdge)` を返す
+    pub fn from_layout_and_flip(
+        layout: DualSideLayout,
+        flip: BottomFlipMode,
+    ) -> Option<BoardFlipEdge> {
+        match (layout, flip) {
+            (DualSideLayout::TopLeftBottomRight, BottomFlipMode::MirrorHorizontal) => {
+                Some(BoardFlipEdge::RightEdge)
+            }
+            (DualSideLayout::BottomLeftTopRight, BottomFlipMode::MirrorHorizontal) => {
+                Some(BoardFlipEdge::LeftEdge)
+            }
+            (DualSideLayout::TopOverBottom, BottomFlipMode::MirrorVertical) => {
+                Some(BoardFlipEdge::BottomEdge)
+            }
+            (DualSideLayout::BottomOverTop, BottomFlipMode::MirrorVertical) => {
+                Some(BoardFlipEdge::TopEdge)
+            }
+            _ => None,
+        }
+    }
+
     /// 横並び（左右辺軸）なら true，縦並び（上下辺軸）なら false
     pub fn is_horizontal_layout(self) -> bool {
         matches!(self, BoardFlipEdge::RightEdge | BoardFlipEdge::LeftEdge)
@@ -56,11 +198,7 @@ impl BoardFlipEdge {
 
     /// 裏面のミラー方向 `(mirror_x, mirror_y)`
     pub fn bottom_mirrors(self) -> (bool, bool) {
-        if self.is_horizontal_layout() {
-            (true, false)
-        } else {
-            (false, true)
-        }
+        self.to_bottom_flip().mirrors()
     }
 
     /// 2枚並べたとき表面が先（左または上）に来るか
@@ -97,10 +235,16 @@ pub struct ExportOptions {
     pub mirror_horizontal: bool,
     /// 上下ミラー反転（単面モード用）
     pub mirror_vertical: bool,
-    /// 「表面と裏面」同時出力時の裏返し軸（どの辺をヒンジにして裏返すか）
+    /// 「表面と裏面」同時出力時の裏返し軸（後方互換・`dual_layout`/`bottom_flip` 未指定時に参照）
     pub flip_edge: BoardFlipEdge,
+    /// 「表面と裏面」同時出力時のパネル配置（`None` の場合は `flip_edge` から導出）
+    pub dual_layout: Option<DualSideLayout>,
+    /// 「表面と裏面」同時出力時の裏面の向き・反転（`None` の場合は `flip_edge` から導出）
+    pub bottom_flip: Option<BottomFlipMode>,
     /// 「表面と裏面」同時出力時の2パネル間の間隔 (mm)
     pub panel_gap_mm: f64,
+    /// 反対面（非アクティブ面）の配線・部品を薄く透かして表示するか
+    pub show_opposite_side: bool,
     pub show_wires: bool,
     pub show_components: bool,
     pub show_labels: bool,
@@ -119,7 +263,10 @@ impl Default for ExportOptions {
             mirror_horizontal: false,
             mirror_vertical: false,
             flip_edge: BoardFlipEdge::RightEdge,
+            dual_layout: None,
+            bottom_flip: None,
             panel_gap_mm: 14.0,
+            show_opposite_side: true,
             show_wires: true,
             show_components: true,
             show_labels: true,
@@ -148,27 +295,92 @@ impl ExportOptions {
         }
     }
 
+    /// 実効の表裏配置（`dual_layout` 優先，未指定なら `flip_edge` から導出）
+    pub fn resolved_dual_layout(&self) -> DualSideLayout {
+        self.dual_layout
+            .unwrap_or_else(|| self.flip_edge.to_layout())
+    }
+
+    /// 実効の裏面反転モード（`bottom_flip` 優先，未指定なら `flip_edge` から導出）
+    pub fn resolved_bottom_flip(&self) -> BottomFlipMode {
+        self.bottom_flip
+            .unwrap_or_else(|| self.flip_edge.to_bottom_flip())
+    }
+
+    /// 現在の配置と裏面反転が物理1回折り返し軸に一致していれば `Some(BoardFlipEdge)`
+    pub fn matched_flip_edge(&self) -> Option<BoardFlipEdge> {
+        BoardFlipEdge::from_layout_and_flip(
+            self.resolved_dual_layout(),
+            self.resolved_bottom_flip(),
+        )
+    }
+
+    /// 物理1回折り返し軸プリセットを適用
+    pub fn apply_flip_edge(&mut self, edge: BoardFlipEdge) {
+        self.flip_edge = edge;
+        self.dual_layout = Some(edge.to_layout());
+        self.bottom_flip = Some(edge.to_bottom_flip());
+    }
+
+    /// 配置と裏面反転を直接設定（物理軸一致時は `flip_edge` も同期）
+    pub fn set_dual_preset(&mut self, layout: DualSideLayout, flip: BottomFlipMode) {
+        self.dual_layout = Some(layout);
+        self.bottom_flip = Some(flip);
+        if let Some(edge) = BoardFlipEdge::from_layout_and_flip(layout, flip) {
+            self.flip_edge = edge;
+        }
+    }
+
+    /// パネル配置のみ変更（現在の実効裏面反転を維持）
+    pub fn set_dual_layout(&mut self, layout: DualSideLayout) {
+        let cur_flip = self.resolved_bottom_flip();
+        self.set_dual_preset(layout, cur_flip);
+    }
+
+    /// 裏面反転モードのみ変更（現在の実効パネル配置を維持）
+    pub fn set_bottom_flip(&mut self, flip: BottomFlipMode) {
+        let cur_layout = self.resolved_dual_layout();
+        self.set_dual_preset(cur_layout, flip);
+    }
+
+    /// 両面出力時の中央ガイド・フッター用の英語説明ラベル
+    pub fn dual_guide_label_en(&self) -> &'static str {
+        if let Some(edge) = self.matched_flip_edge() {
+            return edge.fold_axis_label_en();
+        }
+        match self.resolved_bottom_flip() {
+            BottomFlipMode::None => "Same Orientation (Top-Left Aligned)",
+            BottomFlipMode::MirrorHorizontal => "Bottom: H-Mirror (Left/Right Flip)",
+            BottomFlipMode::MirrorVertical => "Bottom: V-Mirror (Top/Bottom Flip)",
+            BottomFlipMode::Rotate180 => "Bottom: 180 deg Flipped (H+V Mirror)",
+        }
+    }
+
     /// 出力ファイル名の既定サフィックスを生成
     pub fn filename_suffix(&self) -> String {
         match self.resolved_side_mode() {
-            ExportSideMode::TopOnly => {
-                if self.mirror_horizontal {
-                    "top_mirror".to_string()
-                } else {
-                    "top".to_string()
-                }
-            }
-            ExportSideMode::BottomOnly => {
-                if self.mirror_vertical {
-                    "bottom_mirror_v".to_string()
-                } else if self.mirror_horizontal {
-                    "bottom_mirror".to_string()
-                } else {
-                    "bottom".to_string()
-                }
-            }
+            ExportSideMode::TopOnly => match (self.mirror_horizontal, self.mirror_vertical) {
+                (false, false) => "top".to_string(),
+                (true, false) => "top_mirror".to_string(),
+                (false, true) => "top_mirror_v".to_string(),
+                (true, true) => "top_180".to_string(),
+            },
+            ExportSideMode::BottomOnly => match (self.mirror_horizontal, self.mirror_vertical) {
+                (false, false) => "bottom".to_string(),
+                (true, false) => "bottom_mirror".to_string(),
+                (false, true) => "bottom_mirror_v".to_string(),
+                (true, true) => "bottom_180".to_string(),
+            },
             ExportSideMode::TopAndBottom => {
-                format!("top_bottom_{}", self.flip_edge.filename_tag())
+                if let Some(edge) = self.matched_flip_edge() {
+                    format!("top_bottom_{}", edge.filename_tag())
+                } else {
+                    format!(
+                        "top_bottom_{}_{}",
+                        self.resolved_dual_layout().filename_tag(),
+                        self.resolved_bottom_flip().filename_tag()
+                    )
+                }
             }
         }
     }
@@ -209,6 +421,7 @@ struct ExportLayout {
     total_h: f64,
     panels: Vec<PanelSpec>,
     fold_line: Option<[f64; 4]>,
+    is_physical_fold: bool,
 }
 
 /// SVG / PDF 共通の両面・単面レイアウト算出
@@ -237,6 +450,7 @@ fn compute_export_layout(
                 total_h,
                 panels: vec![panel],
                 fold_line: None,
+                is_physical_fold: false,
             }
         }
         ExportSideMode::BottomOnly => {
@@ -257,21 +471,20 @@ fn compute_export_layout(
                 total_h,
                 panels: vec![panel],
                 fold_line: None,
+                is_physical_fold: false,
             }
         }
         ExportSideMode::TopAndBottom => {
-            let edge = opts.flip_edge;
-            let (bm_x, bm_y) = edge.bottom_mirrors();
-            let top_first = edge.top_comes_first();
+            let layout = opts.resolved_dual_layout();
+            let flip = opts.resolved_bottom_flip();
+            let (bm_x, bm_y) = flip.mirrors();
+            let top_first = layout.top_comes_first();
+            let is_physical_fold = opts.matched_flip_edge().is_some();
             let header_h = 6.5;
-            let bottom_hdr = if bm_x {
-                "Bottom (Solder Side / H-Mirror)"
-            } else {
-                "Bottom (Solder Side / V-Mirror)"
-            };
+            let bottom_hdr = flip.panel_header_en();
             let top_hdr = "Top (Component Side)";
 
-            if edge.is_horizontal_layout() {
+            if layout.is_horizontal() {
                 let gap = opts.panel_gap_mm.max(10.0);
                 let total_w = margin * 2.0 + board_w_mm * 2.0 + gap;
                 let total_h = margin * 2.0 + header_h + board_h_mm;
@@ -338,6 +551,7 @@ fn compute_export_layout(
                     total_h,
                     panels: vec![p_left, p_right],
                     fold_line: Some([fold_x, y0 - 2.0, fold_x, y0 + board_h_mm + 2.0]),
+                    is_physical_fold,
                 }
             } else {
                 let gap = opts.panel_gap_mm.max(14.0);
@@ -399,6 +613,7 @@ fn compute_export_layout(
                     total_h,
                     panels: vec![p_top, p_bot],
                     fold_line: Some([x0 - 2.0, fold_y, x0 + board_w_mm + 2.0, fold_y]),
+                    is_physical_fold,
                 }
             }
         }
@@ -423,6 +638,7 @@ pub fn render_svg(
         total_h,
         panels,
         fold_line,
+        is_physical_fold,
     } = compute_export_layout(board_w_mm, board_h_mm, margin, opts);
 
     let mut svg = String::with_capacity(if panels.len() > 1 {
@@ -463,16 +679,30 @@ pub fn render_svg(
         );
     }
 
-    // 両面同時出力時: 折り返し軸（ヒンジ）破線ガイドとラベル
+    // 両面同時出力時: 折り返し軸（または区切り線）ガイドとラベル
     if let Some([x1, y1, x2, y2]) = fold_line {
+        let dash_attr = if is_physical_fold {
+            "2.4 1.6"
+        } else {
+            "1.0 2.0"
+        };
+        let line_color = if is_physical_fold {
+            if opts.white_background {
+                "#b45309"
+            } else {
+                "#f59e0b"
+            }
+        } else {
+            muted_color
+        };
         let _ = writeln!(
             svg,
-            "  <line x1=\"{x1:.3}\" y1=\"{y1:.3}\" x2=\"{x2:.3}\" y2=\"{y2:.3}\" stroke=\"{muted_color}\" stroke-width=\"0.32\" stroke-dasharray=\"2.4 1.6\"/>"
+            "  <line x1=\"{x1:.3}\" y1=\"{y1:.3}\" x2=\"{x2:.3}\" y2=\"{y2:.3}\" stroke=\"{line_color}\" stroke-width=\"0.32\" stroke-dasharray=\"{dash_attr}\"/>"
         );
         let mx = (x1 + x2) * 0.5;
         let my = (y1 + y2) * 0.5;
-        let axis_label = opts.flip_edge.fold_axis_label_en();
-        if opts.flip_edge.is_horizontal_layout() {
+        let axis_label = opts.dual_guide_label_en();
+        if opts.resolved_dual_layout().is_horizontal() {
             let _ = writeln!(
                 svg,
                 "  <text x=\"{mx:.3}\" y=\"{:.3}\" font-family=\"sans-serif\" font-size=\"1.7\" fill=\"{muted_color}\" text-anchor=\"middle\">{}</text>",
@@ -480,10 +710,11 @@ pub fn render_svg(
                 xml_escape(axis_label)
             );
         } else {
+            let pill_w = (axis_label.len() as f64 * 1.05 + 4.0).clamp(44.0, board_w_mm.max(46.0));
             let _ = writeln!(
                 svg,
-                "  <rect x=\"{:.3}\" y=\"{:.3}\" width=\"46\" height=\"3.0\" rx=\"0.8\" fill=\"{bg}\"/>",
-                mx - 23.0,
+                "  <rect x=\"{:.3}\" y=\"{:.3}\" width=\"{pill_w:.3}\" height=\"3.0\" rx=\"0.8\" fill=\"{bg}\"/>",
+                mx - pill_w * 0.5,
                 my - 1.6
             );
             let _ = writeln!(
@@ -647,6 +878,9 @@ fn render_board_panel_svg(
         if pw.points.len() < 2 {
             continue;
         }
+        if pw.side != panel.side && !opts.show_opposite_side {
+            continue;
+        }
         let opacity = if pw.side == panel.side { 0.85 } else { 0.35 };
         let pts = pw
             .points
@@ -697,15 +931,21 @@ fn render_board_panel_svg(
         );
     }
 
-    // 非アクティブ面 → アクティブ面の順で描画
-    let render_order = [panel.side.flip(), panel.side];
+    // 非アクティブ面 → アクティブ面の順で描画（反対面非表示時はアクティブ面のみ）
+    let render_order_both = [panel.side.flip(), panel.side];
+    let render_order_single = [panel.side];
+    let render_order: &[Side] = if opts.show_opposite_side {
+        &render_order_both
+    } else {
+        &render_order_single
+    };
 
     // 配線描画（Issue #9: 線種順・重複レーンずらし・立体交差ハロー・接続ジャンクションドット）
     if opts.show_wires {
         let layout_2d = compute_wire_layout_2d(&project.wires, settings);
         let wire_map: std::collections::HashMap<u64, &crate::model::Wire> =
             project.wires.iter().map(|w| (w.uid, w)).collect();
-        for side in render_order {
+        for &side in render_order {
             let is_active = side == panel.side;
             let opacity = if is_active {
                 1.0
@@ -823,7 +1063,7 @@ fn render_board_panel_svg(
 
     // 部品描画
     if opts.show_components {
-        for side in render_order {
+        for &side in render_order {
             let opacity = if side == panel.side {
                 0.96
             } else {
@@ -843,6 +1083,9 @@ fn render_board_panel_svg(
 
     // テキスト注釈
     for t in &project.texts {
+        if t.side != panel.side && !opts.show_opposite_side {
+            continue;
+        }
         let opacity = if t.side == panel.side {
             1.0
         } else {
@@ -1340,6 +1583,7 @@ pub fn export_exact_scale_pdf(
         total_h: content_h_mm,
         panels,
         fold_line,
+        is_physical_fold,
     } = compute_export_layout(board_w_mm, board_h_mm, margin_mm, opts);
 
     // A4 縦 (210x297) または A4 横 (297x210) に 1:1 実寸で収まる場合は A4 中央配置
@@ -1382,16 +1626,23 @@ pub fn export_exact_scale_pdf(
         );
     }
 
-    // 両面同時出力時の折り返し軸（ヒンジ）破線
+    // 両面同時出力時の折り返し軸（または区切り線）破線
     if let Some([fx1, fy1, fx2, fy2]) = fold_line {
         let px1 = (fx1 + shift_x_mm) * MM_TO_PT;
         let py1 = (page_h_mm - (fy1 + shift_y_mm)) * MM_TO_PT;
         let px2 = (fx2 + shift_x_mm) * MM_TO_PT;
         let py2 = (page_h_mm - (fy2 + shift_y_mm)) * MM_TO_PT;
-        let _ = writeln!(
-            stream,
-            "0.4 0.45 0.55 RG 0.8 w [5 3] 0 d {px1:.3} {py1:.3} m {px2:.3} {py2:.3} l S [] 0 d"
-        );
+        if is_physical_fold {
+            let _ = writeln!(
+                stream,
+                "0.72 0.35 0.05 RG 0.85 w [5 3] 0 d {px1:.3} {py1:.3} m {px2:.3} {py2:.3} l S [] 0 d"
+            );
+        } else {
+            let _ = writeln!(
+                stream,
+                "0.55 0.60 0.68 RG 0.6 w [2 4] 0 d {px1:.3} {py1:.3} m {px2:.3} {py2:.3} l S [] 0 d"
+            );
+        }
     }
 
     // 実寸確認用 25.4mm (10ピッチ) スケールバー＋メタ情報
@@ -1414,13 +1665,16 @@ pub fn export_exact_scale_pdf(
         bar_y + 3.0
     );
     let mode_desc = match opts.resolved_side_mode() {
-        ExportSideMode::TopOnly => format!("Top | MirrorH: {}", opts.mirror_horizontal),
+        ExportSideMode::TopOnly => format!(
+            "Top | MirrorH: {} MirrorV: {}",
+            opts.mirror_horizontal, opts.mirror_vertical
+        ),
         ExportSideMode::BottomOnly => format!(
             "Bottom | MirrorH: {} MirrorV: {}",
             opts.mirror_horizontal, opts.mirror_vertical
         ),
         ExportSideMode::TopAndBottom => {
-            format!("Top & Bottom | {}", opts.flip_edge.fold_axis_label_en())
+            format!("Top & Bottom | {}", opts.dual_guide_label_en())
         }
     };
     let title = pdf_ascii_safe(&format!(
@@ -1451,6 +1705,7 @@ fn render_board_panel_pdf(
     const MM_TO_PT: f64 = 72.0 / 25.4;
     let bounds = board.outline.bounds();
     let board_w_mm = bounds.width() as f64 / 1000.0;
+    let board_h_mm = bounds.height() as f64 / 1000.0;
 
     let map_pt = |c: Coord| -> (f64, f64) {
         let x_mm = if panel.mirror_x {
@@ -1468,14 +1723,19 @@ fn render_board_panel_pdf(
         (px, py)
     };
 
-    // パネル見出し（両面出力時）
+    // パネル見出し（両面出力時・ルーラーと重ならない位置に配置）
     if let Some(hdr) = panel.header {
         let hx = panel.origin_x_mm * MM_TO_PT;
-        let hy = (page_h_mm - (panel.origin_y_mm - 2.2)) * MM_TO_PT;
+        let hy_mm = if panel.col_ruler_top && opts.show_rulers {
+            panel.origin_y_mm - 4.0
+        } else {
+            panel.origin_y_mm - 2.0
+        };
+        let hy = (page_h_mm - hy_mm) * MM_TO_PT;
         let safe = pdf_ascii_safe(hdr);
         let _ = writeln!(
             stream,
-            "0.1 0.12 0.18 rg BT /F1 8 Tf {hx:.3} {hy:.3} Td ({safe}) Tj ET"
+            "0.1 0.12 0.18 rg BT /F1 7.5 Tf {hx:.3} {hy:.3} Td ({safe}) Tj ET"
         );
     }
 
@@ -1521,10 +1781,55 @@ fn render_board_panel_pdf(
         }
     }
 
+    // 座標ルーラー（PDF実寸出力でも反転方向に完全追従してA,B,C.../1,2,3...を表示）
+    if opts.show_rulers
+        && let Some(grid) = board.hole_grids.first()
+    {
+        let col_y_pt = if panel.col_ruler_top {
+            (page_h_mm - (panel.origin_y_mm - 1.2)) * MM_TO_PT
+        } else {
+            (page_h_mm - (panel.origin_y_mm + board_h_mm + 2.5)) * MM_TO_PT
+        };
+        let _ = writeln!(stream, "0.25 0.30 0.38 rg");
+        for c in 0..grid.cols {
+            let (px, _) = map_pt(Coord::new(
+                grid.origin_x_um + (c as i32) * grid.pitch_x_um,
+                grid.origin_y_um,
+            ));
+            let label = col_index_to_letters(c);
+            let approx_half = (label.len() as f64) * 1.3;
+            let _ = writeln!(
+                stream,
+                "BT /F1 4.5 Tf {:.3} {col_y_pt:.3} Td ({label}) Tj ET",
+                px - approx_half
+            );
+        }
+        let row_x_pt = if panel.row_ruler_left {
+            (panel.origin_x_mm - 3.2) * MM_TO_PT
+        } else {
+            (panel.origin_x_mm + board_w_mm + 1.0) * MM_TO_PT
+        };
+        for r in 0..grid.rows {
+            let (_, py) = map_pt(Coord::new(
+                grid.origin_x_um,
+                grid.origin_y_um + (r as i32) * grid.pitch_y_um,
+            ));
+            let _ = writeln!(
+                stream,
+                "BT /F1 4.5 Tf {row_x_pt:.3} {:.3} Td ({}) Tj ET",
+                py - 1.4,
+                r + 1
+            );
+        }
+    }
+
     // プリワイヤ
     let _ = writeln!(stream, "0.83 0.64 0.35 RG");
     for pw in &board.prewires {
         if pw.points.len() < 2 {
+            continue;
+        }
+        if pw.side != panel.side && !opts.show_opposite_side {
             continue;
         }
         let w_pt = (pw.width_um as f64 / 1000.0).max(0.35) * MM_TO_PT;
@@ -1557,12 +1862,20 @@ fn render_board_panel_pdf(
         pdf_circle(stream, cx, cy, r, "B");
     }
 
+    let pdf_sides_both = [panel.side.flip(), panel.side];
+    let pdf_sides_single = [panel.side];
+    let pdf_sides: &[Side] = if opts.show_opposite_side {
+        &pdf_sides_both
+    } else {
+        &pdf_sides_single
+    };
+
     // 配線（非アクティブ面 → アクティブ面の順，重複レーンずらし・接続ドット反映）
     if opts.show_wires {
         let layout_2d = compute_wire_layout_2d(&project.wires, settings);
         let wire_map: std::collections::HashMap<u64, &crate::model::Wire> =
             project.wires.iter().map(|w| (w.uid, w)).collect();
-        for side in [panel.side.flip(), panel.side] {
+        for &side in pdf_sides {
             let is_active = side == panel.side;
             let ordered = match side {
                 Side::Top => &layout_2d.ordered_uids_top,
@@ -1633,7 +1946,7 @@ fn render_board_panel_pdf(
 
     // 部品外形・ピン・RefDes
     if opts.show_components {
-        for side in [panel.side.flip(), panel.side] {
+        for &side in pdf_sides {
             let is_active = side == panel.side;
             for comp in project.components.iter().filter(|c| c.side == side) {
                 let Some(def) = library
