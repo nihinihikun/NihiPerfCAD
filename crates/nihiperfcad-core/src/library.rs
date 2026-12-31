@@ -1284,3 +1284,338 @@ fn extract_wrl_indices(slice: &[String]) -> Vec<i32> {
     }
     idxs
 }
+
+/// 外部・コミュニティライブラリの単体検証結果（`nihiperfcad-cli validate-library` 等で使用）
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct LibraryValidationReport {
+    pub ok: bool,
+    pub kind: String,
+    pub path: String,
+    pub id: Option<String>,
+    pub name: Option<String>,
+    pub errors: Vec<String>,
+}
+
+/// 指定したライブラリフォルダ（または `board.toml` / `component.toml`）を
+/// NihiPerfCAD 本体の正規パーサ・2D SVG 出力・3D メッシュ構築まで通して厳密検証する．
+pub fn validate_library_path(path: &Path) -> LibraryValidationReport {
+    let path_str = path.to_string_lossy().to_string();
+    let (kind, toml_path, dir_path) = if path.is_file() {
+        let fname = path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or_default();
+        let dir = path.parent().unwrap_or(path).to_path_buf();
+        match fname {
+            "board.toml" => ("board", path.to_path_buf(), dir),
+            "component.toml" => ("component", path.to_path_buf(), dir),
+            _ => {
+                return LibraryValidationReport {
+                    ok: false,
+                    kind: "unknown".to_string(),
+                    path: path_str,
+                    id: None,
+                    name: None,
+                    errors: vec![
+                        "対象ファイルは board.toml または component.toml である必要があります"
+                            .to_string(),
+                    ],
+                };
+            }
+        }
+    } else if path.is_dir() {
+        let b = path.join("board.toml");
+        let c = path.join("component.toml");
+        if b.is_file() && c.is_file() {
+            return LibraryValidationReport {
+                ok: false,
+                kind: "ambiguous".to_string(),
+                path: path_str,
+                id: None,
+                name: None,
+                errors: vec![
+                    "同一フォルダに board.toml と component.toml の両方が存在します".to_string(),
+                ],
+            };
+        } else if b.is_file() {
+            ("board", b, path.to_path_buf())
+        } else if c.is_file() {
+            ("component", c, path.to_path_buf())
+        } else {
+            return LibraryValidationReport {
+                ok: false,
+                kind: "unknown".to_string(),
+                path: path_str,
+                id: None,
+                name: None,
+                errors: vec![
+                    "フォルダ内に board.toml または component.toml が見つかりません".to_string(),
+                ],
+            };
+        }
+    } else {
+        return LibraryValidationReport {
+            ok: false,
+            kind: "unknown".to_string(),
+            path: path_str,
+            id: None,
+            name: None,
+            errors: vec!["指定されたパスが存在しません".to_string()],
+        };
+    };
+
+    let text = match fs::read_to_string(&toml_path) {
+        Ok(t) => t,
+        Err(e) => {
+            return LibraryValidationReport {
+                ok: false,
+                kind: kind.to_string(),
+                path: path_str,
+                id: None,
+                name: None,
+                errors: vec![format!("ファイル読込失敗: {e}")],
+            };
+        }
+    };
+
+    let mut errors = Vec::new();
+    let settings = crate::config::AppSettings::default();
+
+    if kind == "board" {
+        let def: BoardDef = match toml::from_str(&text) {
+            Ok(d) => d,
+            Err(e) => {
+                return LibraryValidationReport {
+                    ok: false,
+                    kind: "board".to_string(),
+                    path: path_str,
+                    id: None,
+                    name: None,
+                    errors: vec![format!("board.toml パース失敗: {e}")],
+                };
+            }
+        };
+        if def.schema_version != crate::BOARD_SCHEMA_VERSION {
+            errors.push(format!(
+                "schema_version が未対応です (期待: {}, 実際: {})",
+                crate::BOARD_SCHEMA_VERSION,
+                def.schema_version
+            ));
+        }
+        if def.id.trim().is_empty() {
+            errors.push("id が空です".to_string());
+        }
+        if def.name.trim().is_empty() {
+            errors.push("name が空です".to_string());
+        }
+        let bounds = def.outline.bounds();
+        if bounds.width() <= 0 || bounds.height() <= 0 {
+            errors.push("outline の幅または高さが 0 以下です".to_string());
+        }
+        if def.resolved_holes().is_empty() {
+            errors.push(
+                "有効な基板穴が 0 個です (hole_grids / holes を確認してください)".to_string(),
+            );
+        }
+        if errors.is_empty() {
+            // 実機同様に 2D SVG と 3D シーン構築まで実行して破綻が無いことを検証
+            let proj = crate::model::Project::new("validate_board", def.clone());
+            let lib = LibraryManager::default();
+            let svg = crate::export::render_svg(
+                &proj,
+                &def,
+                &lib,
+                &settings,
+                &crate::export::ExportOptions::default(),
+            );
+            if !svg.contains("<svg") {
+                errors.push("2D SVG 生成に失敗しました".to_string());
+            }
+            let scene = crate::export3d::build_scene_3d(
+                &proj,
+                &def,
+                &lib,
+                &settings,
+                &crate::export3d::Export3DOptions::default(),
+            );
+            if scene.total_triangles() == 0 {
+                errors.push("3D シーンのメッシュ生成結果が空です".to_string());
+            }
+        }
+        LibraryValidationReport {
+            ok: errors.is_empty(),
+            kind: "board".to_string(),
+            path: path_str,
+            id: Some(def.id),
+            name: Some(def.name),
+            errors,
+        }
+    } else {
+        let def: ComponentDef = match toml::from_str(&text) {
+            Ok(d) => d,
+            Err(e) => {
+                return LibraryValidationReport {
+                    ok: false,
+                    kind: "component".to_string(),
+                    path: path_str,
+                    id: None,
+                    name: None,
+                    errors: vec![format!("component.toml パース失敗: {e}")],
+                };
+            }
+        };
+        if def.schema_version != COMPONENT_SCHEMA_VERSION {
+            errors.push(format!(
+                "schema_version が未対応です (期待: {}, 実際: {})",
+                COMPONENT_SCHEMA_VERSION, def.schema_version
+            ));
+        }
+        if def.id.trim().is_empty() {
+            errors.push("id が空です".to_string());
+        }
+        if def.name.trim().is_empty() {
+            errors.push("name が空です".to_string());
+        }
+        if def.category.trim().is_empty() {
+            errors.push("category が空です".to_string());
+        }
+
+        let eff = def.materialize(None, None);
+        if eff.pins.is_empty() {
+            errors.push("ピン定義が空です (pins または parametric を指定してください)".to_string());
+        }
+        let mut seen_nums: HashSet<String> = HashSet::new();
+        for (i, pin) in eff.pins.iter().enumerate() {
+            if pin.number.trim().is_empty() {
+                errors.push(format!("pins[{i}] のピン番号が空です"));
+            } else if !seen_nums.insert(pin.number.clone()) {
+                errors.push(format!("ピン番号 '{}' が重複しています", pin.number));
+            }
+            for other in eff.pins.iter().skip(i + 1) {
+                if pin.pos.distance_um(other.pos) < 100.0 {
+                    errors.push(format!(
+                        "ピン '{}' と '{}' が同一座標 ({}, {}) に重複しています",
+                        pin.number, other.number, pin.pos.x, pin.pos.y
+                    ));
+                }
+            }
+        }
+        if def.variable_span && eff.pins.len() != 2 {
+            errors.push("variable_span = true の部品はピンを2本にする必要があります".to_string());
+        }
+        if let Some(img_rel) = &def.top_image_path {
+            if img_rel.contains("..") || img_rel.starts_with('/') || img_rel.starts_with('\\') {
+                errors.push(format!(
+                    "top_image_path に不正なパスが指定されています: {img_rel}"
+                ));
+            } else {
+                let abs_img = dir_path.join(img_rel);
+                if !abs_img.is_file() {
+                    errors.push(format!(
+                        "top_image_path の画像ファイルが存在しません: {img_rel}"
+                    ));
+                } else {
+                    match fs::read(&abs_img) {
+                        Err(e) => errors.push(format!("top_image_path の読込に失敗しました: {e}")),
+                        Ok(bytes) => {
+                            if bytes.len() < 24
+                                || &bytes[0..8] != b"\x89PNG\r\n\x1a\n"
+                                || &bytes[12..16] != b"IHDR"
+                            {
+                                errors.push(
+                                    "top_image_path は有効な PNG 画像である必要があります"
+                                        .to_string(),
+                                );
+                            } else {
+                                let w = u32::from_be_bytes([
+                                    bytes[16], bytes[17], bytes[18], bytes[19],
+                                ]);
+                                let h = u32::from_be_bytes([
+                                    bytes[20], bytes[21], bytes[22], bytes[23],
+                                ]);
+                                if w == 0 || h == 0 || w > 2048 || h > 2048 {
+                                    errors.push(format!(
+                                        "top_image_path の画像解像度が上限を超えています: {w}x{h} (最大 2048x2048)"
+                                    ));
+                                } else if let Err(e) = tiny_skia::Pixmap::decode_png(&bytes) {
+                                    errors.push(format!(
+                                        "top_image_path の PNG デコードに失敗しました: {e}"
+                                    ));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if errors.is_empty() {
+            // 仮基板へ配置し 2D SVG および 3D メッシュ構築まで通して実機安全性を検証
+            let test_board = BoardDef::create_custom(
+                "validate_tmp".to_string(),
+                "Validate".to_string(),
+                20,
+                16,
+                2540,
+                BoardType::DoubleSidedPth,
+            );
+            let mut lib = LibraryManager::default();
+            lib.insert_component_for_test(def.clone());
+            let mut proj = crate::model::Project::new("validate_comp", test_board.clone());
+            let uid = proj.alloc_uid();
+            let origin = test_board.grid_origin();
+            let span_end = if def.variable_span {
+                Some(origin.offset(def.default_span_um.max(2540), 0))
+            } else {
+                None
+            };
+            proj.components.push(crate::model::PlacedComponent {
+                uid,
+                component_id: def.id.clone(),
+                ref_des: format!("{}1", def.ref_prefix),
+                value: def.default_value.clone(),
+                pos: origin,
+                rotation: crate::model::Rotation::Deg0,
+                side: crate::model::Side::Top,
+                mirrored: false,
+                span_end,
+                param_rows: None,
+                param_cols: None,
+                free_placement: true,
+                label_offset: Coord::ZERO,
+                show_label: true,
+                notes: String::new(),
+                snapshot: Some(def.clone()),
+            });
+            let svg = crate::export::render_svg(
+                &proj,
+                &test_board,
+                &lib,
+                &settings,
+                &crate::export::ExportOptions::default(),
+            );
+            if !svg.contains("<svg") {
+                errors.push("2D SVG 生成に失敗しました".to_string());
+            }
+            let scene = crate::export3d::build_scene_3d(
+                &proj,
+                &test_board,
+                &lib,
+                &settings,
+                &crate::export3d::Export3DOptions::default(),
+            );
+            if scene.total_triangles() == 0 {
+                errors.push("3D シーンのメッシュ生成結果が空です".to_string());
+            }
+        }
+
+        LibraryValidationReport {
+            ok: errors.is_empty(),
+            kind: "component".to_string(),
+            path: path_str,
+            id: Some(def.id),
+            name: Some(def.name),
+            errors,
+        }
+    }
+}

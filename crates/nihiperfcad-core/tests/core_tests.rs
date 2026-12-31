@@ -2118,3 +2118,105 @@ fn test_issue_16_insulated_wire_waypoints_and_isolation() {
     );
     assert_eq!(snapped_mid, mid_between_holes);
 }
+
+#[test]
+fn test_validate_library_path_board_and_component() {
+    use nihiperfcad_core::library::validate_library_path;
+
+    let tmp = std::env::temp_dir().join("nihiperfcad_validate_lib_test");
+    let _ = fs::remove_dir_all(&tmp);
+    fs::create_dir_all(&tmp).unwrap();
+
+    // 1. 正常なコミュニティ部品（author / license フィールド付き）
+    let comp_dir = tmp.join("good_comp");
+    fs::create_dir_all(&comp_dir).unwrap();
+    fs::write(
+        comp_dir.join("component.toml"),
+        r#"
+schema_version = 1
+id = "sensor/test_bme280"
+name = "BME280 Breakout"
+category = "Modules & Dev Boards"
+ref_prefix = "U"
+default_value = "BME280"
+description = "Test sensor"
+author = "tester"
+license = "MIT"
+
+[[pins]]
+number = "1"
+pos = { x = 0, y = 0 }
+
+[[pins]]
+number = "2"
+pos = { x = 2540, y = 0 }
+
+[[graphics]]
+kind = "rect"
+min = { x = -1000, y = -1000 }
+max = { x = 3540, y = 3000 }
+fill = [30, 64, 175, 255]
+"#,
+    )
+    .unwrap();
+    let rep_ok = validate_library_path(&comp_dir);
+    assert!(rep_ok.ok, "正常な部品は合格すべき: {:?}", rep_ok.errors);
+
+    // 2. ピン座標が重複している異常部品 → 不合格
+    let bad_pin_dir = tmp.join("dup_pin_comp");
+    fs::create_dir_all(&bad_pin_dir).unwrap();
+    fs::write(
+        bad_pin_dir.join("component.toml"),
+        r#"
+schema_version = 1
+id = "sensor/bad_dup"
+name = "Bad Dup"
+category = "Other"
+
+[[pins]]
+number = "1"
+pos = { x = 0, y = 0 }
+
+[[pins]]
+number = "2"
+pos = { x = 0, y = 0 }
+"#,
+    )
+    .unwrap();
+    let rep_bad = validate_library_path(&bad_pin_dir);
+    assert!(!rep_bad.ok, "ピン座標重複の部品は不合格であるべき");
+
+    // 3. 壊れた prewires.side を持つ基板 → パースエラーで不合格
+    let bad_board_dir = tmp.join("bad_board");
+    fs::create_dir_all(&bad_board_dir).unwrap();
+    fs::write(
+        bad_board_dir.join("board.toml"),
+        r#"
+schema_version = 1
+id = "bad_b"
+name = "Bad Board"
+
+[outline]
+shape = "rect"
+width_um = 20000
+height_um = 20000
+
+[[hole_grids]]
+origin_x_um = 2540
+origin_y_um = 2540
+cols = 5
+rows = 5
+pitch_x_um = 2540
+pitch_y_um = 2540
+
+[[prewires]]
+side = "front"
+points = [{ x = 2540, y = 2540 }, { x = 5080, y = 2540 }]
+"#,
+    )
+    .unwrap();
+    let rep_bb = validate_library_path(&bad_board_dir);
+    assert!(!rep_bb.ok, "不正な prewires.side はパース失敗すべき");
+
+    let _ = fs::remove_dir_all(&tmp);
+}

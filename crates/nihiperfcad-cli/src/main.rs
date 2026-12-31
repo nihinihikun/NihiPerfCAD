@@ -22,6 +22,11 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
+    // 単体ライブラリ検証（directry.txt やインストール環境に依存せず CI 単体バイナリで動作）
+    if args[0] == "validate-library" {
+        return run_validate_library(&args[1..]);
+    }
+
     // 基準ルートの解決 (directry.txt 優先，--root <dir> で明示上書き可)
     let mut root_override: Option<PathBuf> = None;
     let mut filtered_args = Vec::new();
@@ -242,6 +247,35 @@ fn run_exec(session: &mut HeadlessSession, args: &[String]) -> ExitCode {
     }
 }
 
+fn run_validate_library(paths: &[String]) -> ExitCode {
+    if paths.is_empty() {
+        print_error_json(
+            "検証対象のライブラリフォルダまたは TOML パスを1つ以上指定してください",
+            "CLI_ARG",
+        );
+        return ExitCode::FAILURE;
+    }
+    let reports: Vec<_> = paths
+        .iter()
+        .map(|p| nihiperfcad_core::library::validate_library_path(std::path::Path::new(p)))
+        .collect();
+    let all_ok = reports.iter().all(|r| r.ok);
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&json!({
+            "ok": all_ok,
+            "version": nihiperfcad_core::APP_VERSION,
+            "checked": reports,
+        }))
+        .unwrap_or_default()
+    );
+    if all_ok {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
 fn print_error_json(message: &str, code: &str) {
     eprintln!(
         "{}",
@@ -263,6 +297,7 @@ fn print_usage() {
            nihiperfcad-cli list-components [category] [--root <dir>] 部品ライブラリ一覧をJSON出力\n\
            nihiperfcad-cli inspect <file.npcad>                     プロジェクト全状態・全ピン座標・DRCをJSON出力\n\
            nihiperfcad-cli drc <file.npcad>                         DRCチェックを実行 (エラー時は終了コード2)\n\
+           nihiperfcad-cli validate-library <dir_or_toml>...        基板/部品ライブラリの正規パーサ＆2D/3D実機検証\n\
            nihiperfcad-cli exec [--project <in.npcad>] [--out <out.npcad>] [--script <cmd.json> | --json <str> | stdin]\n",
         nihiperfcad_core::APP_VERSION
     );
