@@ -2220,3 +2220,157 @@ points = [{ x = 2540, y = 2540 }, { x = 5080, y = 2540 }]
 
     let _ = fs::remove_dir_all(&tmp);
 }
+
+#[test]
+fn test_issue_18_export_dual_layout_and_bottom_flip_options() {
+    use nihiperfcad_core::export::{
+        BottomFlipMode, DualSideLayout, ExportSideMode, render_raster_image, render_svg,
+    };
+
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let workspace_root = manifest_dir
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let roots = RootPaths::from_root(workspace_root);
+    let mut logger = AppLogger::new(None);
+    let lib = LibraryManager::load_from_root(&roots, &mut logger);
+    let board = lib.get_board("akizuki_ae_c_th").unwrap().clone();
+    let g = &board.hole_grids[0];
+    let hole = |col: i32, row: i32| -> Coord {
+        Coord::new(
+            g.origin_x_um + col * g.pitch_x_um,
+            g.origin_y_um + row * g.pitch_y_um,
+        )
+    };
+
+    let mut proj = Project::new("issue18_export", board.clone());
+    // 左上角 (A1 = hole(0,0)) に表面テキストと裏面テキストを配置して厳密座標を検証
+    let t_top = proj.alloc_uid();
+    proj.texts.push(nihiperfcad_core::model::BoardText {
+        uid: t_top,
+        side: Side::Top,
+        pos: hole(0, 0),
+        text: "TOP_A1_MARK".to_string(),
+        size_um: 2000,
+        rotation: Rotation::Deg0,
+        color_override: None,
+    });
+    let t_bot = proj.alloc_uid();
+    proj.texts.push(nihiperfcad_core::model::BoardText {
+        uid: t_bot,
+        side: Side::Bottom,
+        pos: hole(0, 0),
+        text: "BOT_A1_MARK".to_string(),
+        size_um: 2000,
+        rotation: Rotation::Deg0,
+        color_override: None,
+    });
+
+    let settings = AppSettings::default();
+    let tmp = std::env::temp_dir().join("nihiperfcad_issue18_export_test");
+    let _ = fs::remove_dir_all(&tmp);
+    fs::create_dir_all(&tmp).unwrap();
+
+    // 1. 全 16 通り (DualSideLayout 4種 × BottomFlipMode 4種) の SVG・PDF 出力検証
+    for layout in DualSideLayout::ALL {
+        for flip in BottomFlipMode::ALL {
+            let mut opts = ExportOptions {
+                side_mode: ExportSideMode::TopAndBottom,
+                dpi: 96,
+                ..Default::default()
+            };
+            opts.set_dual_preset(layout, flip);
+            assert_eq!(opts.resolved_dual_layout(), layout);
+            assert_eq!(opts.resolved_bottom_flip(), flip);
+
+            let svg = render_svg(&proj, &board, &lib, &settings, &opts);
+            assert!(svg.contains("<svg"), "SVG出力が有効であるべき");
+            assert!(
+                svg.contains(flip.panel_header_en()),
+                "裏面ヘッダが含まれるべき: {layout:?} {flip:?}"
+            );
+            assert!(
+                svg.contains(opts.dual_guide_label_en()),
+                "中央ガイドラベルが含まれるべき: {layout:?} {flip:?}"
+            );
+
+            let pdf_path = tmp.join(format!("{}.pdf", opts.filename_suffix()));
+            export_exact_scale_pdf(&pdf_path, &proj, &board, &lib, &settings, &opts).unwrap();
+            let pdf_bytes = fs::read(&pdf_path).unwrap();
+            assert!(pdf_bytes.starts_with(b"%PDF-1.4"));
+            let pdf_str = String::from_utf8_lossy(&pdf_bytes);
+            assert!(pdf_str.contains("(A) Tj"));
+            assert!(pdf_str.contains("(1) Tj"));
+        }
+    }
+
+    // 2. 「表も裏も左上が左上に来る」(BottomFlipMode::None + TopLeftBottomRight) の座標検証
+    let mut same_opts = ExportOptions {
+        side_mode: ExportSideMode::TopAndBottom,
+        show_opposite_side: false,
+        panel_gap_mm: 14.0,
+        margin_mm: 6.0,
+        dpi: 96,
+        ..Default::default()
+    };
+    same_opts.set_dual_preset(DualSideLayout::TopLeftBottomRight, BottomFlipMode::None);
+    let svg_same = render_svg(&proj, &board, &lib, &settings, &same_opts);
+
+    // show_opposite_side = false のため表裏のテキストはそれぞれ対象面のみ 1 回描画される
+    assert_eq!(svg_same.matches("TOP_A1_MARK").count(), 1);
+    assert_eq!(svg_same.matches("BOT_A1_MARK").count(), 1);
+
+    let parse_xy = |svg: &str, marker: &str| -> (f64, f64) {
+        let line = svg.lines().find(|l| l.contains(marker)).unwrap();
+        let x_start = line.find("x=\"").unwrap() + 3;
+        let x_end = line[x_start..].find('"').unwrap() + x_start;
+        let y_start = line.find("y=\"").unwrap() + 3;
+        let y_end = line[y_start..].find('"').unwrap() + y_start;
+        (
+            line[x_start..x_end].parse::<f64>().unwrap(),
+            line[y_start..y_end].parse::<f64>().unwrap(),
+        )
+    };
+    let (tx, ty) = parse_xy(&svg_same, "TOP_A1_MARK");
+    let (bx, by) = parse_xy(&svg_same, "BOT_A1_MARK");
+    let board_w_mm = board.outline.bounds().width() as f64 / 1000.0;
+    let board_h_mm = board.outline.bounds().height() as f64 / 1000.0;
+    assert!(
+        (ty - by).abs() < 0.01,
+        "反転なし(左上一致)では表裏のA1のY座標が一致すべき (ty={ty}, by={by})"
+    );
+    assert!(
+        ((bx - tx) - (board_w_mm + 14.0)).abs() < 0.01,
+        "反転なし(左上一致)では表裏のA1のX差がパネルオフセットと一致すべき (dx={}, expected={})",
+        bx - tx,
+        board_w_mm + 14.0
+    );
+
+    // 3. 180°反転 (BottomFlipMode::Rotate180) では左上が右下に写像されることを検証
+    let mut rot180_opts = same_opts.clone();
+    rot180_opts.set_dual_preset(
+        DualSideLayout::TopLeftBottomRight,
+        BottomFlipMode::Rotate180,
+    );
+    let svg_180 = render_svg(&proj, &board, &lib, &settings, &rot180_opts);
+    let (tx2, ty2) = parse_xy(&svg_180, "TOP_A1_MARK");
+    let (bx2, by2) = parse_xy(&svg_180, "BOT_A1_MARK");
+    assert!(
+        by2 > ty2 + board_h_mm * 0.5,
+        "180°反転では裏面A1が下側(右下)に来るべき (ty2={ty2}, by2={by2})"
+    );
+    assert!(
+        bx2 > tx2 + board_w_mm + 14.0 + board_w_mm * 0.5,
+        "180°反転では裏面A1が右側(右下)に来るべき (tx2={tx2}, bx2={bx2})"
+    );
+
+    // 4. ラスタ PNG 生成も左上一致モードで正常に成功すること
+    let (w, h, rgba, png) =
+        render_raster_image(&proj, &board, &lib, &settings, &same_opts).unwrap();
+    assert!(w > h && !rgba.is_empty() && png.starts_with(b"\x89PNG"));
+
+    let _ = fs::remove_dir_all(&tmp);
+}

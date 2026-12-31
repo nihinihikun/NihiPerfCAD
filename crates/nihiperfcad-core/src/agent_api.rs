@@ -2,8 +2,8 @@ use crate::command::{CommandHistory, drag_move_selected, move_selected};
 use crate::config::{AppSettings, RootPaths, atomic_write_text};
 use crate::error::{AppError, AppLogger, AppResult};
 use crate::export::{
-    BoardFlipEdge, ExportOptions, ExportSideMode, export_exact_scale_pdf, export_png_file,
-    export_svg_file,
+    BoardFlipEdge, BottomFlipMode, DualSideLayout, ExportOptions, ExportSideMode,
+    export_exact_scale_pdf, export_png_file, export_svg_file,
 };
 use crate::export3d::{Export3DFormat, Export3DOptions, export_3d_file};
 use crate::i18n::{Language, translate_category};
@@ -213,9 +213,15 @@ pub enum AgentCommand {
         #[serde(default)]
         flip_edge: Option<BoardFlipEdge>,
         #[serde(default)]
+        dual_layout: Option<DualSideLayout>,
+        #[serde(default)]
+        bottom_flip: Option<BottomFlipMode>,
+        #[serde(default)]
         mirror_horizontal: Option<bool>,
         #[serde(default)]
         mirror_vertical: Option<bool>,
+        #[serde(default)]
+        show_opposite_side: Option<bool>,
         #[serde(default)]
         show_wires: Option<bool>,
         #[serde(default)]
@@ -231,9 +237,15 @@ pub enum AgentCommand {
         #[serde(default)]
         flip_edge: Option<BoardFlipEdge>,
         #[serde(default)]
+        dual_layout: Option<DualSideLayout>,
+        #[serde(default)]
+        bottom_flip: Option<BottomFlipMode>,
+        #[serde(default)]
         mirror_horizontal: Option<bool>,
         #[serde(default)]
         mirror_vertical: Option<bool>,
+        #[serde(default)]
+        show_opposite_side: Option<bool>,
         #[serde(default)]
         dpi: Option<u32>,
     },
@@ -247,9 +259,15 @@ pub enum AgentCommand {
         #[serde(default)]
         flip_edge: Option<BoardFlipEdge>,
         #[serde(default)]
+        dual_layout: Option<DualSideLayout>,
+        #[serde(default)]
+        bottom_flip: Option<BottomFlipMode>,
+        #[serde(default)]
         mirror_horizontal: Option<bool>,
         #[serde(default)]
         mirror_vertical: Option<bool>,
+        #[serde(default)]
+        show_opposite_side: Option<bool>,
         #[serde(default)]
         pdf_a4_centered: Option<bool>,
     },
@@ -1084,8 +1102,11 @@ pub fn execute_command_on_state(
             side_mode,
             view_side,
             flip_edge,
+            dual_layout,
+            bottom_flip,
             mirror_horizontal,
             mirror_vertical,
+            show_opposite_side,
             show_wires,
             show_components,
         } => {
@@ -1100,8 +1121,11 @@ pub fn execute_command_on_state(
                 side_mode: sm,
                 view_side: vs,
                 flip_edge: flip_edge.unwrap_or(BoardFlipEdge::RightEdge),
+                dual_layout,
+                bottom_flip,
                 mirror_horizontal: mirror_horizontal.unwrap_or(false),
                 mirror_vertical: mirror_vertical.unwrap_or(false),
+                show_opposite_side: show_opposite_side.unwrap_or(true),
                 show_wires: show_wires.unwrap_or(true),
                 show_components: show_components.unwrap_or(true),
                 ..Default::default()
@@ -1118,8 +1142,11 @@ pub fn execute_command_on_state(
             side_mode,
             view_side,
             flip_edge,
+            dual_layout,
+            bottom_flip,
             mirror_horizontal,
             mirror_vertical,
+            show_opposite_side,
             dpi,
         } => {
             let resolved = roots.resolve_user_path(&path);
@@ -1133,8 +1160,11 @@ pub fn execute_command_on_state(
                 side_mode: sm,
                 view_side: vs,
                 flip_edge: flip_edge.unwrap_or(BoardFlipEdge::RightEdge),
+                dual_layout,
+                bottom_flip,
                 mirror_horizontal: mirror_horizontal.unwrap_or(false),
                 mirror_vertical: mirror_vertical.unwrap_or(false),
+                show_opposite_side: show_opposite_side.unwrap_or(true),
                 dpi: dpi.unwrap_or(300),
                 ..Default::default()
             };
@@ -1150,8 +1180,11 @@ pub fn execute_command_on_state(
             side_mode,
             view_side,
             flip_edge,
+            dual_layout,
+            bottom_flip,
             mirror_horizontal,
             mirror_vertical,
+            show_opposite_side,
             pdf_a4_centered,
         } => {
             let resolved = roots.resolve_user_path(&path);
@@ -1165,8 +1198,11 @@ pub fn execute_command_on_state(
                 side_mode: sm,
                 view_side: vs,
                 flip_edge: flip_edge.unwrap_or(BoardFlipEdge::RightEdge),
+                dual_layout,
+                bottom_flip,
                 mirror_horizontal: mirror_horizontal.unwrap_or(false),
                 mirror_vertical: mirror_vertical.unwrap_or(false),
+                show_opposite_side: show_opposite_side.unwrap_or(true),
                 pdf_a4_centered: pdf_a4_centered.unwrap_or(true),
                 ..Default::default()
             };
@@ -1541,6 +1577,8 @@ pub fn agent_api_schema_doc() -> Value {
         "wire_sides": ["top", "bottom"],
         "wire_kinds": ["tinned", "enamel", "jumper"],
         "rotations": ["deg0", "deg90", "deg180", "deg270"],
+        "export_dual_layouts": ["top_left_bottom_right", "bottom_left_top_right", "top_over_bottom", "bottom_over_top"],
+        "export_bottom_flips": ["none", "mirror_horizontal", "mirror_vertical", "rotate180"],
         "sample_batch": [
             { "op": "new_project", "name": "led_blink", "board_id": "akizuki_ae_c_th" },
             { "op": "place_component", "component_id": "ic/dip8_300mil", "pos": { "grid": "G5" }, "ref_des": "U1", "value": "NE555" },
