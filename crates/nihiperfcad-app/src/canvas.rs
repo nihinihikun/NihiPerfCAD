@@ -7,7 +7,9 @@ use egui::{
     Align2, Color32, Context, CornerRadius, CursorIcon, FontId, Key, Painter, PointerButton, Pos2,
     Rect, Sense, Shape, Stroke, StrokeKind, Ui, Vec2,
 };
-use nihiperfcad_core::command::{DeleteFilter, delete_selected, move_selected};
+use nihiperfcad_core::command::{
+    DeleteFilter, delete_selected, merge_overlapping_wires, move_selected,
+};
 use nihiperfcad_core::i18n::tr;
 use nihiperfcad_core::model::{
     BoardDef, BoardOutline, ComponentDef, Coord, EntityId, GraphicPrimitive, PlacedComponent,
@@ -466,6 +468,7 @@ fn handle_canvas_interaction(
             }
         }
         if !ctx.input(|i| i.pointer.primary_down()) {
+            merge_overlapping_wires(&mut app.project, Some(&mut app.selection));
             app.history
                 .record_snapshot("配線頂点を移動", vdrag.before_snapshot, &app.project);
             app.vertex_drag = None;
@@ -498,6 +501,7 @@ fn handle_canvas_interaction(
             }
         }
         if !ctx.input(|i| i.pointer.primary_down()) {
+            merge_overlapping_wires(&mut app.project, Some(&mut app.selection));
             app.history
                 .record_snapshot("ドラッグ移動", ddrag.before_snapshot, &app.project);
             app.direct_drag = None;
@@ -932,6 +936,7 @@ fn handle_canvas_interaction(
                 if anchor.is_some() {
                     app.apply_interactive_move(snapped, false);
                     if response.clicked_by(PointerButton::Primary) {
+                        merge_overlapping_wires(&mut app.project, Some(&mut app.selection));
                         if let Some(before) = before_snapshot {
                             app.history
                                 .record_snapshot("移動 (Move)", before, &app.project);
@@ -970,6 +975,7 @@ fn handle_canvas_interaction(
                 if anchor.is_some() {
                     app.apply_interactive_move(snapped, true);
                     if response.clicked_by(PointerButton::Primary) {
+                        merge_overlapping_wires(&mut app.project, Some(&mut app.selection));
                         if let Some(before) = before_snapshot {
                             app.history.record_snapshot(
                                 "ドラッグ移動 (Drag)",

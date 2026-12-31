@@ -12,8 +12,9 @@ use nihiperfcad_core::agent_api::{
 };
 use nihiperfcad_core::command::{
     CommandHistory, DeleteFilter, copy_selected, delete_selected, delete_wire_segment,
-    delete_wire_vertex, drag_move_selected, mirror_clipboard_x, mirror_selected_x, move_selected,
-    paste_clipboard, rotate_clipboard, rotate_selected, set_clipboard_side,
+    delete_wire_vertex, drag_move_selected, merge_overlapping_wires, mirror_clipboard_x,
+    mirror_selected_x, move_selected, paste_clipboard, rotate_clipboard, rotate_selected,
+    selection_transform_pivot, set_clipboard_side,
 };
 use nihiperfcad_core::config::{AppSettings, RootPaths, ThemeMode};
 use nihiperfcad_core::error::{AppError, AppLogger};
@@ -174,6 +175,14 @@ pub struct SelectOtherPopupState {
     pub hovered: Option<EntityId>,
 }
 
+/// 連続回転・反転中にピボット座標がドリフトしないよう固定保持するキャッシュ
+#[derive(Debug, Clone)]
+pub struct TransformPivotCache {
+    pub sel_key: Vec<(u8, u64)>,
+    pub revision: u64,
+    pub pivot: Coord,
+}
+
 pub struct NihiPerfCadApp {
     pub roots: RootPaths,
     pub settings: AppSettings,
@@ -198,6 +207,8 @@ pub struct NihiPerfCadApp {
     pub layers: LayerVisibility,
 
     pub selection: HashSet<EntityId>,
+    /// 連続回転・反転中にピボットがドリフトしないよう固定保持するキャッシュ
+    pub transform_pivot_cache: Option<TransformPivotCache>,
     pub clipboard: ClipboardData,
     pub highlighted_net: Option<usize>,
     pub cursor_world: Option<Coord>,
@@ -301,6 +312,7 @@ impl NihiPerfCadApp {
             snap_mode,
             layers: LayerVisibility::default(),
             selection: HashSet::new(),
+            transform_pivot_cache: None,
             clipboard: ClipboardData::default(),
             highlighted_net: None,
             cursor_world: None,
@@ -836,7 +848,9 @@ impl NihiPerfCadApp {
                         net_name: None,
                         free_placement,
                     });
+                    merge_overlapping_wires(p, None);
                 });
+                self.prune_invalid_selection();
                 self.mark_modified();
                 self.status_message = format!(
                     "配線を確定しました（線幅 {:.2}mm{}）．",
@@ -1059,6 +1073,38 @@ impl NihiPerfCadApp {
         None
     }
 
+    fn sorted_selection_key(selection: &HashSet<EntityId>) -> Vec<(u8, u64)> {
+        let mut keys: Vec<(u8, u64)> = selection
+            .iter()
+            .map(|id| match *id {
+                EntityId::Component(u) => (0, u),
+                EntityId::Wire(u) => (1, u),
+                EntityId::Via(u) => (2, u),
+                EntityId::PatternCut(u) => (3, u),
+                EntityId::Text(u) => (4, u),
+            })
+            .collect();
+        keys.sort_unstable();
+        keys
+    }
+
+    /// 連続回転・反転用のピボットを取得（同一選択＆同一リビジョン列なら初回ピボットを厳密維持しドリフトを防止）
+    fn resolve_group_pivot(
+        &self,
+        sel: &HashSet<EntityId>,
+        sel_key: &[(u8, u64)],
+        holes: &[Coord],
+    ) -> Option<Coord> {
+        let rev = self.history.revision();
+        if let Some(cache) = &self.transform_pivot_cache
+            && cache.revision == rev
+            && cache.sel_key.as_slice() == sel_key
+        {
+            return Some(cache.pivot);
+        }
+        selection_transform_pivot(&self.project, &self.library, sel, holes)
+    }
+
     pub fn rotate_action(&mut self, cw: bool) {
         if let EditorTool::PlaceComponent { rotation, .. } = &mut self.tool {
             *rotation = if cw { rotation.cw() } else { rotation.ccw() };
@@ -1078,12 +1124,21 @@ impl NihiPerfCadApp {
             return;
         }
         let sel = self.selection.clone();
+        let sel_key = Self::sorted_selection_key(&sel);
+        let is_single_comp =
+            sel.len() == 1 && matches!(sel.iter().next(), Some(EntityId::Component(_)));
         let label = if cw { "右90°回転" } else { "左90°回転" };
         let board = self.current_board();
         let holes = board.hole_positions();
 
+        let locked_pivot = if is_single_comp {
+            None
+        } else {
+            self.resolve_group_pivot(&sel, &sel_key, &holes)
+        };
+
         let mut trial = self.project.clone();
-        if !rotate_selected(&mut trial, &self.library, &sel, cw, None, &holes) {
+        if !rotate_selected(&mut trial, &self.library, &sel, cw, locked_pivot, &holes) {
             return;
         }
         let Some(shift) =
@@ -1112,14 +1167,35 @@ impl NihiPerfCadApp {
         if in_interactive_move {
             self.project = trial;
             self.recompute_analysis();
+            if let Some(p) = locked_pivot {
+                self.transform_pivot_cache = Some(TransformPivotCache {
+                    sel_key,
+                    revision: self.history.revision(),
+                    pivot: p.add(shift),
+                });
+            }
         } else {
+            let mut next_sel = sel.clone();
+            merge_overlapping_wires(&mut trial, Some(&mut next_sel));
             let before = self.project.clone();
             self.project = trial;
+            self.selection = next_sel;
             self.history.record_snapshot(label, before, &self.project);
             self.mark_modified();
+            if let Some(p) = locked_pivot {
+                let next_key = Self::sorted_selection_key(&self.selection);
+                self.transform_pivot_cache = Some(TransformPivotCache {
+                    sel_key: next_key,
+                    revision: self.history.revision(),
+                    pivot: p.add(shift),
+                });
+            }
         }
-        self.status_message = if sel.len() > 1 {
-            format!("選択範囲（{} 件）をまとめて{label}しました．", sel.len())
+        self.status_message = if self.selection.len() > 1 {
+            format!(
+                "選択範囲（{} 件）をまとめて{label}しました．",
+                self.selection.len()
+            )
         } else {
             format!("選択オブジェクトを{label}しました．")
         };
@@ -1159,25 +1235,27 @@ impl NihiPerfCadApp {
             );
             return;
         }
-        let sel = self.selection.clone();
+        let mut next_sel = self.selection.clone();
         let label = format!("{}実装へ変更", target_side.label_ja());
         self.history.execute(&mut self.project, &label, |p| {
             for c in &mut p.components {
-                if sel.contains(&EntityId::Component(c.uid)) {
+                if next_sel.contains(&EntityId::Component(c.uid)) {
                     c.side = target_side;
                 }
             }
             for w in &mut p.wires {
-                if sel.contains(&EntityId::Wire(w.uid)) {
+                if next_sel.contains(&EntityId::Wire(w.uid)) {
                     w.side = target_side;
                 }
             }
             for t in &mut p.texts {
-                if sel.contains(&EntityId::Text(t.uid)) {
+                if next_sel.contains(&EntityId::Text(t.uid)) {
                     t.side = target_side;
                 }
             }
+            merge_overlapping_wires(p, Some(&mut next_sel));
         });
+        self.selection = next_sel;
         self.mark_modified();
         self.status_message = format!(
             "選択オブジェクトを{}実装へ設定しました．",
@@ -1204,11 +1282,26 @@ impl NihiPerfCadApp {
             return;
         }
         let sel = self.selection.clone();
+        let sel_key = Self::sorted_selection_key(&sel);
+        let is_single_comp =
+            sel.len() == 1 && matches!(sel.iter().next(), Some(EntityId::Component(_)));
         let board = self.current_board();
         let holes = board.hole_positions();
 
+        let locked_pivot = if is_single_comp {
+            None
+        } else {
+            self.resolve_group_pivot(&sel, &sel_key, &holes)
+        };
+
         let mut trial = self.project.clone();
-        if !mirror_selected_x(&mut trial, &self.library, &sel, None, &holes) {
+        if !mirror_selected_x(
+            &mut trial,
+            &self.library,
+            &sel,
+            locked_pivot.map(|p| p.x),
+            &holes,
+        ) {
             return;
         }
         let Some(shift) =
@@ -1236,17 +1329,35 @@ impl NihiPerfCadApp {
         if in_interactive_move {
             self.project = trial;
             self.recompute_analysis();
+            if let Some(p) = locked_pivot {
+                self.transform_pivot_cache = Some(TransformPivotCache {
+                    sel_key,
+                    revision: self.history.revision(),
+                    pivot: p.add(shift),
+                });
+            }
         } else {
+            let mut next_sel = sel.clone();
+            merge_overlapping_wires(&mut trial, Some(&mut next_sel));
             let before = self.project.clone();
             self.project = trial;
+            self.selection = next_sel;
             self.history
                 .record_snapshot("左右ミラー反転", before, &self.project);
             self.mark_modified();
+            if let Some(p) = locked_pivot {
+                let next_key = Self::sorted_selection_key(&self.selection);
+                self.transform_pivot_cache = Some(TransformPivotCache {
+                    sel_key: next_key,
+                    revision: self.history.revision(),
+                    pivot: p.add(shift),
+                });
+            }
         }
-        self.status_message = if sel.len() > 1 {
+        self.status_message = if self.selection.len() > 1 {
             format!(
                 "選択範囲（{} 件）をまとめて左右ミラー反転しました．",
-                sel.len()
+                self.selection.len()
             )
         } else {
             "選択オブジェクトを左右ミラー反転しました．".to_string()
@@ -2167,6 +2278,9 @@ impl NihiPerfCadApp {
         } else {
             move_selected(&mut self.project, &self.selection, delta);
         }
+        if let Some(ref mut cache) = self.transform_pivot_cache {
+            cache.pivot = cache.pivot.add(delta);
+        }
         match &mut self.tool {
             EditorTool::Move { last_applied, .. } | EditorTool::Drag { last_applied, .. } => {
                 *last_applied = Some(target_snapped);
@@ -2228,7 +2342,9 @@ impl NihiPerfCadApp {
     pub fn commit_paste_at(&mut self, target: Coord, clipboard: &ClipboardData) {
         let delta = target.sub(clipboard.anchor);
         let new_sel = self.history.execute(&mut self.project, "複製・貼付", |p| {
-            paste_clipboard(p, clipboard, delta)
+            let mut sel = paste_clipboard(p, clipboard, delta);
+            merge_overlapping_wires(p, Some(&mut sel));
+            sel
         });
         self.selection = new_sel;
         self.mark_modified();

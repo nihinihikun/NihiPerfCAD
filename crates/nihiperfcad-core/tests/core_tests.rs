@@ -1698,3 +1698,198 @@ fn test_issues_11_and_12_group_rotation_mirror_and_jst_3d() {
         scene_ra.bounds_max[2]
     );
 }
+
+#[test]
+fn test_issue_13_wire_overlap_auto_merge_and_enamel_preservation() {
+    use nihiperfcad_core::command::merge_overlapping_wires;
+    use nihiperfcad_core::visual::compute_wire_layout_2d;
+
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let workspace_root = manifest_dir
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let roots = RootPaths::from_root(workspace_root);
+    let mut logger = AppLogger::new(None);
+    let lib = LibraryManager::load_from_root(&roots, &mut logger);
+    let board = lib.get_board("akizuki_ae_c_th").unwrap().clone();
+    let g = &board.hole_grids[0];
+    let hole = |col: i32, row: i32| -> Coord {
+        Coord::new(
+            g.origin_x_um + col * g.pitch_x_um,
+            g.origin_y_um + row * g.pitch_y_um,
+        )
+    };
+
+    // 1. Issue #13 再現: 縦1ピッチのスズメッキ線Aに，移動してきたL字スズメッキ線Bの縦区間が完全重複
+    let mut proj = Project::new("issue13_case1", board.clone());
+    let wa = proj.alloc_uid();
+    proj.wires.push(Wire {
+        uid: wa,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(8, 3), hole(8, 4)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    let wb = proj.alloc_uid();
+    proj.wires.push(Wire {
+        uid: wb,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(4, 4), hole(8, 4), hole(8, 3)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    let mut sel = HashSet::new();
+    sel.insert(EntityId::Wire(wb));
+    let changes = merge_overlapping_wires(&mut proj, Some(&mut sel));
+    assert!(changes > 0);
+    assert_eq!(
+        proj.wires.len(),
+        1,
+        "重複したスズメッキ線AはL字配線Bに自動統合されて1本になるべき"
+    );
+    assert_eq!(proj.wires[0].uid, wb);
+    assert!(sel.contains(&EntityId::Wire(wb)));
+
+    // 2. 部分重複する2本の同一直線スズメッキ線 [2..6] と [4..8] → 1本の [2..8] へ自動結合
+    let mut proj2 = Project::new("issue13_partial", board.clone());
+    let p1 = proj2.alloc_uid();
+    proj2.wires.push(Wire {
+        uid: p1,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(2, 5), hole(6, 5)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    let p2 = proj2.alloc_uid();
+    proj2.wires.push(Wire {
+        uid: p2,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(4, 5), hole(8, 5)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    let mut sel2 = HashSet::new();
+    sel2.insert(EntityId::Wire(p2));
+    assert!(merge_overlapping_wires(&mut proj2, Some(&mut sel2)) > 0);
+    assert_eq!(
+        proj2.wires.len(),
+        1,
+        "部分重複する同一直線スズメッキ線は1本へ統合されるべき"
+    );
+    let mut xs: Vec<i32> = proj2.wires[0].points.iter().map(|c| c.x).collect();
+    xs.sort_unstable();
+    assert_eq!(xs, vec![hole(2, 5).x, hole(8, 5).x]);
+    assert!(
+        sel2.contains(&EntityId::Wire(proj2.wires[0].uid)),
+        "吸収された選択配線は統合先UIDへ引き継がれるべき"
+    );
+
+    // 3. 長い縦スズメッキ線 [8,2..8,6] に L字 [4,4 -> 8,4 -> 8,3] が重複 → 重複1ピッチだけ削れてT字に整理
+    let mut proj3 = Project::new("issue13_t_join", board.clone());
+    let long_u = proj3.alloc_uid();
+    proj3.wires.push(Wire {
+        uid: long_u,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(8, 2), hole(8, 6)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    let l_u = proj3.alloc_uid();
+    proj3.wires.push(Wire {
+        uid: l_u,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(4, 4), hole(8, 4), hole(8, 3)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    assert!(merge_overlapping_wires(&mut proj3, None) > 0);
+    assert_eq!(proj3.wires.len(), 2);
+    let l_wire = proj3.wires.iter().find(|w| w.uid == l_u).unwrap();
+    assert_eq!(
+        l_wire.points,
+        vec![hole(4, 4), hole(8, 4)],
+        "長い縦線と重なっていた1ピッチだけ除去されてT字になるべき"
+    );
+
+    // 4. 重要: 部分重複する別ネットのエナメル線同士は勝手にマージされず保持されること (Issue #9との両立)
+    let mut proj4 = Project::new("issue13_enamel_safe", board.clone());
+    let e1 = proj4.alloc_uid();
+    proj4.wires.push(Wire {
+        uid: e1,
+        side: Side::Bottom,
+        kind: WireKind::Enamel,
+        points: vec![hole(2, 8), hole(10, 8)],
+        width_um: 550,
+        color_override: None,
+        net_name: Some("NET_A".to_string()),
+        free_placement: false,
+    });
+    let e2 = proj4.alloc_uid();
+    proj4.wires.push(Wire {
+        uid: e2,
+        side: Side::Bottom,
+        kind: WireKind::Enamel,
+        points: vec![hole(4, 8), hole(8, 8), hole(8, 12)],
+        width_um: 550,
+        color_override: None,
+        net_name: Some("NET_B".to_string()),
+        free_placement: false,
+    });
+    assert_eq!(merge_overlapping_wires(&mut proj4, None), 0);
+    assert_eq!(
+        proj4.wires.len(),
+        2,
+        "絶縁された別ネットのエナメル線並走はマージせず2本とも保持されるべき"
+    );
+    // また，もしドラッグ途中などでスズメッキ線同士が一時重複しても2Dレーンずらしで二重線にならないこと
+    let mut proj5 = Project::new("tinned_no_double_lane", board.clone());
+    let t1 = proj5.alloc_uid();
+    let t2 = proj5.alloc_uid();
+    proj5.wires.push(Wire {
+        uid: t1,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(8, 3), hole(8, 4)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    proj5.wires.push(Wire {
+        uid: t2,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(4, 4), hole(8, 4), hole(8, 3)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    let layout = compute_wire_layout_2d(&proj5.wires, &AppSettings::default());
+    assert_eq!(
+        layout.display_points[&t1],
+        vec![hole(8, 3), hole(8, 4)],
+        "スズメッキ線同士の重複は二重線レーンずらししないべき"
+    );
+}
