@@ -61,6 +61,7 @@ Source: "{#StageDir}\NihiPerfCAD.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\NihiPerfCAD-LibEditor.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\nihiperfcad-cli.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#StageDir}\THIRD_PARTY_LICENSES.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\README.en.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\README.zh-CN.md"; DestDir: "{app}"; Flags: ignoreversion

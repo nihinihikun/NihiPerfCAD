@@ -29,7 +29,7 @@ if (-not (Test-Path (Join-Path $SourceDir "NihiPerfCAD.exe"))) {
 Write-Host "Installing NihiPerfCAD to: $InstallDir" -ForegroundColor Cyan
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 
-foreach ($file in @("NihiPerfCAD.exe", "NihiPerfCAD-LibEditor.exe", "nihiperfcad-cli.exe", "LICENSE", "README.md", "README.en.md", "README.zh-CN.md", "uninstall.ps1")) {
+foreach ($file in @("NihiPerfCAD.exe", "NihiPerfCAD-LibEditor.exe", "nihiperfcad-cli.exe", "LICENSE", "THIRD_PARTY_LICENSES.md", "README.md", "README.en.md", "README.zh-CN.md", "uninstall.ps1")) {
     $src = Join-Path $SourceDir $file
     if (Test-Path $src) {
         Copy-Item -Force $src (Join-Path $InstallDir $file)

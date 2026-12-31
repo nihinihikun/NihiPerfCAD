@@ -177,4 +177,8 @@ cargo test --workspace
 - AI・自動化向けヘッドレス API 仕様: [docs/AI_AGENT_API.md](docs/AI_AGENT_API.md)
 - 貢献ガイド: [CONTRIBUTING.md](CONTRIBUTING.md)
 - 変更履歴: [CHANGELOG.md](CHANGELOG.md)
-- ライセンス: [MIT License](LICENSE)
+- ライセンス: [MIT License](LICENSE) / サードパーティライセンス一覧: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+
+### 商標・免責について
+
+本ソフトウェアは個人による独立したオープンソースプロジェクトであり，KiCad・LTspice・秋月電子通商・Raspberry Pi・Arduino・Seeed Studio・Espressif・日本圧着端子製造（JST）その他の企業・団体とは一切関係なく，公認・提携を受けたものではありません．本文書およびライブラリ内に記載されている製品名・型番・社名等は互換性や物理寸法の説明のために引用しており，それぞれ各社の商標または登録商標です．

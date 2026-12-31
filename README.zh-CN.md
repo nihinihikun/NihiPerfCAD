@@ -174,4 +174,8 @@ cargo test --workspace
 - AI / 自动化无头 API 文档：[docs/AI_AGENT_API.md](docs/AI_AGENT_API.md)
 - 贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md)
 - 更新日志：[CHANGELOG.md](CHANGELOG.md)
-- 开源许可证：[MIT License](LICENSE)
+- 开源许可证：[MIT License](LICENSE) / 第三方许可证声明：[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+
+### 商标与免责声明
+
+NihiPerfCAD 为独立非官方开源项目，与 KiCad、Analog Devices (LTspice)、秋月电子通商、Raspberry Pi、Arduino、Seeed Studio、Espressif、JST 及其他任何厂商或组织均无隶属、合作或官方背书关系。文档与内置元件库中提及的产品名称、型号与品牌仅用于说明兼容性及物理封装尺寸，其商标权均归各自所有者所有。

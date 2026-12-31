@@ -38,6 +38,7 @@ rm -rf "${SHARE_DIR}/library" "${SHARE_DIR}/docs"
 cp -R "${SCRIPT_DIR}/library" "${SHARE_DIR}/library"
 cp -R "${SCRIPT_DIR}/docs" "${SHARE_DIR}/docs"
 cp "${SCRIPT_DIR}/LICENSE" "${SHARE_DIR}/LICENSE"
+[[ -f "${SCRIPT_DIR}/THIRD_PARTY_LICENSES.md" ]] && cp "${SCRIPT_DIR}/THIRD_PARTY_LICENSES.md" "${SHARE_DIR}/THIRD_PARTY_LICENSES.md"
 [[ -f "${SCRIPT_DIR}/uninstall.sh" ]] && install -m 755 "${SCRIPT_DIR}/uninstall.sh" "${SHARE_DIR}/uninstall.sh"
 
 install -m 644 "${SCRIPT_DIR}/assets/icon.png" "${ICON_DIR}/nihiperfcad.png"

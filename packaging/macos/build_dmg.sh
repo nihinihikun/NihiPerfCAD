@@ -88,6 +88,7 @@ chmod +x "${APP_MAIN}/Contents/MacOS/NihiPerfCAD" "${APP_MAIN}/Contents/MacOS/ni
 cp -R "${REPO_ROOT}/library" "${APP_MAIN}/Contents/Resources/library"
 cp -R "${REPO_ROOT}/docs" "${APP_MAIN}/Contents/Resources/docs"
 cp "${REPO_ROOT}/LICENSE" "${APP_MAIN}/Contents/Resources/LICENSE"
+cp "${REPO_ROOT}/THIRD_PARTY_LICENSES.md" "${APP_MAIN}/Contents/Resources/THIRD_PARTY_LICENSES.md"
 [[ -f "${ICNS_PATH}" ]] && cp "${ICNS_PATH}" "${APP_MAIN}/Contents/Resources/AppIcon.icns"
 make_plist "${APP_MAIN}/Contents/Info.plist" "NihiPerfCAD" "NihiPerfCAD" "NihiPerfCAD" "io.github.nihiperfcad.app"
 
@@ -97,6 +98,8 @@ mkdir -p "${APP_LIB}/Contents/MacOS" "${APP_LIB}/Contents/Resources"
 cp "${BIN_DIR}/NihiPerfCAD-LibEditor" "${APP_LIB}/Contents/MacOS/NihiPerfCAD-LibEditor"
 chmod +x "${APP_LIB}/Contents/MacOS/NihiPerfCAD-LibEditor"
 cp -R "${REPO_ROOT}/library" "${APP_LIB}/Contents/Resources/library"
+cp "${REPO_ROOT}/LICENSE" "${APP_LIB}/Contents/Resources/LICENSE"
+cp "${REPO_ROOT}/THIRD_PARTY_LICENSES.md" "${APP_LIB}/Contents/Resources/THIRD_PARTY_LICENSES.md"
 [[ -f "${ICNS_PATH}" ]] && cp "${ICNS_PATH}" "${APP_LIB}/Contents/Resources/AppIcon.icns"
 make_plist "${APP_LIB}/Contents/Info.plist" "NihiPerfCAD Library Editor" "NihiPerfCAD-LibEditor" "NihiPerfCAD-LibEditor" "io.github.nihiperfcad.libeditor"
 
@@ -109,6 +112,7 @@ fi
 # Add Applications symlink and README for drag-and-drop DMG installer
 ln -s /Applications "${DMG_ROOT}/Applications"
 cp "${REPO_ROOT}/LICENSE" "${DMG_ROOT}/LICENSE.txt"
+cp "${REPO_ROOT}/THIRD_PARTY_LICENSES.md" "${DMG_ROOT}/THIRD_PARTY_LICENSES.md"
 cp "${REPO_ROOT}/README.md" "${DMG_ROOT}/README.md"
 
 # 3. Create .dmg installer
@@ -130,7 +134,7 @@ mkdir -p "${TAR_STAGE}"
 cp "${BIN_DIR}/NihiPerfCAD" "${BIN_DIR}/NihiPerfCAD-LibEditor" "${BIN_DIR}/nihiperfcad-cli" "${TAR_STAGE}/"
 chmod +x "${TAR_STAGE}/NihiPerfCAD" "${TAR_STAGE}/NihiPerfCAD-LibEditor" "${TAR_STAGE}/nihiperfcad-cli"
 cp -R "${REPO_ROOT}/library" "${REPO_ROOT}/docs" "${TAR_STAGE}/"
-cp "${REPO_ROOT}/LICENSE" "${REPO_ROOT}/README.md" "${REPO_ROOT}/README.en.md" "${REPO_ROOT}/README.zh-CN.md" "${TAR_STAGE}/"
+cp "${REPO_ROOT}/LICENSE" "${REPO_ROOT}/THIRD_PARTY_LICENSES.md" "${REPO_ROOT}/README.md" "${REPO_ROOT}/README.en.md" "${REPO_ROOT}/README.zh-CN.md" "${TAR_STAGE}/"
 
 TAR_PATH="${DIST_DIR}/NihiPerfCAD-${VERSION}-macos-${ARCH_LABEL}-portable.tar.gz"
 rm -f "${TAR_PATH}"

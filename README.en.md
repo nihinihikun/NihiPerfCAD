@@ -174,4 +174,8 @@ See [packaging/README.md](packaging/README.md) to build native installers (`.exe
 - AI / Automation Headless API: [docs/AI_AGENT_API.md](docs/AI_AGENT_API.md)
 - Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Changelog: [CHANGELOG.md](CHANGELOG.md)
-- License: [MIT License](LICENSE)
+- License: [MIT License](LICENSE) / Third-Party Licenses: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+
+### Trademarks & Disclaimer
+
+NihiPerfCAD is an independent, unofficial open-source project and is not affiliated with, endorsed by, or sponsored by KiCad, Analog Devices (LTspice), Akizuki Denshi Tsusho, Raspberry Pi, Arduino, Seeed Studio, Espressif, JST, or any other manufacturer or organization. All product names, part numbers, and trademarks mentioned in documentation or built-in libraries are used solely for compatibility and physical-dimension reference and remain the property of their respective owners.

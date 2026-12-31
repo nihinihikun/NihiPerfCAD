@@ -48,7 +48,7 @@ try {
     foreach ($exe in @("NihiPerfCAD.exe", "NihiPerfCAD-LibEditor.exe", "nihiperfcad-cli.exe")) {
         Copy-Item -Force (Join-Path $BinDir $exe) (Join-Path $StageDir $exe)
     }
-    foreach ($doc in @("LICENSE", "README.md", "README.en.md", "README.zh-CN.md", "CHANGELOG.md")) {
+    foreach ($doc in @("LICENSE", "THIRD_PARTY_LICENSES.md", "README.md", "README.en.md", "README.zh-CN.md", "CHANGELOG.md")) {
         Copy-Item -Force (Join-Path $RepoRoot $doc) (Join-Path $StageDir $doc)
     }
     Copy-Item -Force (Join-Path $RepoRoot "packaging\windows\install.ps1") (Join-Path $StageDir "install.ps1")
