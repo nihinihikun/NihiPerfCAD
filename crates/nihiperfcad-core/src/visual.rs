@@ -460,18 +460,22 @@ pub fn compute_wire_layout_2d(wires: &[Wire], settings: &AppSettings) -> WireLay
 
         // ジャンクションドット（電気的接続点のみ明示）
         // 1) 同一点に 3 本以上のセグメント端が集まる分岐（T字・十字）
+        //    ※被覆線（エナメル線・ジャンパ線）は始点・終点のみ電気接続端とし，
+        //      途中の曲げ経由点は絶縁されているため除外する (Issue #16)
         let mut incident_count: BTreeMap<(i32, i32), (usize, Coord, [u8; 4])> = BTreeMap::new();
         let quant = |c: Coord| -> (i32, i32) { ((c.x + 80) / 160, (c.y + 80) / 160) };
         for w in &sorted {
             let col = w
                 .color_override
                 .unwrap_or_else(|| settings.wire_colors.color_for(w.side, w.kind));
+            let is_bare = w.kind.is_bare();
+            let last_idx = w.points.len().saturating_sub(1);
             for (idx, &pt) in w.points.iter().enumerate() {
-                let deg = if idx == 0 || idx + 1 == w.points.len() {
-                    1
-                } else {
-                    2
-                };
+                let is_endpoint = idx == 0 || idx == last_idx;
+                if !is_bare && !is_endpoint {
+                    continue;
+                }
+                let deg = if is_endpoint { 1 } else { 2 };
                 let entry = incident_count.entry(quant(pt)).or_insert((0, pt, col));
                 entry.0 += deg;
             }

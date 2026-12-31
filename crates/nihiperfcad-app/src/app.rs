@@ -829,13 +829,33 @@ impl NihiPerfCadApp {
     }
 
     pub fn finish_current_wire(&mut self) {
+        let (side, kind, width_um, free_placement) = (
+            self.active_wire_side,
+            self.active_wire_kind,
+            self.active_wire_width_um.clamp(100, 3000),
+            self.active_wire_free_placement,
+        );
+        // 案A (Issue #16): 被覆線（自由配置OFF）は途中曲げ経由点を穴の間に置けるが，
+        // 終点（ハンダ接続端）は必ず基板の穴上にある状態で確定させる
+        if !free_placement
+            && !kind.is_bare()
+            && let EditorTool::Wire { points } = &self.tool
+            && points.len() >= 2
+        {
+            let board = self.current_board();
+            let holes = board.hole_positions();
+            if let Some(&last_pt) = points.last()
+                && !BoardDef::is_on_hole(last_pt, &holes)
+            {
+                self.status_message =
+                    "終点（最後の点）は基板の穴上でクリックしてから確定してください（現在の最後の点は途中の曲げ経由点です／Escでキャンセル）．"
+                        .to_string();
+                return;
+            }
+        }
         if let EditorTool::Wire { points } = &mut self.tool {
             let pts = std::mem::take(points);
             if pts.len() >= 2 {
-                let side = self.active_wire_side;
-                let kind = self.active_wire_kind;
-                let width_um = self.active_wire_width_um.clamp(100, 3000);
-                let free_placement = self.active_wire_free_placement;
                 self.history.execute(&mut self.project, "配線を追加", |p| {
                     let uid = p.alloc_uid();
                     p.wires.push(Wire {
