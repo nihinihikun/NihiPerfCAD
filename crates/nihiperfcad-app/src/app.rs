@@ -205,6 +205,7 @@ pub struct NihiPerfCadApp {
     pub library_banner_dismissed: bool,
 
     pub dialogs: DialogState,
+    pub allowed_to_close: bool,
     pub viewer_3d: crate::viewer3d::Viewer3DState,
     pub scene_3d_revision: u64,
     pub last_autosave: Instant,
@@ -299,6 +300,7 @@ impl NihiPerfCadApp {
             active_error: startup_error,
             library_banner_dismissed: false,
             dialogs: DialogState::default(),
+            allowed_to_close: false,
             viewer_3d: crate::viewer3d::Viewer3DState::default(),
             scene_3d_revision: 0,
             last_autosave: Instant::now(),
@@ -536,15 +538,86 @@ impl NihiPerfCadApp {
         }
     }
 
-    pub fn save_project_current(&mut self) {
-        if let Some(path) = self.current_file.clone() {
-            self.save_project_to(path);
+    pub fn has_unsaved_changes(&self) -> bool {
+        self.history.is_dirty()
+            || matches!(&self.tool, EditorTool::Wire { points, .. } if !points.is_empty())
+    }
+
+    pub fn request_new_project(&mut self, board: BoardDef) {
+        if self.has_unsaved_changes() {
+            self.dialogs.pending_unsaved = Some(crate::dialogs::PendingUnsavedAction::NewProject(
+                Box::new(board),
+            ));
         } else {
-            self.save_project_as_dialog();
+            self.new_project_with_board(board);
         }
     }
 
-    pub fn save_project_as_dialog(&mut self) {
+    pub fn request_open_project_dialog(&mut self) {
+        if self.has_unsaved_changes() {
+            self.dialogs.pending_unsaved =
+                Some(crate::dialogs::PendingUnsavedAction::OpenProjectDialog);
+        } else {
+            self.open_project_dialog();
+        }
+    }
+
+    pub fn request_open_project_path(&mut self, path: PathBuf) {
+        if self.has_unsaved_changes() {
+            self.dialogs.pending_unsaved =
+                Some(crate::dialogs::PendingUnsavedAction::OpenProjectPath(path));
+        } else {
+            self.open_project_path(path);
+        }
+    }
+
+    pub fn request_reload_from_disk(&mut self) {
+        if self.current_file.is_none() {
+            self.status_message = "再読み込み対象のプロジェクトファイルがありません．".to_string();
+            return;
+        }
+        if self.has_unsaved_changes() {
+            self.dialogs.pending_unsaved =
+                Some(crate::dialogs::PendingUnsavedAction::ReloadFromDisk);
+        } else {
+            self.reload_current_project_from_disk();
+        }
+    }
+
+    pub fn execute_pending_unsaved_action(
+        &mut self,
+        ctx: &Context,
+        action: crate::dialogs::PendingUnsavedAction,
+    ) {
+        match action {
+            crate::dialogs::PendingUnsavedAction::CloseApp => {
+                self.allowed_to_close = true;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+            crate::dialogs::PendingUnsavedAction::NewProject(board) => {
+                self.new_project_with_board(*board);
+            }
+            crate::dialogs::PendingUnsavedAction::OpenProjectDialog => {
+                self.open_project_dialog();
+            }
+            crate::dialogs::PendingUnsavedAction::OpenProjectPath(path) => {
+                self.open_project_path(path);
+            }
+            crate::dialogs::PendingUnsavedAction::ReloadFromDisk => {
+                self.reload_current_project_from_disk();
+            }
+        }
+    }
+
+    pub fn save_project_current(&mut self) -> bool {
+        if let Some(path) = self.current_file.clone() {
+            self.save_project_to(path)
+        } else {
+            self.save_project_as_dialog()
+        }
+    }
+
+    pub fn save_project_as_dialog(&mut self) -> bool {
         let default_name = format!("{}.npcad", self.project.name);
         let file = rfd::FileDialog::new()
             .set_title("プロジェクトを名前を付けて保存")
@@ -553,11 +626,13 @@ impl NihiPerfCadApp {
             .set_directory(self.roots.root_dir())
             .save_file();
         if let Some(path) = file {
-            self.save_project_to(path);
+            self.save_project_to(path)
+        } else {
+            false
         }
     }
 
-    fn save_project_to(&mut self, path: PathBuf) {
+    fn save_project_to(&mut self, path: PathBuf) -> bool {
         self.project.board_snapshot = Some(self.current_board());
         if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
             self.project.name = stem.to_string();
@@ -573,8 +648,12 @@ impl NihiPerfCadApp {
                 self.logger
                     .info("Project", format!("保存しました: {}", path.display()));
                 self.status_message = format!("保存しました: {}", path.display());
+                true
             }
-            Err(err) => self.report_error("Project", err),
+            Err(err) => {
+                self.report_error("Project", err);
+                false
+            }
         }
     }
 
@@ -1667,11 +1746,11 @@ impl NihiPerfCadApp {
             self.save_project_as_dialog();
         }
         if do_open {
-            self.open_project_dialog();
+            self.request_open_project_dialog();
         }
         if do_new {
             let b = self.current_board();
-            self.new_project_with_board(b);
+            self.request_new_project(b);
         }
         if do_copy {
             self.copy_selection_to_clipboard();
@@ -1871,6 +1950,15 @@ impl NihiPerfCadApp {
 
 impl eframe::App for NihiPerfCadApp {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
+        // 未保存の変更がある状態でウィンドウを閉じようとしたら必ず保存確認ポップアップを表示
+        if ctx.input(|i| i.viewport().close_requested())
+            && self.has_unsaved_changes()
+            && !self.allowed_to_close
+        {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.dialogs.pending_unsaved = Some(crate::dialogs::PendingUnsavedAction::CloseApp);
+        }
+
         if self.settings.theme != self.last_theme {
             apply_theme(ctx, self.settings.theme);
             self.last_theme = self.settings.theme;
@@ -1889,7 +1977,7 @@ impl eframe::App for NihiPerfCadApp {
         }
 
         let lang = self.settings.language;
-        let dirty_mark = if self.history.is_dirty() { " *" } else { "" };
+        let dirty_mark = if self.has_unsaved_changes() { " *" } else { "" };
         let view_label = if self.canvas.mirror_horizontal {
             tr(lang, "side.bottom")
         } else {
@@ -1907,6 +1995,7 @@ impl eframe::App for NihiPerfCadApp {
 
         // モーダルやキーキャプチャ中は通常ショートカットを抑止
         if self.active_error.is_none()
+            && self.dialogs.pending_unsaved.is_none()
             && !self.dialogs.settings_open
             && self.dialogs.capturing_key_action.is_none()
             && self.dialogs.text_input.is_none()

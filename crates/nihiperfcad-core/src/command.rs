@@ -11,7 +11,7 @@ pub struct CommandHistory {
     redo_stack: Vec<HistoryEntry>,
     max_depth: usize,
     revision: u64,
-    saved_revision: u64,
+    saved_revision: Option<u64>,
 }
 
 #[derive(Debug, Clone)]
@@ -34,7 +34,7 @@ impl CommandHistory {
             redo_stack: Vec::new(),
             max_depth: max_depth.max(10),
             revision: 0,
-            saved_revision: 0,
+            saved_revision: Some(0),
         }
     }
 
@@ -42,15 +42,15 @@ impl CommandHistory {
         self.undo_stack.clear();
         self.redo_stack.clear();
         self.revision = 0;
-        self.saved_revision = 0;
+        self.saved_revision = Some(0);
     }
 
     pub fn mark_saved(&mut self) {
-        self.saved_revision = self.revision;
+        self.saved_revision = Some(self.revision);
     }
 
     pub fn is_dirty(&self) -> bool {
-        self.revision != self.saved_revision
+        self.saved_revision != Some(self.revision)
     }
 
     pub fn can_undo(&self) -> bool {
@@ -90,6 +90,12 @@ impl CommandHistory {
     }
 
     fn push_transition(&mut self, label: String, before: Project, after: Project) {
+        if let Some(saved) = self.saved_revision
+            && saved > self.revision
+        {
+            // Undoで保存地点より前へ戻った後に別操作を行った場合，保存地点の枝は破棄される
+            self.saved_revision = None;
+        }
         self.undo_stack.push(HistoryEntry {
             label,
             before,

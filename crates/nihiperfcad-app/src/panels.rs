@@ -34,11 +34,11 @@ pub fn show_top_bars(app: &mut NihiPerfCadApp, ctx: &Context) {
             ui.menu_button(tr(lang, "menu.file"), |ui| {
                 if ui.button(tr(lang, "file.new")).clicked() {
                     let b = app.current_board();
-                    app.new_project_with_board(b);
+                    app.request_new_project(b);
                     ui.close_menu();
                 }
                 if ui.button(tr(lang, "file.open")).clicked() {
-                    app.open_project_dialog();
+                    app.request_open_project_dialog();
                     ui.close_menu();
                 }
                 if ui
@@ -48,7 +48,7 @@ pub fn show_top_bars(app: &mut NihiPerfCadApp, ctx: &Context) {
                     )
                     .clicked()
                 {
-                    app.reload_current_project_from_disk();
+                    app.request_reload_from_disk();
                     ui.close_menu();
                 }
                 ui.menu_button(tr(lang, "file.recent"), |ui| {
@@ -59,7 +59,7 @@ pub fn show_top_bars(app: &mut NihiPerfCadApp, ctx: &Context) {
                         for entry in list {
                             if ui.button(&entry).clicked() {
                                 let resolved = app.roots.resolve_user_path(&entry);
-                                app.open_project_path(resolved);
+                                app.request_open_project_path(resolved);
                                 ui.close_menu();
                             }
                         }

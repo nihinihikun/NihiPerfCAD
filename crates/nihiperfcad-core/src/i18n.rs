@@ -392,6 +392,15 @@ define_translations! {
     "libed.grid" => ["グリッド:", "Grid:", "网格:", "格線:", "그리드:", "Raster:", "Grille:", "Rejilla:"],
     "libed.name_en_hint" => ["基本表示名 (英語推奨・日本語も可):", "Base Name (English recommended; JP OK):", "基本名称 (推荐英文，也可用中文/日文):", "基本名稱 (推薦英文，也可用中文/日文):", "기본 이름 (영문 권장, 한국어/일본어 가능):", "Basisname (Englisch empfohlen):", "Nom de base (Anglais recommandé):", "Nombre base (Inglés recomendado):"],
     "libed.name_ja_opt" => ["日本語表示名 (任意):", "Japanese Name (optional):", "日语显示名 (可选):", "日語顯示名 (可選):", "일본어 표시명 (선택):", "Japanischer Name (optional):", "Nom japonais (optionnel):", "Nombre japonés (opcional):"],
+
+    // 未保存変更の確認ダイアログ
+    "unsaved.title" => ["⚠ 未保存の変更があります", "⚠ Unsaved Changes", "⚠ 有未保存的更改", "⚠ 有未儲存的變更", "⚠ 저장되지 않은 변경 사항", "⚠ Ungespeicherte Änderungen", "⚠ Modifications non enregistrées", "⚠ Cambios sin guardar"],
+    "unsaved.msg_close" => ["現在の変更はまだ保存されていません．終了する前に保存しますか？", "You have unsaved changes. Do you want to save before closing?", "当前更改尚未保存，退出前是否保存？", "目前的變更尚未儲存，結束前是否儲存？", "저장되지 않은 변경 사항이 있습니다. 종료하기 전에 저장하시겠습니까?", "Es gibt ungespeicherte Änderungen. Vor dem Schließen speichern?", "Vous avez des modifications non enregistrées. Enregistrer avant de quitter ?", "Hay cambios sin guardar. ¿Desea guardar antes de cerrar?"],
+    "unsaved.msg_continue" => ["現在の変更はまだ保存されていません．続行する前に保存しますか？", "You have unsaved changes. Do you want to save before continuing?", "当前更改尚未保存，继续前是否保存？", "目前的變更尚未儲存，繼續前是否儲存？", "저장되지 않은 변경 사항이 있습니다. 계속하기 전에 저장하시겠습니까?", "Es gibt ungespeicherte Änderungen. Vor dem Fortfahren speichern?", "Vous avez des modifications non enregistrées. Enregistrer avant de continuer ?", "Hay cambios sin guardar. ¿Desea guardar antes de continuar?"],
+    "unsaved.save_close" => ["💾 保存して終了", "💾 Save & Close", "💾 保存并退出", "💾 儲存並結束", "💾 저장 후 종료", "💾 Speichern & Beenden", "💾 Enregistrer et quitter", "💾 Guardar y cerrar"],
+    "unsaved.save_continue" => ["💾 保存して続行", "💾 Save & Continue", "💾 保存并继续", "💾 儲存並繼續", "💾 저장 후 계속", "💾 Speichern & Fortfahren", "💾 Enregistrer et continuer", "💾 Guardar y continuar"],
+    "unsaved.dont_save" => ["保存しない", "Don't Save", "不保存", "不儲存", "저장 안 함", "Nicht speichern", "Ne pas enregistrer", "No guardar"],
+    "unsaved.cancel" => ["キャンセル", "Cancel", "取消", "取消", "취소", "Abbrechen", "Annuler", "Cancelar"],
 }
 
 /// 標準カテゴリ名（英語ベース／日本語表記の両方）を選択中言語へ翻訳する．

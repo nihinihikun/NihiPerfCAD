@@ -19,12 +19,22 @@ use nihiperfcad_core::model::{
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
+#[derive(Debug, Clone)]
+pub enum PendingUnsavedAction {
+    CloseApp,
+    NewProject(Box<BoardDef>),
+    OpenProjectDialog,
+    OpenProjectPath(PathBuf),
+    ReloadFromDisk,
+}
+
 #[derive(Debug, Default)]
 pub struct DialogState {
     pub settings_open: bool,
     pub settings_tab: SettingsTab,
     /// ゲーム風キー割り当て変更で現在キー入力待ちになっているアクションID
     pub capturing_key_action: Option<String>,
+    pub pending_unsaved: Option<PendingUnsavedAction>,
     pub custom_board: Option<CustomBoardDialogState>,
     pub custom_component: Option<CustomComponentDialogState>,
     pub kicad_import: Option<KicadImportDialogState>,
@@ -154,6 +164,7 @@ pub struct TextDialogState {
 }
 
 pub fn show_dialogs(app: &mut NihiPerfCadApp, ctx: &Context) {
+    show_unsaved_confirm_dialog(app, ctx);
     show_error_dialog(app, ctx);
     show_settings_dialog(app, ctx);
     show_custom_board_dialog(app, ctx);
@@ -165,6 +176,118 @@ pub fn show_dialogs(app: &mut NihiPerfCadApp, ctx: &Context) {
     show_agent_console_dialog(app, ctx);
     show_shortcuts_help_dialog(app, ctx);
     show_about_dialog(app, ctx);
+}
+
+/// 未保存変更の保存確認モーダルダイアログ（終了・新規・開く・再読み込み共通）
+fn show_unsaved_confirm_dialog(app: &mut NihiPerfCadApp, ctx: &Context) {
+    let Some(pending) = app.dialogs.pending_unsaved.clone() else {
+        return;
+    };
+    let lang = app.settings.language;
+    let is_close = matches!(pending, PendingUnsavedAction::CloseApp);
+
+    // 背面クリックを抑止する半透明モーダル暗幕
+    let screen_rect = ctx.screen_rect();
+    egui::Area::new(egui::Id::new("unsaved_modal_backdrop"))
+        .order(egui::Order::Middle)
+        .fixed_pos(screen_rect.min)
+        .interactable(true)
+        .show(ctx, |ui| {
+            ui.allocate_response(screen_rect.size(), egui::Sense::click());
+            ui.painter().rect_filled(
+                screen_rect,
+                egui::CornerRadius::ZERO,
+                Color32::from_rgba_unmultiplied(0, 0, 0, 120),
+            );
+        });
+
+    if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+        app.dialogs.pending_unsaved = None;
+        return;
+    }
+
+    let mut open = true;
+    let mut choice: Option<u8> = None; // 1=save, 2=dont_save, 3=cancel
+    Window::new(tr(lang, "unsaved.title"))
+        .id(egui::Id::new("unsaved_confirm_dialog"))
+        .order(egui::Order::Foreground)
+        .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+        .collapsible(false)
+        .resizable(false)
+        .open(&mut open)
+        .show(ctx, |ui| {
+            ui.set_min_width(380.0);
+            ui.add_space(4.0);
+            let msg = if is_close {
+                tr(lang, "unsaved.msg_close")
+            } else {
+                tr(lang, "unsaved.msg_continue")
+            };
+            ui.label(RichText::new(msg).size(14.0));
+            ui.add_space(6.0);
+            let file_label = app
+                .current_file
+                .as_ref()
+                .map(|p| p.display().to_string())
+                .unwrap_or_else(|| app.project.name.clone());
+            ui.label(RichText::new(file_label).monospace().weak());
+            ui.add_space(12.0);
+            ui.separator();
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                let save_label = if is_close {
+                    tr(lang, "unsaved.save_close")
+                } else {
+                    tr(lang, "unsaved.save_continue")
+                };
+                if ui
+                    .add(
+                        egui::Button::new(RichText::new(save_label).strong().color(Color32::WHITE))
+                            .fill(Color32::from_rgb(2, 132, 199)),
+                    )
+                    .clicked()
+                {
+                    choice = Some(1);
+                }
+                if ui
+                    .add(
+                        egui::Button::new(
+                            RichText::new(tr(lang, "unsaved.dont_save"))
+                                .color(Color32::from_rgb(239, 68, 68)),
+                        )
+                        .stroke(Stroke::new(1.0_f32, Color32::from_rgb(239, 68, 68))),
+                    )
+                    .clicked()
+                {
+                    choice = Some(2);
+                }
+                if ui.button(tr(lang, "unsaved.cancel")).clicked() {
+                    choice = Some(3);
+                }
+            });
+        });
+
+    if !open || choice == Some(3) {
+        app.dialogs.pending_unsaved = None;
+        return;
+    }
+
+    match choice {
+        Some(1) => {
+            app.dialogs.pending_unsaved = None;
+            if matches!(app.tool, crate::app::EditorTool::Wire { .. }) {
+                app.finish_current_wire();
+            }
+            if app.save_project_current() {
+                app.execute_pending_unsaved_action(ctx, pending);
+            }
+        }
+        Some(2) => {
+            app.dialogs.pending_unsaved = None;
+            app.execute_pending_unsaved_action(ctx, pending);
+        }
+        _ => {}
+    }
 }
 
 /// 構造化エラーダイアログ（コピーボタン付き・握りつぶし防止）

@@ -110,6 +110,8 @@ pub struct LibEditorApp {
 
     // ダイアログ状態
     template_dialog_open: bool,
+    pending_close_confirm: bool,
+    allowed_to_close: bool,
     tmpl_dip_pins: usize,
     tmpl_dip_spacing_um: i32,
     tmpl_header_pins: usize,
@@ -167,6 +169,8 @@ impl LibEditorApp {
             draw_text_buf: "+".to_string(),
             draw_text_size_um: 1200,
             template_dialog_open: false,
+            pending_close_confirm: false,
+            allowed_to_close: false,
             tmpl_dip_pins: 16,
             tmpl_dip_spacing_um: 7620,
             tmpl_header_pins: 6,
@@ -263,7 +267,7 @@ impl LibEditorApp {
         }
     }
 
-    fn save_current_component(&mut self) {
+    fn save_current_component(&mut self) -> bool {
         self.sync_meta_before_save();
         if self.def.pins.is_empty() && self.def.parametric.is_none() {
             self.active_error = Some(
@@ -274,7 +278,7 @@ impl LibEditorApp {
                 )
                 .with_hint("ツールバーの「ピン追加 (P)」でピンを配置してから保存してください．"),
             );
-            return;
+            return false;
         }
         if self.def.variable_span && self.def.pins.len() != 2 {
             self.active_error = Some(
@@ -285,7 +289,7 @@ impl LibEditorApp {
                 )
                 .with_hint("可変スパン設定をオフにするか，ピンを2本に調整してください．"),
             );
-            return;
+            return false;
         }
 
         let cat = if self.category_folder.trim().is_empty() {
@@ -325,10 +329,12 @@ impl LibEditorApp {
                 self.status_message = format!(
                     "保存し library/component_list.txt へ登録しました: {rel_entry}（NihiPerfCAD 本体の「ライブラリ再読み込み」で即利用できます）"
                 );
+                true
             }
             Err(err) => {
                 self.logger.error("LibEditor", &err);
                 self.active_error = Some(err);
+                false
             }
         }
     }
@@ -594,6 +600,11 @@ impl LibEditorApp {
 
 impl eframe::App for LibEditorApp {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
+        if ctx.input(|i| i.viewport().close_requested()) && self.dirty && !self.allowed_to_close {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.pending_close_confirm = true;
+        }
+
         if self.settings.theme != self.last_theme {
             apply_theme(ctx, self.settings.theme);
             self.last_theme = self.settings.theme;
@@ -611,7 +622,8 @@ impl eframe::App for LibEditorApp {
             self.def.display_name(lang)
         )));
 
-        if self.active_error.is_none() && !self.template_dialog_open {
+        if self.active_error.is_none() && !self.template_dialog_open && !self.pending_close_confirm
+        {
             self.handle_shortcuts(ctx);
         }
 
@@ -925,6 +937,7 @@ impl eframe::App for LibEditorApp {
                 self.show_editor_canvas(ctx, ui);
             });
 
+        self.show_unsaved_close_dialog(ctx);
         self.show_template_dialog(ctx);
         self.show_error_dialog(ctx);
     }
@@ -959,10 +972,15 @@ impl LibEditorApp {
 
                         ui.label("ID:");
                         ui.horizontal(|ui| {
-                            ui.add(
-                                egui::TextEdit::singleline(&mut self.def.id)
-                                    .desired_width((field_w - 46.0).max(70.0)),
-                            );
+                            if ui
+                                .add(
+                                    egui::TextEdit::singleline(&mut self.def.id)
+                                        .desired_width((field_w - 46.0).max(70.0)),
+                                )
+                                .changed()
+                            {
+                                self.dirty = true;
+                            }
                             if ui
                                 .small_button("Sync")
                                 .on_hover_text("フォルダ名から自動設定")
@@ -973,15 +991,22 @@ impl LibEditorApp {
                                     self.category_folder.trim(),
                                     self.part_folder.trim()
                                 );
+                                self.dirty = true;
                             }
                         });
                         ui.end_row();
 
                         ui.label("Name (Base):")
                             .on_hover_text(tr(lang, "libed.name_en_hint"));
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.def.name).desired_width(field_w),
-                        );
+                        if ui
+                            .add(
+                                egui::TextEdit::singleline(&mut self.def.name)
+                                    .desired_width(field_w),
+                            )
+                            .changed()
+                        {
+                            self.dirty = true;
+                        }
                         ui.end_row();
 
                         ui.label("Name [ja]:")
@@ -996,15 +1021,21 @@ impl LibEditorApp {
                             } else {
                                 self.def.name_i18n.insert("ja".to_string(), name_ja);
                             }
+                            self.dirty = true;
                         }
                         ui.end_row();
 
                         ui.label("Category:");
                         ui.horizontal(|ui| {
-                            ui.add(
-                                egui::TextEdit::singleline(&mut self.def.category)
-                                    .desired_width((field_w - 38.0).max(70.0)),
-                            );
+                            if ui
+                                .add(
+                                    egui::TextEdit::singleline(&mut self.def.category)
+                                        .desired_width((field_w - 38.0).max(70.0)),
+                                )
+                                .changed()
+                            {
+                                self.dirty = true;
+                            }
                             egui::ComboBox::from_id_salt("libed_cat_preset")
                                 .selected_text("▼")
                                 .width(28.0)
@@ -1028,6 +1059,7 @@ impl LibEditorApp {
                                             .clicked()
                                         {
                                             self.def.category = preset.to_string();
+                                            self.dirty = true;
                                         }
                                     }
                                 });
@@ -1035,17 +1067,27 @@ impl LibEditorApp {
                         ui.end_row();
 
                         ui.label("Ref Prefix:");
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.def.ref_prefix)
-                                .desired_width(field_w),
-                        );
+                        if ui
+                            .add(
+                                egui::TextEdit::singleline(&mut self.def.ref_prefix)
+                                    .desired_width(field_w),
+                            )
+                            .changed()
+                        {
+                            self.dirty = true;
+                        }
                         ui.end_row();
 
                         ui.label("Value:");
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.def.default_value)
-                                .desired_width(field_w),
-                        );
+                        if ui
+                            .add(
+                                egui::TextEdit::singleline(&mut self.def.default_value)
+                                    .desired_width(field_w),
+                            )
+                            .changed()
+                        {
+                            self.dirty = true;
+                        }
                         ui.end_row();
 
                         ui.label("KiCad FP:");
@@ -2069,6 +2111,105 @@ impl LibEditorApp {
             self.status_message = "テンプレートを生成しました．".to_string();
         } else {
             self.template_dialog_open = open;
+        }
+    }
+
+    fn show_unsaved_close_dialog(&mut self, ctx: &Context) {
+        if !self.pending_close_confirm {
+            return;
+        }
+        let lang = self.settings.language;
+        let screen_rect = ctx.screen_rect();
+        egui::Area::new(egui::Id::new("libed_unsaved_backdrop"))
+            .order(egui::Order::Middle)
+            .fixed_pos(screen_rect.min)
+            .interactable(true)
+            .show(ctx, |ui| {
+                ui.allocate_response(screen_rect.size(), Sense::click());
+                ui.painter().rect_filled(
+                    screen_rect,
+                    CornerRadius::ZERO,
+                    Color32::from_rgba_unmultiplied(0, 0, 0, 120),
+                );
+            });
+
+        if ctx.input(|i| i.key_pressed(Key::Escape)) {
+            self.pending_close_confirm = false;
+            return;
+        }
+
+        let mut open = true;
+        let mut choice: Option<u8> = None;
+        Window::new(tr(lang, "unsaved.title"))
+            .id(egui::Id::new("libed_unsaved_confirm_dialog"))
+            .order(egui::Order::Foreground)
+            .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
+            .collapsible(false)
+            .resizable(false)
+            .open(&mut open)
+            .show(ctx, |ui| {
+                ui.set_min_width(360.0);
+                ui.add_space(4.0);
+                ui.label(RichText::new(tr(lang, "unsaved.msg_close")).size(14.0));
+                ui.add_space(6.0);
+                ui.label(
+                    RichText::new(self.def.display_name(lang).to_string())
+                        .monospace()
+                        .weak(),
+                );
+                ui.add_space(12.0);
+                ui.separator();
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    if ui
+                        .add(
+                            egui::Button::new(
+                                RichText::new(tr(lang, "unsaved.save_close"))
+                                    .strong()
+                                    .color(Color32::WHITE),
+                            )
+                            .fill(Color32::from_rgb(2, 132, 199)),
+                        )
+                        .clicked()
+                    {
+                        choice = Some(1);
+                    }
+                    if ui
+                        .add(
+                            egui::Button::new(
+                                RichText::new(tr(lang, "unsaved.dont_save"))
+                                    .color(Color32::from_rgb(239, 68, 68)),
+                            )
+                            .stroke(Stroke::new(1.0_f32, Color32::from_rgb(239, 68, 68))),
+                        )
+                        .clicked()
+                    {
+                        choice = Some(2);
+                    }
+                    if ui.button(tr(lang, "unsaved.cancel")).clicked() {
+                        choice = Some(3);
+                    }
+                });
+            });
+
+        if !open || choice == Some(3) {
+            self.pending_close_confirm = false;
+            return;
+        }
+        match choice {
+            Some(1) => {
+                self.pending_close_confirm = false;
+                if self.save_current_component() {
+                    self.allowed_to_close = true;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                }
+            }
+            Some(2) => {
+                self.pending_close_confirm = false;
+                self.allowed_to_close = true;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+            _ => {}
         }
     }
 

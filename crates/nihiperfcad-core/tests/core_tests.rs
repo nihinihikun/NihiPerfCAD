@@ -1203,3 +1203,43 @@ fn test_3d_viewer_renderer_and_multilang_library() {
         );
     }
 }
+
+#[test]
+fn test_command_history_dirty_tracking_across_undo_branch() {
+    let board = BoardDef::create_custom(
+        "test_board".to_string(),
+        "Test Board".to_string(),
+        10,
+        10,
+        2540,
+        BoardType::DoubleSidedPth,
+    );
+    let mut proj = Project::new("dirty_test", board);
+    let mut hist = CommandHistory::default();
+    assert!(!hist.is_dirty());
+
+    // 1回目の編集 -> 未保存
+    hist.execute(&mut proj, "rename1", |p| p.name = "v1".to_string());
+    assert!(hist.is_dirty());
+
+    // 保存 -> クリーン
+    hist.mark_saved();
+    assert!(!hist.is_dirty());
+
+    // Undo で保存前の状態へ戻ると未保存扱い
+    assert!(hist.undo(&mut proj).is_some());
+    assert!(hist.is_dirty());
+
+    // Redo で保存地点へ戻れば再びクリーン
+    assert!(hist.redo(&mut proj).is_some());
+    assert!(!hist.is_dirty());
+
+    // Undo した後に別分岐の編集をした場合，revision が一致しても未保存のままであること
+    assert!(hist.undo(&mut proj).is_some());
+    hist.execute(&mut proj, "rename2", |p| p.name = "v2_branch".to_string());
+    assert!(hist.is_dirty());
+
+    // 保存すればクリーンに戻る
+    hist.mark_saved();
+    assert!(!hist.is_dirty());
+}
