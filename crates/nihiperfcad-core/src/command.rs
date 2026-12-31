@@ -1,6 +1,7 @@
 use crate::library::LibraryManager;
 use crate::model::{
-    BoardText, ClipboardData, Coord, EntityId, PatternCut, PlacedComponent, Project, Via, Wire,
+    BoardText, ClipboardData, Coord, EntityId, PatternCut, PlacedComponent, Project, Rotation, Via,
+    Wire,
 };
 use std::collections::{HashMap, HashSet};
 
@@ -393,17 +394,255 @@ pub fn copy_selected(project: &Project, selection: &HashSet<EntityId>) -> Clipbo
     data
 }
 
+/// 選択オブジェクト群のグループ回転・反転に使う中心ピボットを算出する (Issue #11)
+/// 穴グリッド位相を崩さないよう，基板の穴がある場合はバウンディングボックス中心に最も近い穴座標を選ぶ
+pub fn selection_transform_pivot(
+    project: &Project,
+    library: &LibraryManager,
+    selection: &HashSet<EntityId>,
+    holes: &[Coord],
+) -> Option<Coord> {
+    let mut coords = Vec::new();
+    for c in &project.components {
+        if selection.contains(&EntityId::Component(c.uid)) {
+            if let Some(def) = library
+                .get_component(&c.component_id)
+                .or(c.snapshot.as_ref())
+            {
+                for (_, _, wp) in c.world_pins(def) {
+                    coords.push(wp);
+                }
+            } else {
+                coords.push(c.pos);
+                if let Some(end) = c.span_end {
+                    coords.push(end);
+                }
+            }
+        }
+    }
+    for w in &project.wires {
+        if selection.contains(&EntityId::Wire(w.uid)) {
+            coords.extend(w.points.iter().copied());
+        }
+    }
+    for v in &project.vias {
+        if selection.contains(&EntityId::Via(v.uid)) {
+            coords.push(v.pos);
+        }
+    }
+    for pc in &project.pattern_cuts {
+        if selection.contains(&EntityId::PatternCut(pc.uid)) {
+            coords.push(pc.pos);
+        }
+    }
+    for t in &project.texts {
+        if selection.contains(&EntityId::Text(t.uid)) {
+            coords.push(t.pos);
+        }
+    }
+    if coords.is_empty() {
+        return None;
+    }
+
+    let min_x = coords.iter().map(|c| c.x).min().unwrap_or(0);
+    let max_x = coords.iter().map(|c| c.x).max().unwrap_or(0);
+    let min_y = coords.iter().map(|c| c.y).min().unwrap_or(0);
+    let max_y = coords.iter().map(|c| c.y).max().unwrap_or(0);
+    let center = Coord::new((min_x + max_x) / 2, (min_y + max_y) / 2);
+
+    let pick_nearest = |candidates: &[Coord]| -> Option<Coord> {
+        candidates.iter().copied().min_by(|a, b| {
+            let da = ((a.x - center.x) as i64).pow(2) + ((a.y - center.y) as i64).pow(2);
+            let db = ((b.x - center.x) as i64).pow(2) + ((b.y - center.y) as i64).pow(2);
+            da.cmp(&db)
+                .then_with(|| a.x.cmp(&b.x))
+                .then_with(|| a.y.cmp(&b.y))
+        })
+    };
+
+    if !holes.is_empty() {
+        pick_nearest(holes)
+    } else {
+        pick_nearest(&coords)
+    }
+}
+
+/// 選択オブジェクト群を90°回転する (Issue #11)
+/// 複数選択時（または配線等を含む場合）は選択範囲全体の中心穴ピボットを軸にグループ丸ごと回転する
+pub fn rotate_selected(
+    project: &mut Project,
+    library: &LibraryManager,
+    selection: &HashSet<EntityId>,
+    cw: bool,
+    pivot_override: Option<Coord>,
+    holes: &[Coord],
+) -> bool {
+    if selection.is_empty() {
+        return false;
+    }
+    // 単一部品のみ選択時は部品自身を基準に回転（既存操作との互換維持）
+    if selection.len() == 1
+        && pivot_override.is_none()
+        && let Some(&EntityId::Component(uid)) = selection.iter().next()
+    {
+        if let Some(c) = project.components.iter_mut().find(|c| c.uid == uid) {
+            if cw {
+                c.rotate_cw_in_place();
+            } else {
+                c.rotate_ccw_in_place();
+            }
+            return true;
+        }
+        return false;
+    }
+
+    let Some(pivot) =
+        pivot_override.or_else(|| selection_transform_pivot(project, library, selection, holes))
+    else {
+        return false;
+    };
+    let rot_step = if cw {
+        Rotation::Deg90
+    } else {
+        Rotation::Deg270
+    };
+    let rot_pt = |p: Coord| -> Coord { pivot.add(p.sub(pivot).rotate_cw(rot_step)) };
+
+    let mut changed = false;
+    for c in &mut project.components {
+        if selection.contains(&EntityId::Component(c.uid)) {
+            c.pos = rot_pt(c.pos);
+            if let Some(end) = c.span_end {
+                c.span_end = Some(rot_pt(end));
+            } else {
+                c.rotation = if cw {
+                    c.rotation.cw()
+                } else {
+                    c.rotation.ccw()
+                };
+            }
+            c.label_offset = c.label_offset.rotate_cw(rot_step);
+            changed = true;
+        }
+    }
+    for w in &mut project.wires {
+        if selection.contains(&EntityId::Wire(w.uid)) {
+            for pt in &mut w.points {
+                *pt = rot_pt(*pt);
+            }
+            changed = true;
+        }
+    }
+    for v in &mut project.vias {
+        if selection.contains(&EntityId::Via(v.uid)) {
+            v.pos = rot_pt(v.pos);
+            changed = true;
+        }
+    }
+    for pc in &mut project.pattern_cuts {
+        if selection.contains(&EntityId::PatternCut(pc.uid)) {
+            pc.pos = rot_pt(pc.pos);
+            changed = true;
+        }
+    }
+    for t in &mut project.texts {
+        if selection.contains(&EntityId::Text(t.uid)) {
+            t.pos = rot_pt(t.pos);
+            t.rotation = if cw {
+                t.rotation.cw()
+            } else {
+                t.rotation.ccw()
+            };
+            changed = true;
+        }
+    }
+    changed
+}
+
+/// 選択オブジェクト群を左右ミラー反転する (Issue #11)
+/// 複数選択時は選択範囲全体の中心穴X軸を基準にグループ丸ごと反転する
+pub fn mirror_selected_x(
+    project: &mut Project,
+    library: &LibraryManager,
+    selection: &HashSet<EntityId>,
+    pivot_x_override: Option<i32>,
+    holes: &[Coord],
+) -> bool {
+    if selection.is_empty() {
+        return false;
+    }
+    if selection.len() == 1
+        && pivot_x_override.is_none()
+        && let Some(&EntityId::Component(uid)) = selection.iter().next()
+    {
+        if let Some(c) = project.components.iter_mut().find(|c| c.uid == uid) {
+            c.mirror_x_in_place();
+            return true;
+        }
+        return false;
+    }
+
+    let Some(ax) = pivot_x_override
+        .or_else(|| selection_transform_pivot(project, library, selection, holes).map(|p| p.x))
+    else {
+        return false;
+    };
+    let mir_pt = |p: Coord| -> Coord { Coord::new(ax - (p.x - ax), p.y) };
+
+    let mut changed = false;
+    for c in &mut project.components {
+        if selection.contains(&EntityId::Component(c.uid)) {
+            c.pos = mir_pt(c.pos);
+            if let Some(end) = c.span_end {
+                c.span_end = Some(mir_pt(end));
+            } else {
+                c.mirrored = !c.mirrored;
+                c.rotation = c.rotation.mirror_x();
+            }
+            c.label_offset = c.label_offset.mirror_x();
+            changed = true;
+        }
+    }
+    for w in &mut project.wires {
+        if selection.contains(&EntityId::Wire(w.uid)) {
+            for pt in &mut w.points {
+                *pt = mir_pt(*pt);
+            }
+            changed = true;
+        }
+    }
+    for v in &mut project.vias {
+        if selection.contains(&EntityId::Via(v.uid)) {
+            v.pos = mir_pt(v.pos);
+            changed = true;
+        }
+    }
+    for pc in &mut project.pattern_cuts {
+        if selection.contains(&EntityId::PatternCut(pc.uid)) {
+            pc.pos = mir_pt(pc.pos);
+            changed = true;
+        }
+    }
+    for t in &mut project.texts {
+        if selection.contains(&EntityId::Text(t.uid)) {
+            t.pos = mir_pt(t.pos);
+            changed = true;
+        }
+    }
+    changed
+}
+
 /// クリップボード全体（部品・配線・ビア・カット・テキスト）をアンカー中心に90°回転する (Issue #5)
 pub fn rotate_clipboard(clipboard: &mut ClipboardData, cw: bool) {
     let anchor = clipboard.anchor;
+    let rot_step = if cw {
+        Rotation::Deg90
+    } else {
+        Rotation::Deg270
+    };
     let rot_pt = |p: Coord| -> Coord {
         let rel = p.sub(anchor);
-        let r = if cw {
-            Coord::new(-rel.y, rel.x)
-        } else {
-            Coord::new(rel.y, -rel.x)
-        };
-        anchor.add(r)
+        anchor.add(rel.rotate_cw(rot_step))
     };
     for c in &mut clipboard.components {
         c.pos = rot_pt(c.pos);
@@ -416,6 +655,7 @@ pub fn rotate_clipboard(clipboard: &mut ClipboardData, cw: bool) {
                 c.rotation.ccw()
             };
         }
+        c.label_offset = c.label_offset.rotate_cw(rot_step);
     }
     for w in &mut clipboard.wires {
         for pt in &mut w.points {
@@ -461,7 +701,9 @@ pub fn mirror_clipboard_x(clipboard: &mut ClipboardData) {
             c.span_end = Some(mir_pt(end));
         } else {
             c.mirrored = !c.mirrored;
+            c.rotation = c.rotation.mirror_x();
         }
+        c.label_offset = c.label_offset.mirror_x();
     }
     for w in &mut clipboard.wires {
         for pt in &mut w.points {

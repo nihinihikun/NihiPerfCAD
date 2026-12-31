@@ -12,8 +12,8 @@ use nihiperfcad_core::agent_api::{
 };
 use nihiperfcad_core::command::{
     CommandHistory, DeleteFilter, copy_selected, delete_selected, delete_wire_segment,
-    delete_wire_vertex, drag_move_selected, mirror_clipboard_x, move_selected, paste_clipboard,
-    rotate_clipboard, set_clipboard_side,
+    delete_wire_vertex, drag_move_selected, mirror_clipboard_x, mirror_selected_x, move_selected,
+    paste_clipboard, rotate_clipboard, rotate_selected, set_clipboard_side,
 };
 use nihiperfcad_core::config::{AppSettings, RootPaths, ThemeMode};
 use nihiperfcad_core::error::{AppError, AppLogger};
@@ -982,6 +982,83 @@ impl NihiPerfCadApp {
         });
     }
 
+    /// 指定プロジェクト状態で選択オブジェクト（自由配置OFF）がすべて基板穴に収まるか検証する
+    fn validate_selection_holes(
+        project: &Project,
+        library: &LibraryManager,
+        selection: &HashSet<EntityId>,
+        holes: &[Coord],
+    ) -> bool {
+        for c in &project.components {
+            if selection.contains(&EntityId::Component(c.uid))
+                && !c.free_placement
+                && let Some(def) = library
+                    .get_component(&c.component_id)
+                    .or(c.snapshot.as_ref())
+                && !BoardDef::validate_component_on_holes(c, def, holes)
+            {
+                return false;
+            }
+        }
+        for w in &project.wires {
+            if selection.contains(&EntityId::Wire(w.uid))
+                && !w.free_placement
+                && !BoardDef::validate_wire_on_holes(w, holes)
+            {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// グループ回転・反転後に穴から外れた場合，全選択要素を一括で穴へ収める最小並進シフトを探す
+    fn find_group_hole_fit_shift(
+        trial: &Project,
+        library: &LibraryManager,
+        selection: &HashSet<EntityId>,
+        board: &BoardDef,
+        holes: &[Coord],
+    ) -> Option<Coord> {
+        if Self::validate_selection_holes(trial, library, selection, holes) {
+            return Some(Coord::ZERO);
+        }
+        // 単一固定部品なら既存の最近傍穴スナップも試す
+        if selection.len() == 1
+            && let Some(&EntityId::Component(uid)) = selection.iter().next()
+            && let Some(c) = trial.components.iter().find(|c| c.uid == uid)
+            && !c.free_placement
+            && let Some(def) = library
+                .get_component(&c.component_id)
+                .or(c.snapshot.as_ref())
+            && !def.variable_span
+            && let Some(snapped) = board.snap_component_pos_to_holes(c, def, c.pos, holes)
+        {
+            return Some(snapped.sub(c.pos));
+        }
+
+        let px = board.pitch_x_um.max(100);
+        let py = board.pitch_y_um.max(100);
+        let mut offsets: Vec<(i32, i32, i32)> = Vec::new();
+        for dy in -3..=3 {
+            for dx in -3..=3 {
+                if dx == 0 && dy == 0 {
+                    continue;
+                }
+                offsets.push((dx * dx + dy * dy, dx, dy));
+            }
+        }
+        offsets.sort_by_key(|&(d2, dx, dy)| (d2, dx.abs(), dy.abs()));
+        for (_, dx, dy) in offsets {
+            let delta = Coord::new(dx * px, dy * py);
+            let mut shifted = trial.clone();
+            move_selected(&mut shifted, selection, delta);
+            if Self::validate_selection_holes(&shifted, library, selection, holes) {
+                return Some(delta);
+            }
+        }
+        None
+    }
+
     pub fn rotate_action(&mut self, cw: bool) {
         if let EditorTool::PlaceComponent { rotation, .. } = &mut self.tool {
             *rotation = if cw { rotation.cw() } else { rotation.ccw() };
@@ -1004,52 +1081,48 @@ impl NihiPerfCadApp {
         let label = if cw { "右90°回転" } else { "左90°回転" };
         let board = self.current_board();
         let holes = board.hole_positions();
-        let lib = &self.library;
-        let mut rejected_any = false;
-        self.history.execute(&mut self.project, label, |p| {
-            for c in &mut p.components {
-                if sel.contains(&EntityId::Component(c.uid)) {
-                    let before = c.clone();
-                    if cw {
-                        c.rotate_cw_in_place();
-                    } else {
-                        c.rotate_ccw_in_place();
-                    }
-                    if !c.free_placement
-                        && let Some(def) =
-                            lib.get_component(&c.component_id).or(c.snapshot.as_ref())
-                        && !BoardDef::validate_component_on_holes(c, def, &holes)
-                    {
-                        if !def.variable_span
-                            && let Some(snapped) =
-                                board.snap_component_pos_to_holes(c, def, c.pos, &holes)
-                        {
-                            c.pos = snapped;
-                        } else {
-                            *c = before;
-                            rejected_any = true;
-                        }
-                    }
-                }
-            }
-            for t in &mut p.texts {
-                if sel.contains(&EntityId::Text(t.uid)) {
-                    t.rotation = if cw {
-                        t.rotation.cw()
-                    } else {
-                        t.rotation.ccw()
-                    };
-                }
-            }
-        });
-        self.mark_modified();
-        if rejected_any {
-            self.status_message =
-                "回転後に一部のピンが基板の穴から外れるため回転できません（右クリックで自由配置を有効にできます）．"
-                    .to_string();
-        } else {
-            self.status_message = format!("選択オブジェクトを{label}しました．");
+
+        let mut trial = self.project.clone();
+        if !rotate_selected(&mut trial, &self.library, &sel, cw, None, &holes) {
+            return;
         }
+        let Some(shift) =
+            Self::find_group_hole_fit_shift(&trial, &self.library, &sel, &board, &holes)
+        else {
+            self.status_message =
+                "回転後に一部のピン・配線が基板の穴から外れるため回転できません（右クリックで自由配置を有効にできます）．"
+                    .to_string();
+            return;
+        };
+        if shift != Coord::ZERO {
+            move_selected(&mut trial, &sel, shift);
+        }
+
+        // Move / Drag の移動途中であれば現在のプロジェクトを直接更新（確定時に1回のUndoへ統合）
+        let in_interactive_move = matches!(
+            self.tool,
+            EditorTool::Move {
+                anchor: Some(_),
+                ..
+            } | EditorTool::Drag {
+                anchor: Some(_),
+                ..
+            }
+        );
+        if in_interactive_move {
+            self.project = trial;
+            self.recompute_analysis();
+        } else {
+            let before = self.project.clone();
+            self.project = trial;
+            self.history.record_snapshot(label, before, &self.project);
+            self.mark_modified();
+        }
+        self.status_message = if sel.len() > 1 {
+            format!("選択範囲（{} 件）をまとめて{label}しました．", sel.len())
+        } else {
+            format!("選択オブジェクトを{label}しました．")
+        };
     }
 
     /// 選択中または配置中の部品・配線の実装面を明示的に「表面(F)」または「裏面(B)」へ設定する
@@ -1133,40 +1206,51 @@ impl NihiPerfCadApp {
         let sel = self.selection.clone();
         let board = self.current_board();
         let holes = board.hole_positions();
-        let lib = &self.library;
-        let mut rejected_any = false;
-        self.history
-            .execute(&mut self.project, "左右ミラー反転", |p| {
-                for c in &mut p.components {
-                    if sel.contains(&EntityId::Component(c.uid)) {
-                        let before = c.clone();
-                        c.mirror_x_in_place();
-                        if !c.free_placement
-                            && let Some(def) =
-                                lib.get_component(&c.component_id).or(c.snapshot.as_ref())
-                            && !BoardDef::validate_component_on_holes(c, def, &holes)
-                        {
-                            if !def.variable_span
-                                && let Some(snapped) =
-                                    board.snap_component_pos_to_holes(c, def, c.pos, &holes)
-                            {
-                                c.pos = snapped;
-                            } else {
-                                *c = before;
-                                rejected_any = true;
-                            }
-                        }
-                    }
-                }
-            });
-        self.mark_modified();
-        if rejected_any {
-            self.status_message =
-                "反転後にピンが基板の穴から外れるためミラー反転できません（右クリックで自由配置を有効にできます）．"
-                    .to_string();
-        } else {
-            self.status_message = "選択部品を左右ミラー反転しました．".to_string();
+
+        let mut trial = self.project.clone();
+        if !mirror_selected_x(&mut trial, &self.library, &sel, None, &holes) {
+            return;
         }
+        let Some(shift) =
+            Self::find_group_hole_fit_shift(&trial, &self.library, &sel, &board, &holes)
+        else {
+            self.status_message =
+                "反転後に一部のピン・配線が基板の穴から外れるためミラー反転できません（右クリックで自由配置を有効にできます）．"
+                    .to_string();
+            return;
+        };
+        if shift != Coord::ZERO {
+            move_selected(&mut trial, &sel, shift);
+        }
+
+        let in_interactive_move = matches!(
+            self.tool,
+            EditorTool::Move {
+                anchor: Some(_),
+                ..
+            } | EditorTool::Drag {
+                anchor: Some(_),
+                ..
+            }
+        );
+        if in_interactive_move {
+            self.project = trial;
+            self.recompute_analysis();
+        } else {
+            let before = self.project.clone();
+            self.project = trial;
+            self.history
+                .record_snapshot("左右ミラー反転", before, &self.project);
+            self.mark_modified();
+        }
+        self.status_message = if sel.len() > 1 {
+            format!(
+                "選択範囲（{} 件）をまとめて左右ミラー反転しました．",
+                sel.len()
+            )
+        } else {
+            "選択オブジェクトを左右ミラー反転しました．".to_string()
+        };
     }
 
     pub fn copy_selection_to_clipboard(&mut self) {

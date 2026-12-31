@@ -1424,3 +1424,277 @@ fn test_issues_2_3_5_7_8_9_visual_and_wire_editing() {
     let scene = build_scene_3d(&cross_proj, &board, &lib, &settings, &opts3d);
     assert!(scene.total_triangles() > 200);
 }
+
+#[test]
+fn test_issues_11_and_12_group_rotation_mirror_and_jst_3d() {
+    use nihiperfcad_core::command::{
+        mirror_selected_x, rotate_selected, selection_transform_pivot,
+    };
+    use nihiperfcad_core::export3d::{Export3DOptions, build_scene_3d};
+    use nihiperfcad_core::model::{BoardDef, Via};
+
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let workspace_root = manifest_dir
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let roots = RootPaths::from_root(workspace_root);
+    let mut logger = AppLogger::new(None);
+    let lib = LibraryManager::load_from_root(&roots, &mut logger);
+    let board = lib
+        .get_board("akizuki_ae_c_th")
+        .expect("board should exist")
+        .clone();
+    let holes = board.hole_positions();
+    let g = &board.hole_grids[0];
+    let hole = |col: i32, row: i32| -> Coord {
+        Coord::new(
+            g.origin_x_um + col * g.pitch_x_um,
+            g.origin_y_um + row * g.pitch_y_um,
+        )
+    };
+
+    // Issue #11 再現構成: 3部品（縦1P, 横2P, 縦1P）＋接続配線＋ビア
+    let mut proj = Project::new("group_rot", board.clone());
+    let c1_uid = proj.alloc_uid();
+    proj.components.push(PlacedComponent {
+        uid: c1_uid,
+        component_id: "capacitor/ceramic_5mm".to_string(),
+        ref_des: "C1".to_string(),
+        value: "1000pF".to_string(),
+        pos: hole(10, 6),
+        rotation: Rotation::Deg0,
+        side: Side::Top,
+        mirrored: false,
+        span_end: Some(hole(10, 7)),
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: None,
+    });
+    let c2_uid = proj.alloc_uid();
+    proj.components.push(PlacedComponent {
+        uid: c2_uid,
+        component_id: "capacitor/ceramic_5mm".to_string(),
+        ref_des: "C4".to_string(),
+        value: "0.1uF".to_string(),
+        pos: hole(11, 6),
+        rotation: Rotation::Deg0,
+        side: Side::Top,
+        mirrored: false,
+        span_end: Some(hole(13, 6)),
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: None,
+    });
+    let r1_uid = proj.alloc_uid();
+    proj.components.push(PlacedComponent {
+        uid: r1_uid,
+        component_id: "resistor/axial_1_4w".to_string(),
+        ref_des: "R11".to_string(),
+        value: "47k".to_string(),
+        pos: hole(14, 6),
+        rotation: Rotation::Deg0,
+        side: Side::Top,
+        mirrored: false,
+        span_end: Some(hole(14, 7)),
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: None,
+    });
+    let w1_uid = proj.alloc_uid();
+    proj.wires.push(Wire {
+        uid: w1_uid,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(10, 6), hole(11, 6)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    let v1_uid = proj.alloc_uid();
+    proj.vias.push(Via {
+        uid: v1_uid,
+        pos: hole(13, 6),
+        drill_um: 900,
+        pad_um: 1700,
+    });
+
+    let mut sel = HashSet::new();
+    sel.insert(EntityId::Component(c1_uid));
+    sel.insert(EntityId::Component(c2_uid));
+    sel.insert(EntityId::Component(r1_uid));
+    sel.insert(EntityId::Wire(w1_uid));
+    sel.insert(EntityId::Via(v1_uid));
+
+    let before_c1_pos = proj.components[0].pos;
+    let before_c2_pos = proj.components[1].pos;
+    let before_r1_pos = proj.components[2].pos;
+    let rel_c1_to_r1_before = before_r1_pos.sub(before_c1_pos);
+
+    let pivot = selection_transform_pivot(&proj, &lib, &sel, &holes).expect("pivot");
+    assert!(holes.contains(&pivot), "ピボットは基板の穴上にあるべき");
+
+    assert!(rotate_selected(
+        &mut proj,
+        &lib,
+        &sel,
+        true,
+        Some(pivot),
+        &holes
+    ));
+
+    // 全選択部品・配線が穴に収まり，相対位置ベクトルも90°回転していること
+    for c in &proj.components {
+        let def = lib.get_component(&c.component_id).unwrap();
+        assert!(
+            BoardDef::validate_component_on_holes(c, def, &holes),
+            "回転後の部品 {} が基板穴上にあるべき",
+            c.ref_des
+        );
+    }
+    assert!(BoardDef::validate_wire_on_holes(&proj.wires[0], &holes));
+
+    let rel_c1_to_r1_after = proj.components[2].pos.sub(proj.components[0].pos);
+    assert_eq!(
+        rel_c1_to_r1_after,
+        rel_c1_to_r1_before.rotate_cw(Rotation::Deg90),
+        "選択範囲まるごと90°回転し，部品間の相対配置が保持されるべき"
+    );
+    // 配線端点もC1とC2の新しいピン位置に一致し続けること
+    assert_eq!(proj.wires[0].points[0], proj.components[0].pos);
+    assert_eq!(proj.wires[0].points[1], proj.components[1].pos);
+    assert_eq!(proj.vias[0].pos, proj.components[1].span_end.unwrap());
+
+    // 残り3回（計4回）回転で完全一致に戻ること
+    for _ in 0..3 {
+        assert!(rotate_selected(
+            &mut proj,
+            &lib,
+            &sel,
+            true,
+            Some(pivot),
+            &holes
+        ));
+    }
+    assert_eq!(proj.components[0].pos, before_c1_pos);
+    assert_eq!(proj.components[1].pos, before_c2_pos);
+    assert_eq!(proj.components[2].pos, before_r1_pos);
+
+    // 90°回転済み固定部品（JST XH 横型）に対する左右ミラー反転の厳密ワールド座標一致検証
+    let mut mproj = Project::new("mirror_test", board.clone());
+    let j_uid = mproj.alloc_uid();
+    mproj.components.push(PlacedComponent {
+        uid: j_uid,
+        component_id: "connector/jst_xh_3p_ra".to_string(),
+        ref_des: "J1".to_string(),
+        value: "JST_XH_3P_RA".to_string(),
+        pos: hole(10, 6),
+        rotation: Rotation::Deg90,
+        side: Side::Top,
+        mirrored: false,
+        span_end: None,
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: None,
+    });
+    let mw_uid = mproj.alloc_uid();
+    mproj.wires.push(Wire {
+        uid: mw_uid,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(10, 6), hole(10, 8)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    let mut msel = HashSet::new();
+    msel.insert(EntityId::Component(j_uid));
+    msel.insert(EntityId::Wire(mw_uid));
+
+    let jdef = lib.get_component("connector/jst_xh_3p_ra").unwrap();
+    let pins_before: Vec<Coord> = mproj.components[0]
+        .world_pins(jdef)
+        .into_iter()
+        .map(|(_, _, p)| p)
+        .collect();
+    let ax = hole(12, 6).x;
+    assert!(mirror_selected_x(&mut mproj, &lib, &msel, Some(ax), &holes));
+    let pins_after: Vec<Coord> = mproj.components[0]
+        .world_pins(jdef)
+        .into_iter()
+        .map(|(_, _, p)| p)
+        .collect();
+    for (pb, pa) in pins_before.iter().zip(pins_after.iter()) {
+        assert_eq!(
+            *pa,
+            Coord::new(2 * ax - pb.x, pb.y),
+            "90°回転済み部品の左右ミラー反転はワールドX反転と厳密一致すべき"
+        );
+    }
+
+    // Issue #12: JST XH / XA（縦型・横型）および L字ピンヘッダの専用3Dモデル生成検証
+    let settings = AppSettings::default();
+    let opts_comp_only = Export3DOptions {
+        include_wires: false,
+        include_solder_fillets: false,
+        ..Default::default()
+    };
+
+    let empty_proj = Project::new("empty", board.clone());
+    let base_tris =
+        build_scene_3d(&empty_proj, &board, &lib, &settings, &opts_comp_only).total_triangles();
+
+    let mut xh_ra_proj = Project::new("xh_ra_only", board.clone());
+    let uid_ra = xh_ra_proj.alloc_uid();
+    xh_ra_proj.components.push(PlacedComponent {
+        uid: uid_ra,
+        component_id: "connector/jst_xh_3p_ra".to_string(),
+        ref_des: "J1".to_string(),
+        value: "JST_XH_3P_RA".to_string(),
+        pos: hole(6, 5),
+        rotation: Rotation::Deg0,
+        side: Side::Top,
+        mirrored: false,
+        span_end: None,
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: None,
+    });
+    let scene_ra = build_scene_3d(&xh_ra_proj, &board, &lib, &settings, &opts_comp_only);
+    let added_tris = scene_ra.total_triangles().saturating_sub(base_tris);
+    // 豆腐フォールバック(約36 tris)ではなく，中空シュラウド＋スリット＋L字ピン＋先端テーパ形状を持つこと
+    assert!(
+        added_tris > 220,
+        "横型JST XHの3Dモデルが専用精密メッシュとして生成されるべき (added={added_tris})"
+    );
+    // 全高が実寸(5.75mm + 板厚半分0.8mm = 約6.55mm)付近に収まること
+    assert!(
+        scene_ra.bounds_max[2] > 5.8 && scene_ra.bounds_max[2] < 7.5,
+        "横型JST XHの高さが実寸準拠であるべき (z_max={})",
+        scene_ra.bounds_max[2]
+    );
+}
