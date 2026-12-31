@@ -103,7 +103,7 @@ Architecture: ${DEB_ARCH}
 Installed-Size: ${INSTALLED_KB}
 Depends: libc6, libgtk-3-0 | libgtk-3-0t64, libx11-6, libxcb1, libxkbcommon0, libgl1
 Recommends: fonts-noto-cjk
-Maintainer: NihiPerfCAD Contributors <noreply@github.com>
+Maintainer: nihinihikun <107825036+nihinihikun@users.noreply.github.com>
 Description: Universal perfboard layout, wiring, and 3D CAD editor
  NihiPerfCAD is a Rust-based KiCad-style perfboard CAD editor featuring a
  real-time 3D viewer, GLB/OBJ/STL/VRML 3D export, 1:1 scale PDF export with

@@ -32,7 +32,7 @@ jobs:
             os: windows-11-arm
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -62,7 +62,7 @@ jobs:
             .\packaging\windows\build_release.ps1 -Target ${{ matrix.target }} -ArchLabel ${{ matrix.arch }}
           }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: release-windows-${{ matrix.arch }}
           path: |
@@ -78,13 +78,13 @@ jobs:
         include:
           - arch: arm64
             target: aarch64-apple-darwin
-            os: macos-14
+            os: macos-latest
           - arch: x64
             target: x86_64-apple-darwin
-            os: macos-14
+            os: macos-latest
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -107,7 +107,7 @@ jobs:
             ./packaging/macos/build_dmg.sh --target "${{ matrix.target }}" --arch "${{ matrix.arch }}"
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: release-macos-${{ matrix.arch }}
           path: |
@@ -131,7 +131,7 @@ jobs:
             os: ubuntu-24.04-arm
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Install Linux build dependencies
         run: |
@@ -162,7 +162,7 @@ jobs:
             ./packaging/linux/build_packages.sh --target "${{ matrix.target }}" --arch "${{ matrix.arch }}" --deb-arch "${{ matrix.deb_arch }}"
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: release-linux-${{ matrix.arch }}
           path: |
@@ -175,7 +175,7 @@ jobs:
     needs: [build-windows, build-macos, build-linux]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           path: release-assets
           merge-multiple: true

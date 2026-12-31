@@ -13,7 +13,7 @@ jobs:
     name: Format Check
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
@@ -28,14 +28,14 @@ jobs:
           - name: Windows x64
             os: windows-latest
           - name: macOS Apple Silicon (ARM64)
-            os: macos-14
+            os: macos-latest
           - name: Linux x64
             os: ubuntu-24.04
           - name: Linux ARM64
             os: ubuntu-24.04-arm
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Install Linux GUI / GTK / X11 dependencies
         if: runner.os == 'Linux'
