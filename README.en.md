@@ -37,6 +37,16 @@
 
 ---
 
+## Quick Start
+
+1. **Download & Launch**: Grab the installer or portable archive for your OS from [GitHub Releases](https://github.com/nihinihikun/NihiPerfCAD/releases) (Windows `.exe`/`.zip`, macOS `.dmg`, Linux `.deb`/`.tar.gz`), install or extract it, and launch `NihiPerfCAD`.
+2. **Choose a Perfboard**: Open the left **Boards** tab and click one of the 18 built-in boards (Akizuki Type-A/B/C/D, breadboard pattern, stripboard, etc.).
+3. **Place & Adjust Components**: Press `A` (or use the **Parts** tab) to search and click to place components. **Left-drag** to move, `R` to rotate, `F` / `B` for Top / Bottom mounting, and **drag a lead end** to stretch axial resistors/capacitors/diodes (right-click → **Enable Free Placement Mode** when off-hole placement is needed).
+4. **Route Wires & Check Live DRC**: Press `X` to enter Wire mode (`Tab` flips side; `1` Tinned / `2` Enamel / `3` Jumper). Press `V` to flip between Top and Bottom Mirrored Solder View, and verify shorts or overlaps live in the right **Net/DRC** tab.
+5. **Inspect in 3D & Export**: Press `Alt+3` to open the **Real-Time 3D Viewer**, then use **File → Export Image / 1:1 PDF / 3D / BOM** to export combined Top & Bottom 1:1 scale PDFs, PNG/SVG, BOM CSV, or GLB/OBJ/STL/VRML 3D models.
+
+---
+
 ## User Manuals (PDF / Markdown)
 
 | Language | PDF Manual (Print / Offline) | Markdown |
