@@ -1,4 +1,7 @@
-use crate::app::{ComponentSpanDrag, DirectDragMove, EditorTool, NihiPerfCadApp, WireVertexDrag};
+use crate::app::{
+    ComponentSpanDrag, DirectDragMove, EditorTool, LongPressState, NihiPerfCadApp,
+    SelectOtherPopupState, WireVertexDrag,
+};
 use crate::theme::{CanvasPalette, rgba_to_color32, with_alpha_scale};
 use egui::{
     Align2, Color32, Context, CornerRadius, CursorIcon, FontId, Key, Painter, PointerButton, Pos2,
@@ -11,6 +14,18 @@ use nihiperfcad_core::model::{
     Project, RectUm, Rotation, Side, SnapMode, WireKind, col_index_to_letters,
 };
 use nihiperfcad_core::netlist::{DrcSeverity, point_to_segment_dist};
+use nihiperfcad_core::visual::{
+    ceramic_cap_marking, compute_wire_layout_2d, is_ceramic_capacitor, is_color_coded_resistor,
+    is_vertical_axial, led_color_from_value, resistor_color_bands,
+};
+use std::collections::{HashMap, HashSet};
+use std::time::Instant;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DeleteHoverTarget {
+    WireSegment(u64, usize),
+    Entity(EntityId),
+}
 
 /// 2D CAD キャンバスのカメラ・表示状態
 #[derive(Debug, Clone)]
@@ -143,10 +158,33 @@ pub fn show_canvas(app: &mut NihiPerfCadApp, ctx: &Context, ui: &mut Ui) {
     let raw_world = pointer_pos.map(|p| app.canvas.screen_to_world(p, rect, board_bounds));
     let snapped_world = raw_world.map(|w| board.snap_coord(w, app.snap_mode));
     app.cursor_world = snapped_world;
+    let shift_down = ctx.input(|i| i.modifiers.shift);
 
-    // ツール・ホバー状態に応じたシステムカーソル切り替え
-    let hovered_delete_target = if matches!(app.tool, EditorTool::Delete) {
+    // 2Dホバー中エンティティ（ホバーディミング用 / Issue #9）
+    app.hovered_entity = if response.hovered()
+        && app.select_other_popup.is_none()
+        && matches!(
+            app.tool,
+            EditorTool::Select
+                | EditorTool::Delete
+                | EditorTool::Move { .. }
+                | EditorTool::Drag { .. }
+        ) {
         raw_world.and_then(|rw| hit_test_entity(app, rw))
+    } else {
+        None
+    };
+
+    // ハサミ削除モードのホバー対象（通常は配線1セグメント単位，Shift押下時は配線丸ごと / Issue #8）
+    let hovered_delete_target: Option<DeleteHoverTarget> = if matches!(app.tool, EditorTool::Delete)
+    {
+        raw_world.and_then(|rw| {
+            if !shift_down && let Some((wuid, seg_idx)) = hit_test_wire_segment(app, rw) {
+                Some(DeleteHoverTarget::WireSegment(wuid, seg_idx))
+            } else {
+                hit_test_entity(app, rw).map(DeleteHoverTarget::Entity)
+            }
+        })
     } else {
         None
     };
@@ -179,15 +217,19 @@ pub fn show_canvas(app: &mut NihiPerfCadApp, ctx: &Context, ui: &mut Ui) {
         }
     }
 
-    // 選択モードでの右クリック時：カーソル下の部品/配線が未選択なら自動選択して即座に個別メニューを出せるようにする
-    if matches!(app.tool, EditorTool::Select)
-        && response.clicked_by(PointerButton::Secondary)
-        && let Some(rw) = raw_world
-        && let Some(hit) = hit_test_entity(app, rw)
-        && !app.selection.contains(&hit)
-    {
-        app.selection.clear();
-        app.selection.insert(hit);
+    // 選択モードでの右クリック時：クリック座標を記憶し，カーソル下の部品/配線が未選択なら自動選択
+    if matches!(app.tool, EditorTool::Select) && response.clicked_by(PointerButton::Secondary) {
+        app.last_context_click_world = raw_world;
+        app.long_press = None;
+        app.select_other_popup = None;
+        if let Some(rw) = raw_world
+            && let Some(hit) = hit_test_entity(app, rw)
+            && !app.selection.contains(&hit)
+        {
+            app.selection.clear();
+            app.selection.insert(hit);
+            app.highlighted_net = find_net_at(app, hit, rw);
+        }
     }
 
     // ツール操作処理
@@ -204,6 +246,8 @@ pub fn show_canvas(app: &mut NihiPerfCadApp, ctx: &Context, ui: &mut Ui) {
             raw_world,
             snapped_world,
         );
+    } else {
+        app.long_press = None;
     }
 
     // =========================================================================
@@ -238,7 +282,7 @@ pub fn show_canvas(app: &mut NihiPerfCadApp, ctx: &Context, ui: &mut Ui) {
         draw_ratsnest(app, &painter, rect, board_bounds);
     }
 
-    draw_wires(app, &painter, rect, board_bounds);
+    draw_wires(app, &painter, rect, &board, board_bounds);
     draw_vias(app, &painter, rect, board_bounds);
     draw_components(
         app,
@@ -255,9 +299,23 @@ pub fn show_canvas(app: &mut NihiPerfCadApp, ctx: &Context, ui: &mut Ui) {
         draw_drc_markers(app, &painter, rect, board_bounds);
     }
 
-    // ハサミ削除モード時のホバー対象赤ハイライト
+    // 長押し候補ポップアップでホバー中の対象を強調プレビュー (Issue #6)
+    if let Some(pop_hl) = app.select_other_popup.as_ref().and_then(|p| p.hovered) {
+        draw_candidate_hover_highlight(app, &painter, rect, board_bounds, pop_hl);
+    }
+
+    // ハサミ削除モード時のホバー対象赤ハイライト（セグメント単位 / 全体）
     if let Some(target) = hovered_delete_target {
         draw_delete_hover_highlight(app, &painter, rect, board_bounds, target);
+    }
+
+    // 左クリック長押し進行インジケータ（Fusion 360 風円弧プログレス / Issue #6）
+    if let Some(lp) = &app.long_press {
+        let elapsed = lp.start_time.elapsed().as_secs_f32();
+        if elapsed >= 0.10 {
+            let frac = ((elapsed - 0.10) / 0.28).clamp(0.0, 1.0);
+            draw_long_press_ring(&painter, lp.start_screen, frac);
+        }
     }
 
     draw_tool_overlays(
@@ -318,6 +376,9 @@ pub fn show_canvas(app: &mut NihiPerfCadApp, ctx: &Context, ui: &mut Ui) {
         );
         painter.galley(box_rect.min + Vec2::new(8.0, 4.0), galley, Color32::WHITE);
     }
+
+    // 左クリック長押しによる重なりオブジェクト選択ポップアップ (Issue #6)
+    show_select_other_popup(app, ctx);
 
     // 右クリックコンテキストメニュー（選択ツール時のみ）
     if matches!(app.tool, EditorTool::Select) {
@@ -451,6 +512,84 @@ fn handle_canvas_interaction(
     // 3. ツール別インタラクション
     match app.tool.clone() {
         EditorTool::Select => {
+            // 長押し候補ポップアップ表示中は背面キャンバス操作を保留
+            if app.select_other_popup.is_some() {
+                app.long_press = None;
+                return;
+            }
+
+            // Fusion 360 風左クリック長押し検出 (Issue #6)
+            if response.hovered()
+                && ctx.input(|i| i.pointer.primary_pressed())
+                && let (Some(p_scr), Some(rw)) = (pointer_pos, raw_world)
+                && hit_test_span_handle(app, p_scr, rect, board_bounds).is_none()
+                && hit_test_selected_wire_vertex(app, p_scr, rect, board_bounds).is_none()
+            {
+                let cands = hit_test_all_entities(app, rw);
+                if !cands.is_empty() {
+                    app.long_press = Some(LongPressState {
+                        start_time: Instant::now(),
+                        start_screen: p_scr,
+                        world_pos: rw,
+                    });
+                }
+            }
+
+            if let Some(lp) = app.long_press.clone() {
+                let down = ctx.input(|i| i.pointer.primary_down());
+                let cur_scr = pointer_pos.unwrap_or(lp.start_screen);
+                let moved = cur_scr.distance(lp.start_screen);
+                if !down {
+                    app.long_press = None;
+                } else if moved >= 6.0 {
+                    // 6px 以上動かした場合は即座に長押しを解除し，通常のKiCadドラッグ移動へ移行
+                    app.long_press = None;
+                    let origin_world =
+                        app.canvas
+                            .screen_to_world(lp.start_screen, rect, board_bounds);
+                    if let Some(hit) = hit_test_entity(app, origin_world) {
+                        if !app.selection.contains(&hit) {
+                            if !shift {
+                                app.selection.clear();
+                            }
+                            app.selection.insert(hit);
+                        }
+                        let drag_snap_mode = if selection_is_all_free_placement(app) {
+                            app.snap_mode
+                        } else {
+                            SnapMode::Pitch1x
+                        };
+                        let origin_snapped = board.snap_coord(origin_world, drag_snap_mode);
+                        app.direct_drag = Some(DirectDragMove {
+                            last_snapped: origin_snapped,
+                            before_snapshot: app.project.clone(),
+                        });
+                        return;
+                    }
+                    app.box_select_start = Some(lp.start_screen);
+                    return;
+                } else if lp.start_time.elapsed().as_secs_f32() >= 0.38 {
+                    // 長押し成立 -> 重なり候補選択ポップアップを表示！
+                    app.long_press = None;
+                    let candidates = hit_test_all_entities(app, lp.world_pos);
+                    if !candidates.is_empty() {
+                        app.select_other_popup = Some(SelectOtherPopupState {
+                            screen_pos: lp.start_screen + Vec2::new(14.0, 14.0),
+                            world_pos: lp.world_pos,
+                            candidates,
+                            hovered: None,
+                        });
+                        app.status_message =
+                            "長押し選択: 候補にカーソルを合わせてクリックで選択（Escで閉じる）"
+                                .to_string();
+                    }
+                    return;
+                } else {
+                    ctx.request_repaint();
+                    return;
+                }
+            }
+
             if response.drag_started_by(PointerButton::Primary)
                 && let Some(p_scr) = ctx.input(|i| i.pointer.press_origin()).or(pointer_pos)
             {
@@ -861,10 +1000,26 @@ fn handle_canvas_interaction(
                 return;
             }
             if response.clicked_by(PointerButton::Primary)
-                && let Some(snapped) = snapped_world
+                && let Some(rw) = raw_world
             {
-                app.commit_paste_at(snapped, &clipboard);
-                app.tool = EditorTool::Select;
+                let all_free = clipboard.components.iter().all(|c| c.free_placement)
+                    && clipboard.wires.iter().all(|w| w.free_placement);
+                let target = if all_free {
+                    snapped_world.unwrap_or(rw)
+                } else {
+                    board.snap_coord(rw, SnapMode::Pitch1x)
+                };
+                if all_free || app.validate_clipboard_paste_on_holes(target, &clipboard, holes) {
+                    app.commit_paste_at(target, &clipboard);
+                    // Shift+クリックなら連続貼り付け（KiCadスタンプ貼り付け）
+                    if !shift {
+                        app.tool = EditorTool::Select;
+                    }
+                } else {
+                    app.status_message =
+                        "貼り付け先のすべてのピン・配線頂点が基板の穴に入る位置を指定してください．"
+                            .to_string();
+                }
             }
         }
 
@@ -875,16 +1030,22 @@ fn handle_canvas_interaction(
             }
             if response.clicked_by(PointerButton::Primary)
                 && let Some(rw) = raw_world
-                && let Some(hit) = hit_test_entity(app, rw)
             {
-                let mut one = std::collections::HashSet::new();
-                one.insert(hit);
-                app.history.execute(&mut app.project, "ハサミ削除", |p| {
-                    delete_selected(p, &one, DeleteFilter::All)
-                });
-                app.selection.remove(&hit);
-                app.mark_modified();
-                app.status_message = "オブジェクトを削除しました．".to_string();
+                // Issue #8: ハサミ削除モードでは配線の1区間（セグメント）単位で切り取り可能（Shift+クリックで配線全体削除）
+                if !shift && let Some((wuid, seg_idx)) = hit_test_wire_segment(app, rw) {
+                    app.delete_wire_segment_action(wuid, seg_idx);
+                    return;
+                }
+                if let Some(hit) = hit_test_entity(app, rw) {
+                    let mut one = std::collections::HashSet::new();
+                    one.insert(hit);
+                    app.history.execute(&mut app.project, "ハサミ削除", |p| {
+                        delete_selected(p, &one, DeleteFilter::All)
+                    });
+                    app.selection.remove(&hit);
+                    app.mark_modified();
+                    app.status_message = "オブジェクトを削除しました．".to_string();
+                }
             }
         }
 
@@ -1081,64 +1242,139 @@ fn hit_test_selected_wire_vertex(
     None
 }
 
-fn hit_test_entity(app: &NihiPerfCadApp, world: Coord) -> Option<EntityId> {
+/// 指定ワールド座標にある配線の最近接セグメント `(wire_uid, seg_idx)` を返す (Issue #8)
+fn hit_test_wire_segment(app: &NihiPerfCadApp, world: Coord) -> Option<(u64, usize)> {
     let sides = [app.canvas.view_side, app.canvas.view_side.flip()];
-
-    for v in app.project.vias.iter().rev() {
-        if v.pos.distance_um(world) <= (v.pad_um as f64 * 0.65).max(900.0) {
-            return Some(EntityId::Via(v.uid));
-        }
-    }
-    for pc in app.project.pattern_cuts.iter().rev() {
-        if pc.pos.distance_um(world) <= (pc.size_um as f64 * 0.7).max(900.0) {
-            return Some(EntityId::PatternCut(pc.uid));
-        }
-    }
-
     for side in sides {
-        for t in app.project.texts.iter().rev().filter(|t| t.side == side) {
-            let box_t = RectUm::new(
-                t.pos.x - 600,
-                t.pos.y - t.size_um,
-                t.pos.x + (t.text.chars().count() as i32) * (t.size_um * 6 / 10).max(1200),
-                t.pos.y + 600,
-            );
-            if box_t.contains(world) {
-                return Some(EntityId::Text(t.uid));
-            }
+        let visible = match side {
+            Side::Top => app.layers.top_wires,
+            Side::Bottom => app.layers.bottom_wires,
+        };
+        if !visible {
+            continue;
         }
-
+        let mut best: Option<(f64, u64, usize)> = None;
         for w in app.project.wires.iter().rev().filter(|w| w.side == side) {
-            let tol = (w.width_um as f64 * 0.9).max(700.0);
-            for seg in w.points.windows(2) {
-                if point_to_segment_dist(world, seg[0], seg[1]) <= tol {
-                    return Some(EntityId::Wire(w.uid));
+            let tol = (w.width_um as f64 * 1.15).max(850.0);
+            for (seg_idx, seg) in w.points.windows(2).enumerate() {
+                let d = point_to_segment_dist(world, seg[0], seg[1]);
+                if d <= tol && best.is_none_or(|(bd, _, _)| d < bd) {
+                    best = Some((d, w.uid, seg_idx));
                 }
             }
         }
-
-        for c in app
-            .project
-            .components
-            .iter()
-            .rev()
-            .filter(|c| c.side == side)
-        {
-            if let Some(def) = app.resolve_component_def(c) {
-                if def.variable_span
-                    && let Some(end) = c.span_end
-                {
-                    let tol = (def.span_body_width_um as f64 * 0.65).max(1100.0);
-                    if point_to_segment_dist(world, c.pos, end) <= tol {
-                        return Some(EntityId::Component(c.uid));
-                    }
-                } else if c.world_bounds(def).expand(350).contains(world) {
-                    return Some(EntityId::Component(c.uid));
-                }
-            }
+        if let Some((_, uid, seg_idx)) = best {
+            return Some((uid, seg_idx));
         }
     }
     None
+}
+
+/// 指定ワールド座標に重なっているすべてのオブジェクト候補を優先順で列挙する (Issue #6)
+fn hit_test_all_entities(app: &NihiPerfCadApp, world: Coord) -> Vec<EntityId> {
+    let mut scored: Vec<(u8, f64, EntityId)> = Vec::new();
+    let sides = [app.canvas.view_side, app.canvas.view_side.flip()];
+
+    for v in app.project.vias.iter().rev() {
+        let d = v.pos.distance_um(world);
+        if d <= (v.pad_um as f64 * 0.65).max(900.0) {
+            scored.push((0, d, EntityId::Via(v.uid)));
+        }
+    }
+    for pc in app.project.pattern_cuts.iter().rev() {
+        let d = pc.pos.distance_um(world);
+        if d <= (pc.size_um as f64 * 0.7).max(900.0) {
+            scored.push((1, d, EntityId::PatternCut(pc.uid)));
+        }
+    }
+
+    for (side_rank, side) in sides.into_iter().enumerate() {
+        let base_rank = (side_rank as u8) * 10;
+
+        // テキスト
+        for t in app.project.texts.iter().rev().filter(|t| t.side == side) {
+            let box_t = RectUm::new(
+                t.pos.x - 500,
+                t.pos.y - t.size_um,
+                t.pos.x + (t.text.chars().count() as i32) * (t.size_um * 6 / 10).max(1200),
+                t.pos.y + 500,
+            );
+            if box_t.contains(world) {
+                scored.push((
+                    base_rank + 2,
+                    t.pos.distance_um(world),
+                    EntityId::Text(t.uid),
+                ));
+            }
+        }
+
+        // 配線（表示中の面のみ，距離が近いセグメントほど高優先）
+        let wire_vis = match side {
+            Side::Top => app.layers.top_wires,
+            Side::Bottom => app.layers.bottom_wires,
+        };
+        if wire_vis {
+            for w in app.project.wires.iter().rev().filter(|w| w.side == side) {
+                let tol = (w.width_um as f64 * 1.15).max(800.0);
+                let mut best_d = f64::INFINITY;
+                for seg in w.points.windows(2) {
+                    let d = point_to_segment_dist(world, seg[0], seg[1]);
+                    if d < best_d {
+                        best_d = d;
+                    }
+                }
+                if best_d <= tol {
+                    scored.push((base_rank + 3, best_d, EntityId::Wire(w.uid)));
+                }
+            }
+        }
+
+        // 部品（表示中の面のみ，小さい部品やピンに近い部品が選ばれやすいよう面積＋中心距離で重み付け）
+        let comp_vis = match side {
+            Side::Top => app.layers.top_components,
+            Side::Bottom => app.layers.bottom_components,
+        };
+        if comp_vis {
+            for c in app
+                .project
+                .components
+                .iter()
+                .rev()
+                .filter(|c| c.side == side)
+            {
+                if let Some(def) = app.resolve_component_def(c) {
+                    if def.variable_span
+                        && let Some(end) = c.span_end
+                    {
+                        let tol = (def.span_body_width_um as f64 * 0.65).max(1100.0);
+                        let d = point_to_segment_dist(world, c.pos, end);
+                        if d <= tol {
+                            scored.push((base_rank + 4, d, EntityId::Component(c.uid)));
+                        }
+                    } else {
+                        let wb = c.world_bounds(def);
+                        if wb.expand(300).contains(world) {
+                            let area_bias =
+                                ((wb.width() as f64) * (wb.height() as f64)).sqrt() * 0.15;
+                            let d = wb.center().distance_um(world) * 0.35 + area_bias;
+                            scored.push((base_rank + 4, d, EntityId::Component(c.uid)));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    scored.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.total_cmp(&b.1)));
+    let mut seen = HashSet::new();
+    scored
+        .into_iter()
+        .filter_map(|(_, _, id)| if seen.insert(id) { Some(id) } else { None })
+        .collect()
+}
+
+fn hit_test_entity(app: &NihiPerfCadApp, world: Coord) -> Option<EntityId> {
+    hit_test_all_entities(app, world).into_iter().next()
 }
 
 fn select_entities_in_box(app: &mut NihiPerfCadApp, box_um: RectUm) {
@@ -1243,6 +1479,23 @@ fn show_canvas_context_menu(
             ui.separator();
         }
 
+        // Issue #4: 選択部品を別ライブラリ部品へ変更する
+        let selected_comp_uids: Vec<u64> = app
+            .selection
+            .iter()
+            .filter_map(|id| match id {
+                EntityId::Component(u) => Some(*u),
+                _ => None,
+            })
+            .collect();
+        if !selected_comp_uids.is_empty() {
+            if ui.button(tr(lang, "ctx.change_component")).clicked() {
+                app.open_change_component_dialog(selected_comp_uids);
+                ui.close_menu();
+            }
+            ui.separator();
+        }
+
         if ui
             .button(format!("{} ({})", tr(lang, "edit.rotate_cw"), kb.rotate_cw))
             .clicked()
@@ -1316,41 +1569,60 @@ fn show_canvas_context_menu(
             EntityId::Wire(u) if app.selection.len() == 1 => Some(*u),
             _ => None,
         });
-        if let (Some(w_uid), Some(rw)) = (single_wire, raw_world)
-            && ui.button(tr(lang, "ctx.add_wire_vertex")).clicked()
-        {
-            let is_free = app
-                .project
-                .wires
-                .iter()
-                .find(|w| w.uid == w_uid)
-                .is_some_and(|w| w.free_placement);
-            let pt_opt = if is_free {
-                snapped_world
-            } else {
-                BoardDef::nearest_hole(rw, holes)
-            };
-            if let Some(pt) = pt_opt {
-                app.history
-                    .execute(&mut app.project, "配線頂点を追加", |p| {
-                        if let Some(w) = p.wires.iter_mut().find(|w| w.uid == w_uid)
-                            && w.points.len() >= 2
-                        {
-                            let mut best_i = 1;
-                            let mut best_d = f64::INFINITY;
-                            for (idx, seg) in w.points.windows(2).enumerate() {
-                                let d = point_to_segment_dist(pt, seg[0], seg[1]);
-                                if d < best_d {
-                                    best_d = d;
-                                    best_i = idx + 1;
+        let ctx_world = app.last_context_click_world.or(raw_world);
+        if let (Some(w_uid), Some(rw)) = (single_wire, ctx_world) {
+            // Issue #8: 右クリックした配線区間（セグメント）だけ削除・頂点削除・頂点追加
+            if let Some(w_clone) = app.project.wires.iter().find(|w| w.uid == w_uid).cloned()
+                && w_clone.points.len() >= 2
+            {
+                let mut best_seg = 0usize;
+                let mut best_seg_d = f64::INFINITY;
+                for (si, seg) in w_clone.points.windows(2).enumerate() {
+                    let d = point_to_segment_dist(rw, seg[0], seg[1]);
+                    if d < best_seg_d {
+                        best_seg_d = d;
+                        best_seg = si;
+                    }
+                }
+                if ui.button(tr(lang, "ctx.delete_wire_segment")).clicked() {
+                    app.delete_wire_segment_action(w_uid, best_seg);
+                    ui.close_menu();
+                }
+
+                // 頂点付近なら頂点削除（直線化）
+                if w_clone.points.len() >= 3
+                    && let Some((v_idx, _)) = w_clone
+                        .points
+                        .iter()
+                        .enumerate()
+                        .min_by(|a, b| a.1.distance_um(rw).total_cmp(&b.1.distance_um(rw)))
+                        .filter(|(_, pt)| pt.distance_um(rw) <= 1300.0)
+                    && ui.button(tr(lang, "ctx.delete_wire_vertex")).clicked()
+                {
+                    app.delete_wire_vertex_action(w_uid, v_idx);
+                    ui.close_menu();
+                }
+
+                if ui.button(tr(lang, "ctx.add_wire_vertex")).clicked() {
+                    let pt_opt = if w_clone.free_placement {
+                        snapped_world.or(Some(rw))
+                    } else {
+                        BoardDef::nearest_hole(rw, holes)
+                    };
+                    if let Some(pt) = pt_opt {
+                        app.history
+                            .execute(&mut app.project, "配線頂点を追加", |p| {
+                                if let Some(w) = p.wires.iter_mut().find(|w| w.uid == w_uid)
+                                    && w.points.len() >= 2
+                                {
+                                    w.points.insert(best_seg + 1, pt);
                                 }
-                            }
-                            w.points.insert(best_i, pt);
-                        }
-                    });
-                app.mark_modified();
+                            });
+                        app.mark_modified();
+                    }
+                    ui.close_menu();
+                }
             }
-            ui.close_menu();
         }
         ui.separator();
         if ui.button(tr(lang, "edit.delete_selected")).clicked() {
@@ -1724,15 +1996,101 @@ fn draw_delete_hover_highlight(
     painter: &Painter,
     rect: Rect,
     board_bounds: RectUm,
-    target: EntityId,
+    target: DeleteHoverTarget,
 ) {
     let red = Color32::from_rgb(255, 50, 50);
+    match target {
+        DeleteHoverTarget::WireSegment(uid, seg_idx) => {
+            if let Some(w) = app.project.wires.iter().find(|w| w.uid == uid)
+                && seg_idx + 1 < w.points.len()
+            {
+                let a = app
+                    .canvas
+                    .world_to_screen(w.points[seg_idx], rect, board_bounds);
+                let b = app
+                    .canvas
+                    .world_to_screen(w.points[seg_idx + 1], rect, board_bounds);
+                painter.line_segment([a, b], Stroke::new(8.0_f32, red));
+                painter.circle_filled(a, 4.5, Color32::WHITE);
+                painter.circle_stroke(a, 4.5, Stroke::new(1.8_f32, red));
+                painter.circle_filled(b, 4.5, Color32::WHITE);
+                painter.circle_stroke(b, 4.5, Stroke::new(1.8_f32, red));
+            }
+        }
+        DeleteHoverTarget::Entity(entity) => match entity {
+            EntityId::Component(uid) => {
+                if let Some(c) = app.project.components.iter().find(|c| c.uid == uid)
+                    && let Some(def) = app.resolve_component_def(c)
+                {
+                    let b = c.world_bounds(def).expand(350);
+                    let p1 = app.canvas.world_to_screen(
+                        Coord::new(b.min_x, b.min_y),
+                        rect,
+                        board_bounds,
+                    );
+                    let p2 = app.canvas.world_to_screen(
+                        Coord::new(b.max_x, b.max_y),
+                        rect,
+                        board_bounds,
+                    );
+                    painter.rect(
+                        Rect::from_two_pos(p1, p2),
+                        CornerRadius::same(3),
+                        Color32::from_rgba_unmultiplied(239, 68, 68, 42),
+                        Stroke::new(2.2_f32, red),
+                        StrokeKind::Outside,
+                    );
+                }
+            }
+            EntityId::Wire(uid) => {
+                if let Some(w) = app.project.wires.iter().find(|w| w.uid == uid) {
+                    let pts: Vec<Pos2> = w
+                        .points
+                        .iter()
+                        .map(|p| app.canvas.world_to_screen(*p, rect, board_bounds))
+                        .collect();
+                    if pts.len() >= 2 {
+                        painter.add(Shape::line(pts, Stroke::new(7.5_f32, red)));
+                    }
+                }
+            }
+            EntityId::Via(uid) => {
+                if let Some(v) = app.project.vias.iter().find(|v| v.uid == uid) {
+                    let c = app.canvas.world_to_screen(v.pos, rect, board_bounds);
+                    painter.circle_stroke(c, 9.0, Stroke::new(2.2_f32, red));
+                }
+            }
+            EntityId::PatternCut(uid) => {
+                if let Some(pc) = app.project.pattern_cuts.iter().find(|p| p.uid == uid) {
+                    let c = app.canvas.world_to_screen(pc.pos, rect, board_bounds);
+                    painter.circle_stroke(c, 9.0, Stroke::new(2.2_f32, red));
+                }
+            }
+            EntityId::Text(uid) => {
+                if let Some(t) = app.project.texts.iter().find(|t| t.uid == uid) {
+                    let c = app.canvas.world_to_screen(t.pos, rect, board_bounds);
+                    painter.circle_stroke(c, 9.0, Stroke::new(2.2_f32, red));
+                }
+            }
+        },
+    }
+}
+
+/// 長押し候補ポップアップ上でホバーしているエンティティをキャンバスで強調表示 (Issue #6)
+fn draw_candidate_hover_highlight(
+    app: &NihiPerfCadApp,
+    painter: &Painter,
+    rect: Rect,
+    board_bounds: RectUm,
+    target: EntityId,
+) {
+    let accent = Color32::from_rgb(56, 224, 255);
     match target {
         EntityId::Component(uid) => {
             if let Some(c) = app.project.components.iter().find(|c| c.uid == uid)
                 && let Some(def) = app.resolve_component_def(c)
             {
-                let b = c.world_bounds(def).expand(350);
+                let b = c.world_bounds(def).expand(400);
                 let p1 =
                     app.canvas
                         .world_to_screen(Coord::new(b.min_x, b.min_y), rect, board_bounds);
@@ -1741,9 +2099,9 @@ fn draw_delete_hover_highlight(
                         .world_to_screen(Coord::new(b.max_x, b.max_y), rect, board_bounds);
                 painter.rect(
                     Rect::from_two_pos(p1, p2),
-                    CornerRadius::same(3),
-                    Color32::from_rgba_unmultiplied(239, 68, 68, 42),
-                    Stroke::new(2.2_f32, red),
+                    CornerRadius::same(4),
+                    Color32::from_rgba_unmultiplied(56, 224, 255, 48),
+                    Stroke::new(2.6_f32, accent),
                     StrokeKind::Outside,
                 );
             }
@@ -1756,26 +2114,180 @@ fn draw_delete_hover_highlight(
                     .map(|p| app.canvas.world_to_screen(*p, rect, board_bounds))
                     .collect();
                 if pts.len() >= 2 {
-                    painter.add(Shape::line(pts, Stroke::new(7.5_f32, red)));
+                    painter.add(Shape::line(pts, Stroke::new(8.0_f32, accent)));
                 }
             }
         }
         EntityId::Via(uid) => {
             if let Some(v) = app.project.vias.iter().find(|v| v.uid == uid) {
                 let c = app.canvas.world_to_screen(v.pos, rect, board_bounds);
-                painter.circle_stroke(c, 9.0, Stroke::new(2.2_f32, red));
+                painter.circle_stroke(c, 10.0, Stroke::new(2.6_f32, accent));
             }
         }
         EntityId::PatternCut(uid) => {
             if let Some(pc) = app.project.pattern_cuts.iter().find(|p| p.uid == uid) {
                 let c = app.canvas.world_to_screen(pc.pos, rect, board_bounds);
-                painter.circle_stroke(c, 9.0, Stroke::new(2.2_f32, red));
+                painter.circle_stroke(c, 10.0, Stroke::new(2.6_f32, accent));
             }
         }
         EntityId::Text(uid) => {
             if let Some(t) = app.project.texts.iter().find(|t| t.uid == uid) {
                 let c = app.canvas.world_to_screen(t.pos, rect, board_bounds);
-                painter.circle_stroke(c, 9.0, Stroke::new(2.2_f32, red));
+                painter.circle_stroke(c, 10.0, Stroke::new(2.6_f32, accent));
+            }
+        }
+    }
+}
+
+/// 左クリック長押し進行インジケータ（Fusion 360 風円弧プログレス）
+fn draw_long_press_ring(painter: &Painter, center: Pos2, frac: f32) {
+    let r = 14.0_f32;
+    painter.circle_stroke(
+        center,
+        r,
+        Stroke::new(2.2_f32, Color32::from_rgba_unmultiplied(148, 163, 184, 110)),
+    );
+    let segs = ((frac * 24.0).ceil() as usize).max(2);
+    let mut pts = Vec::with_capacity(segs + 1);
+    for i in 0..=segs {
+        let a =
+            -std::f32::consts::FRAC_PI_2 + (i as f32 / segs as f32) * frac * std::f32::consts::TAU;
+        pts.push(Pos2::new(center.x + r * a.cos(), center.y + r * a.sin()));
+    }
+    painter.add(Shape::line(
+        pts,
+        Stroke::new(2.8_f32, Color32::from_rgb(56, 189, 248)),
+    ));
+}
+
+/// Fusion 360 風「左クリック長押し」重なり候補選択ポップアップ (Issue #6)
+fn show_select_other_popup(app: &mut NihiPerfCadApp, ctx: &Context) {
+    let Some(mut pop) = app.select_other_popup.clone() else {
+        return;
+    };
+    if ctx.input(|i| i.key_pressed(Key::Escape)) {
+        app.select_other_popup = None;
+        return;
+    }
+
+    let lang = app.settings.language;
+    let shift = ctx.input(|i| i.modifiers.shift);
+    let screen = ctx.screen_rect();
+    let clamped_pos = Pos2::new(
+        pop.screen_pos.x.clamp(
+            screen.min.x + 8.0,
+            (screen.max.x - 270.0).max(screen.min.x + 8.0),
+        ),
+        pop.screen_pos.y.clamp(
+            screen.min.y + 8.0,
+            (screen.max.y - 260.0).max(screen.min.y + 8.0),
+        ),
+    );
+
+    let mut chosen: Option<EntityId> = None;
+    let mut new_hovered: Option<EntityId> = None;
+
+    let area_resp = egui::Area::new(egui::Id::new("select_other_popup"))
+        .order(egui::Order::Foreground)
+        .fixed_pos(clamped_pos)
+        .show(ctx, |ui| {
+            egui::Frame::popup(ui.style())
+                .stroke(Stroke::new(1.2_f32, Color32::from_rgb(56, 189, 248)))
+                .show(ui, |ui| {
+                    ui.set_min_width(235.0);
+                    ui.label(
+                        egui::RichText::new(tr(lang, "dlg.select_other_title"))
+                            .strong()
+                            .small()
+                            .color(Color32::from_rgb(56, 189, 248)),
+                    );
+                    ui.separator();
+                    for &cand in &pop.candidates {
+                        let label = describe_entity_candidate(app, cand);
+                        let is_sel = app.selection.contains(&cand);
+                        let resp = ui.selectable_label(is_sel, label);
+                        if resp.hovered() {
+                            new_hovered = Some(cand);
+                        }
+                        if resp.clicked() {
+                            chosen = Some(cand);
+                        }
+                    }
+                });
+        });
+
+    if let Some(id) = chosen {
+        if shift {
+            if !app.selection.insert(id) {
+                app.selection.remove(&id);
+            }
+        } else {
+            app.selection.clear();
+            app.selection.insert(id);
+        }
+        app.highlighted_net = find_net_at(app, id, pop.world_pos);
+        app.select_other_popup = None;
+        app.status_message = format!("選択しました: {}", describe_entity_candidate(app, id));
+        return;
+    }
+
+    // ポップアップ外をクリックしたら閉じる
+    if ctx.input(|i| i.pointer.any_pressed())
+        && let Some(pos) = ctx.input(|i| i.pointer.interact_pos())
+        && !area_resp.response.rect.contains(pos)
+    {
+        app.select_other_popup = None;
+        return;
+    }
+
+    pop.hovered = new_hovered;
+    app.select_other_popup = Some(pop);
+}
+
+fn describe_entity_candidate(app: &NihiPerfCadApp, id: EntityId) -> String {
+    let lang = app.settings.language;
+    match id {
+        EntityId::Component(uid) => {
+            if let Some(c) = app.project.components.iter().find(|c| c.uid == uid) {
+                let val = if c.value.is_empty() {
+                    app.resolve_component_def(c)
+                        .map(|d| d.display_name(lang).to_string())
+                        .unwrap_or_else(|| c.component_id.clone())
+                } else {
+                    c.value.clone()
+                };
+                format!("📦 {} ({}) [{}]", c.ref_des, val, c.side.label(lang))
+            } else {
+                format!("📦 Component #{uid}")
+            }
+        }
+        EntityId::Wire(uid) => {
+            if let Some(w) = app.project.wires.iter().find(|w| w.uid == uid) {
+                let net_txt = app
+                    .analysis
+                    .wire_to_net
+                    .get(&uid)
+                    .and_then(|&ni| app.analysis.nets.get(ni))
+                    .map(|n| format!(" {}", n.name))
+                    .unwrap_or_default();
+                format!(
+                    "〰 #{} [{}・{}]{}",
+                    uid,
+                    w.side.label(lang),
+                    w.kind.label(lang),
+                    net_txt
+                )
+            } else {
+                format!("〰 Wire #{uid}")
+            }
+        }
+        EntityId::Via(uid) => format!("◎ Via #{uid}"),
+        EntityId::PatternCut(uid) => format!("✂ Pattern Cut #{uid}"),
+        EntityId::Text(uid) => {
+            if let Some(t) = app.project.texts.iter().find(|t| t.uid == uid) {
+                format!("T \"{}\" [{}]", t.text, t.side.label(lang))
+            } else {
+                format!("T Text #{uid}")
             }
         }
     }
@@ -2069,7 +2581,48 @@ fn draw_ratsnest(app: &NihiPerfCadApp, painter: &Painter, rect: Rect, board_boun
     }
 }
 
-fn draw_wires(app: &NihiPerfCadApp, painter: &Painter, rect: Rect, board_bounds: RectUm) {
+fn draw_wires(
+    app: &NihiPerfCadApp,
+    painter: &Painter,
+    rect: Rect,
+    board: &BoardDef,
+    board_bounds: RectUm,
+) {
+    // Issue #9: 2Dハロー（隙間抜き）・重複レーンずらし・ジャンクションドット・ホバー/選択ディミング
+    let layout = compute_wire_layout_2d(&app.project.wires, &app.settings);
+    let wire_map: HashMap<u64, &nihiperfcad_core::model::Wire> =
+        app.project.wires.iter().map(|w| (w.uid, w)).collect();
+
+    // ホバー中または選択中・ハイライトネットに属する配線集合を特定（他配線を 26% へ減光）
+    let mut focus_wires: HashSet<u64> = HashSet::new();
+    for id in &app.selection {
+        if let EntityId::Wire(uid) = id {
+            focus_wires.insert(*uid);
+        }
+    }
+    if let Some(hl_net) = app.highlighted_net
+        && let Some(net) = app.analysis.nets.get(hl_net)
+    {
+        for &wuid in &net.wire_uids {
+            focus_wires.insert(wuid);
+        }
+    }
+    if let Some(EntityId::Wire(h_uid)) = app.hovered_entity {
+        focus_wires.insert(h_uid);
+        if let Some(&ni) = app.analysis.wire_to_net.get(&h_uid)
+            && let Some(net) = app.analysis.nets.get(ni)
+        {
+            for &wuid in &net.wire_uids {
+                focus_wires.insert(wuid);
+            }
+        }
+    }
+    if let Some(EntityId::Wire(p_uid)) = app.select_other_popup.as_ref().and_then(|p| p.hovered) {
+        focus_wires.insert(p_uid);
+    }
+    let dim_others = !focus_wires.is_empty();
+    let board_halo_col = with_alpha_scale(board.board_color, 0.92);
+
     let sides = [app.canvas.view_side.flip(), app.canvas.view_side];
     for side in sides {
         let visible = match side {
@@ -2080,20 +2633,37 @@ fn draw_wires(app: &NihiPerfCadApp, painter: &Painter, rect: Rect, board_bounds:
             continue;
         }
         let is_active_side = side == app.canvas.view_side;
-        for wire in app.project.wires.iter().filter(|w| w.side == side) {
-            if wire.points.len() < 2 {
+        let ordered = match side {
+            Side::Top => &layout.ordered_uids_top,
+            Side::Bottom => &layout.ordered_uids_bottom,
+        };
+        for &uid in ordered {
+            let Some(&wire) = wire_map.get(&uid) else {
+                continue;
+            };
+            let draw_coords = layout
+                .display_points
+                .get(&uid)
+                .map(|v| v.as_slice())
+                .unwrap_or(&wire.points);
+            if draw_coords.len() < 2 {
                 continue;
             }
             let is_selected = app.selection.contains(&EntityId::Wire(wire.uid));
+            let is_focused = focus_wires.contains(&wire.uid);
             let is_net_hl = app
                 .highlighted_net
                 .is_some_and(|hl| app.analysis.wire_to_net.get(&wire.uid) == Some(&hl));
-            // 非アクティブ面の配線は選択中であっても透過表示し，B/F切替直後から表裏を直感的に識別可能にする
-            let alpha = if is_active_side || is_net_hl {
+
+            let mut alpha = if is_active_side || is_net_hl {
                 1.0
             } else {
                 app.settings.inactive_side_opacity.clamp(0.18, 0.55)
             };
+            if dim_others && !is_focused {
+                alpha *= 0.26;
+            }
+
             let base_rgba = wire
                 .color_override
                 .unwrap_or_else(|| app.settings.wire_colors.color_for(wire.side, wire.kind));
@@ -2104,13 +2674,30 @@ fn draw_wires(app: &NihiPerfCadApp, painter: &Painter, rect: Rect, board_bounds:
                 WireKind::Jumper => (app.canvas.scale_um(wire.width_um) * 1.25).max(3.8),
             };
 
-            let pts: Vec<Pos2> = wire
-                .points
+            let pts: Vec<Pos2> = draw_coords
                 .iter()
                 .map(|p| app.canvas.world_to_screen(*p, rect, board_bounds))
                 .collect();
 
-            if is_selected || is_net_hl {
+            // 交差箇所のハロー（隙間抜き）：下側配線との立体交差を明瞭に分離
+            if is_active_side
+                && (layout.needs_halo.contains(&wire.uid) || (dim_others && is_focused))
+            {
+                let halo_a = if dim_others && !is_focused {
+                    0.25
+                } else {
+                    0.92
+                };
+                let hc = Color32::from_rgba_unmultiplied(
+                    board_halo_col.r(),
+                    board_halo_col.g(),
+                    board_halo_col.b(),
+                    (255.0 * halo_a) as u8,
+                );
+                painter.add(Shape::line(pts.clone(), Stroke::new(width_px + 4.8, hc)));
+            }
+
+            if is_selected || is_net_hl || (app.hovered_entity == Some(EntityId::Wire(wire.uid))) {
                 let halo_rgba = if is_selected {
                     app.settings.wire_colors.selection
                 } else {
@@ -2123,15 +2710,17 @@ fn draw_wires(app: &NihiPerfCadApp, painter: &Painter, rect: Rect, board_bounds:
                 };
                 painter.add(Shape::line(
                     pts.clone(),
-                    Stroke::new(width_px + 4.5, halo_col),
+                    Stroke::new(width_px + 4.2, halo_col),
                 ));
             }
 
             draw_styled_wire(painter, &pts, wire.kind, width_px, col);
 
             if is_selected {
-                for &p in &pts {
-                    let hr = Rect::from_center_size(p, Vec2::splat(8.0));
+                // 頂点ドラッグハンドルは論理座標上に描画
+                for &wp in &wire.points {
+                    let sp = app.canvas.world_to_screen(wp, rect, board_bounds);
+                    let hr = Rect::from_center_size(sp, Vec2::splat(8.0));
                     painter.rect(
                         hr,
                         CornerRadius::same(1),
@@ -2141,6 +2730,26 @@ fn draw_wires(app: &NihiPerfCadApp, painter: &Painter, rect: Rect, board_bounds:
                     );
                 }
             }
+        }
+
+        // 電気的接続点（ジャンクションドット）のみ明示描画
+        let j_alpha = if is_active_side {
+            if dim_others { 0.55 } else { 1.0 }
+        } else {
+            app.settings.inactive_side_opacity.clamp(0.18, 0.55)
+        };
+        let j_r = app.canvas.scale_um(580).clamp(3.2, 7.2);
+        for &(j_side, j_pos, j_col) in &layout.junctions {
+            if j_side != side {
+                continue;
+            }
+            let jp = app.canvas.world_to_screen(j_pos, rect, board_bounds);
+            painter.circle(
+                jp,
+                j_r,
+                with_alpha_scale(j_col, j_alpha),
+                Stroke::new(1.2_f32, with_alpha_scale([15, 23, 42, 255], j_alpha)),
+            );
         }
     }
 }
@@ -2327,7 +2936,70 @@ fn draw_single_component(
         );
     }
 
-    if def.variable_span
+    if is_ceramic_capacitor(def) {
+        // Issue #3: 青い丸みを帯びたディップ型セラミックコンデンサ
+        let (wp1, wp2) = if def.variable_span
+            && let Some(end) = comp.span_end
+        {
+            (comp.pos, end)
+        } else {
+            let pins = comp.world_pins(def);
+            if pins.len() >= 2 {
+                (pins[0].2, pins[1].2)
+            } else {
+                (comp.pos, comp.pos.offset(2540, 0))
+            }
+        };
+        let p1 = view.world_to_screen(wp1, rect, board_bounds);
+        let p2 = view.world_to_screen(wp2, rect, board_bounds);
+        let lead_col = with_alpha_scale([210, 218, 228, 255], alpha);
+        painter.line_segment([p1, p2], Stroke::new(view.scale_um(520).max(1.8), lead_col));
+
+        let dir = p2 - p1;
+        let len = dir.length().max(1.0);
+        let ux = dir / len;
+        let uy = Vec2::new(-ux.y, ux.x);
+        let mid = Pos2::new((p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5);
+        let half_l =
+            (len * 0.44).clamp(view.scale_um(1550).max(5.5), view.scale_um(2600).max(11.0));
+        let half_w = view.scale_um(1220).max(4.5);
+
+        // 丸みクッション型楕円ポリゴン
+        let mut poly = Vec::with_capacity(16);
+        for k in 0..16 {
+            let a = (k as f32 / 16.0) * std::f32::consts::TAU;
+            let ca = a.cos();
+            let sa = a.sin();
+            let lx = ca.signum() * ca.abs().powf(0.75) * half_l;
+            let ly = sa.signum() * sa.abs().powf(0.85) * half_w;
+            poly.push(mid + ux * lx + uy * ly);
+        }
+        painter.add(Shape::convex_polygon(
+            poly,
+            with_alpha_scale([42, 132, 224, 255], alpha),
+            Stroke::new(1.3_f32, with_alpha_scale([22, 74, 152, 255], alpha)),
+        ));
+        // 上面の光沢ハイライト
+        let hi_c = mid - uy * (half_w * 0.30);
+        painter.line_segment(
+            [hi_c - ux * (half_l * 0.48), hi_c + ux * (half_l * 0.48)],
+            Stroke::new(
+                (half_w * 0.35).clamp(1.2, 3.8),
+                with_alpha_scale([147, 197, 253, 145], alpha),
+            ),
+        );
+        // 3桁コード (例 "104") マーキング
+        let mark_px = (half_w * 1.05).clamp(7.0, 12.0);
+        if mark_px >= 7.5 {
+            painter.text(
+                mid,
+                Align2::CENTER_CENTER,
+                ceramic_cap_marking(&comp.value),
+                FontId::proportional(mark_px),
+                with_alpha_scale([15, 23, 42, 220], alpha),
+            );
+        }
+    } else if def.variable_span
         && let Some(end) = comp.span_end
     {
         let p1 = view.world_to_screen(comp.pos, rect, board_bounds);
@@ -2335,43 +3007,166 @@ fn draw_single_component(
         let lead_col = with_alpha_scale([210, 218, 228, 255], alpha);
         painter.line_segment([p1, p2], Stroke::new(view.scale_um(550).max(2.0), lead_col));
 
-        let dir = p2 - p1;
-        let len = dir.length().max(1.0);
-        let ux = dir / len;
-        let uy = Vec2::new(-ux.y, ux.x);
-        let mid = Pos2::new((p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5);
-        let half_l = (view.scale_um(def.span_body_length_um) * 0.5).min(len * 0.40);
-        let half_w = (view.scale_um(def.span_body_width_um) * 0.5).max(3.5);
+        if is_vertical_axial(def, comp.pos, end) {
+            // Issue #2: 隣接ピン (1ピッチ) 時の縦置き立ち抵抗・立ちダイオード表示
+            let r = view
+                .scale_um((def.span_body_width_um / 2).max(1300))
+                .max(6.2);
+            painter.circle(
+                p1,
+                r,
+                with_alpha_scale(def.span_body_color, alpha),
+                Stroke::new(1.4_f32, with_alpha_scale([20, 24, 34, 255], alpha)),
+            );
+            if is_color_coded_resistor(def)
+                && let Some(bands) = resistor_color_bands(&comp.value)
+            {
+                if let Some(&b0) = bands.first() {
+                    painter.circle_stroke(
+                        p1,
+                        r * 0.72,
+                        Stroke::new((r * 0.24).max(1.6), with_alpha_scale(b0, alpha)),
+                    );
+                }
+                if let Some(&b1) = bands.get(1) {
+                    painter.circle_stroke(
+                        p1,
+                        r * 0.46,
+                        Stroke::new((r * 0.20).max(1.2), with_alpha_scale(b1, alpha)),
+                    );
+                }
+            } else if let Some(band_col) = def.polarity_band_color {
+                painter.circle_stroke(
+                    p1,
+                    r * 0.74,
+                    Stroke::new((r * 0.26).max(1.6), with_alpha_scale(band_col, alpha)),
+                );
+            }
+            // 上部折り返し銀リード（1番ピン頂上から2番ピンへ渡る：縁取り＋銀芯で視認性確保）
+            let lead_w = view.scale_um(520).max(2.2);
+            painter.line_segment(
+                [p1, p2],
+                Stroke::new(lead_w + 1.6, with_alpha_scale([30, 41, 59, 230], alpha)),
+            );
+            painter.line_segment(
+                [p1, p2],
+                Stroke::new(lead_w, with_alpha_scale([238, 242, 248, 255], alpha)),
+            );
+            painter.circle(
+                p1,
+                (r * 0.27).max(2.2),
+                with_alpha_scale([232, 238, 246, 255], alpha),
+                Stroke::new(1.0_f32, with_alpha_scale([30, 41, 59, 255], alpha)),
+            );
+        } else {
+            let dir = p2 - p1;
+            let len = dir.length().max(1.0);
+            let ux = dir / len;
+            let uy = Vec2::new(-ux.y, ux.x);
+            let mid = Pos2::new((p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5);
+            let half_l = (view.scale_um(def.span_body_length_um) * 0.5).min(len * 0.40);
+            let half_w = (view.scale_um(def.span_body_width_um) * 0.5).max(3.5);
+            let body_fill = with_alpha_scale(def.span_body_color, alpha);
+            let outline = Stroke::new(1.2_f32, with_alpha_scale([20, 24, 34, 255], alpha));
 
-        let body_pts = vec![
-            mid - ux * half_l - uy * half_w,
-            mid + ux * half_l - uy * half_w,
-            mid + ux * half_l + uy * half_w,
-            mid - ux * half_l + uy * half_w,
-        ];
-        painter.add(Shape::convex_polygon(
-            body_pts,
-            with_alpha_scale(def.span_body_color, alpha),
-            Stroke::new(1.2_f32, with_alpha_scale([20, 24, 34, 255], alpha)),
-        ));
+            if is_color_coded_resistor(def) {
+                // Issue #7: ひょうたん型抵抗ボディ＋4本/5本カラーコード帯
+                let waist_w = half_w * 0.84;
+                let cap_l = (half_l * 0.42).min(half_w * 1.15);
+                let center_pts = vec![
+                    mid - ux * half_l - uy * waist_w,
+                    mid + ux * half_l - uy * waist_w,
+                    mid + ux * half_l + uy * waist_w,
+                    mid - ux * half_l + uy * waist_w,
+                ];
+                painter.add(Shape::convex_polygon(center_pts, body_fill, outline));
+                for side_s in [-1.0_f32, 1.0_f32] {
+                    let x_in = side_s * (half_l - cap_l);
+                    let x_out = side_s * half_l;
+                    let (xa, xb) = if x_in < x_out {
+                        (x_in, x_out)
+                    } else {
+                        (x_out, x_in)
+                    };
+                    let cap_pts = vec![
+                        mid + ux * xa - uy * half_w,
+                        mid + ux * xb - uy * half_w,
+                        mid + ux * xb + uy * half_w,
+                        mid + ux * xa + uy * half_w,
+                    ];
+                    painter.add(Shape::convex_polygon(cap_pts, body_fill, outline));
+                }
+                if let Some(bands) = resistor_color_bands(&comp.value) {
+                    let n = bands.len();
+                    let bw = (half_l * (if n >= 5 { 0.16 } else { 0.20 })).clamp(2.0, 7.0);
+                    for (bi, &bcol) in bands.iter().enumerate() {
+                        let frac = match n {
+                            1 => 0.0,
+                            4 => [-0.60, -0.22, 0.16, 0.62][bi],
+                            5 => [-0.66, -0.34, -0.02, 0.30, 0.66][bi],
+                            _ => -0.6 + 1.2 * (bi as f32 / (n - 1).max(1) as f32),
+                        };
+                        let cx_off = half_l * frac;
+                        let bh = if frac.abs() > 0.54 {
+                            half_w * 0.94
+                        } else {
+                            waist_w * 0.96
+                        };
+                        let bpts = vec![
+                            mid + ux * (cx_off - bw * 0.5) - uy * bh,
+                            mid + ux * (cx_off + bw * 0.5) - uy * bh,
+                            mid + ux * (cx_off + bw * 0.5) + uy * bh,
+                            mid + ux * (cx_off - bw * 0.5) + uy * bh,
+                        ];
+                        painter.add(Shape::convex_polygon(
+                            bpts,
+                            with_alpha_scale(bcol, alpha),
+                            Stroke::NONE,
+                        ));
+                    }
+                }
+                // 艶ハイライト線
+                let hl_off = -uy * (waist_w * 0.42);
+                painter.line_segment(
+                    [
+                        mid - ux * (half_l * 0.78) + hl_off,
+                        mid + ux * (half_l * 0.78) + hl_off,
+                    ],
+                    Stroke::new(
+                        (waist_w * 0.28).clamp(1.0, 2.5),
+                        with_alpha_scale([255, 255, 255, 70], alpha),
+                    ),
+                );
+            } else {
+                let body_pts = vec![
+                    mid - ux * half_l - uy * half_w,
+                    mid + ux * half_l - uy * half_w,
+                    mid + ux * half_l + uy * half_w,
+                    mid - ux * half_l + uy * half_w,
+                ];
+                painter.add(Shape::convex_polygon(body_pts, body_fill, outline));
 
-        if let Some(band_col) = def.polarity_band_color {
-            let b0 = half_l * 0.42;
-            let b1 = half_l * 0.78;
-            let band_pts = vec![
-                mid + ux * b0 - uy * half_w,
-                mid + ux * b1 - uy * half_w,
-                mid + ux * b1 + uy * half_w,
-                mid + ux * b0 + uy * half_w,
-            ];
-            painter.add(Shape::convex_polygon(
-                band_pts,
-                with_alpha_scale(band_col, alpha),
-                Stroke::NONE,
-            ));
+                if let Some(band_col) = def.polarity_band_color {
+                    let b0 = half_l * 0.42;
+                    let b1 = half_l * 0.78;
+                    let band_pts = vec![
+                        mid + ux * b0 - uy * half_w,
+                        mid + ux * b1 - uy * half_w,
+                        mid + ux * b1 + uy * half_w,
+                        mid + ux * b0 + uy * half_w,
+                    ];
+                    painter.add(Shape::convex_polygon(
+                        band_pts,
+                        with_alpha_scale(band_col, alpha),
+                        Stroke::NONE,
+                    ));
+                }
+            }
         }
     } else {
-        for g in &def.graphics {
+        let is_led = def.id.to_ascii_lowercase().contains("led")
+            && !def.id.to_ascii_lowercase().contains("7seg");
+        for (g_idx, g) in def.graphics.iter().enumerate() {
             match g {
                 GraphicPrimitive::Rect {
                     min,
@@ -2413,7 +3208,12 @@ fn draw_single_component(
                 } => {
                     let c = view.world_to_screen(comp.local_to_world(*center), rect, board_bounds);
                     let r = view.scale_um(*radius_um).max(1.5);
-                    let fill_c = fill
+                    let fill_eff = if is_led && g_idx == 0 {
+                        fill.map(|col| led_color_from_value(&comp.value, col))
+                    } else {
+                        *fill
+                    };
+                    let fill_c = fill_eff
                         .map(|f| with_alpha_scale(f, alpha))
                         .unwrap_or(Color32::TRANSPARENT);
                     let st = stroke
@@ -2425,6 +3225,13 @@ fn draw_single_component(
                         })
                         .unwrap_or(Stroke::NONE);
                     painter.circle(c, r, fill_c, st);
+                    if is_led && g_idx == 0 {
+                        painter.circle_filled(
+                            c + Vec2::new(-r * 0.28, -r * 0.28),
+                            (r * 0.28).max(1.5),
+                            with_alpha_scale([255, 255, 255, 110], alpha),
+                        );
+                    }
                 }
                 GraphicPrimitive::Line {
                     start,
@@ -2488,7 +3295,12 @@ fn draw_single_component(
         }
     }
 
-    // ピン描画
+    // ピン描画（縦置き立ち抵抗・ダイオードの1番ピンは直立ボディの下になるため通常丸は省略）
+    let is_vert_axial = !is_ceramic_capacitor(def)
+        && def.variable_span
+        && comp
+            .span_end
+            .is_some_and(|e| is_vertical_axial(def, comp.pos, e));
     let show_pin_names = view.scale_um(2540) >= 24.0;
     for (pin_num, pin_name, wpos) in comp.world_pins(def) {
         let p = view.world_to_screen(wpos, rect, board_bounds);
@@ -2497,14 +3309,24 @@ fn draw_single_component(
             app.analysis.pin_to_net.get(&(comp.uid, pin_num.clone())) == Some(&hl)
         });
         if pin_net_hl {
+            let hl_r = if is_vert_axial && pin_num == "1" {
+                view.scale_um((def.span_body_width_um / 2).max(1300))
+                    .max(6.2)
+                    + 2.8
+            } else {
+                r + 3.0
+            };
             painter.circle_stroke(
                 p,
-                r + 3.0,
+                hl_r,
                 Stroke::new(
                     2.2_f32,
                     rgba_to_color32(app.settings.wire_colors.net_highlight),
                 ),
             );
+        }
+        if is_vert_axial && pin_num == "1" {
+            continue;
         }
         let pin_fill = if pin_num == "1" {
             with_alpha_scale([245, 158, 11, 255], alpha)
@@ -2967,8 +3789,39 @@ fn draw_tool_overlays(
             }
         }
         EditorTool::Duplicate { clipboard } => {
-            if let Some(sw) = snapped_world {
-                let delta = sw.sub(clipboard.anchor);
+            if let Some(rw) = raw_world {
+                let all_free = clipboard.components.iter().all(|c| c.free_placement)
+                    && clipboard.wires.iter().all(|w| w.free_placement);
+                let target = if all_free {
+                    snapped_world.unwrap_or(rw)
+                } else {
+                    board.snap_coord(rw, SnapMode::Pitch1x)
+                };
+                let valid_paste =
+                    all_free || app.validate_clipboard_paste_on_holes(target, clipboard, holes);
+                let delta = target.sub(clipboard.anchor);
+                let ghost_alpha = if valid_paste { 0.65 } else { 0.30 };
+
+                for w in &clipboard.wires {
+                    let pts: Vec<Pos2> = w
+                        .points
+                        .iter()
+                        .map(|p| view.world_to_screen(p.add(delta), rect, board_bounds))
+                        .collect();
+                    if pts.len() >= 2 {
+                        let base_col = w
+                            .color_override
+                            .unwrap_or_else(|| app.settings.wire_colors.color_for(w.side, w.kind));
+                        let w_px = view.scale_um(w.width_um).max(2.6);
+                        draw_styled_wire(
+                            painter,
+                            &pts,
+                            w.kind,
+                            w_px,
+                            with_alpha_scale(base_col, ghost_alpha),
+                        );
+                    }
+                }
                 for c in &clipboard.components {
                     let mut ghost = c.clone();
                     ghost.translate(delta);
@@ -2981,28 +3834,47 @@ fn draw_tool_overlays(
                             &ghost,
                             def,
                             None,
-                            0.55,
+                            ghost_alpha,
                             true,
                             palette,
                             None,
                         );
                     }
                 }
-                for w in &clipboard.wires {
-                    let pts: Vec<Pos2> = w
-                        .points
-                        .iter()
-                        .map(|p| view.world_to_screen(p.add(delta), rect, board_bounds))
-                        .collect();
-                    if pts.len() >= 2 {
-                        painter.add(Shape::line(
-                            pts,
-                            Stroke::new(
-                                2.5_f32,
-                                rgba_to_color32(app.settings.wire_colors.selection),
-                            ),
-                        ));
-                    }
+                for v in &clipboard.vias {
+                    let sp = view.world_to_screen(v.pos.add(delta), rect, board_bounds);
+                    painter.circle_stroke(
+                        sp,
+                        view.scale_um(v.pad_um / 2).max(3.0),
+                        Stroke::new(1.5_f32, rgba_to_color32(app.settings.wire_colors.selection)),
+                    );
+                }
+                for pc in &clipboard.pattern_cuts {
+                    let sp = view.world_to_screen(pc.pos.add(delta), rect, board_bounds);
+                    let r = 5.0_f32;
+                    let st =
+                        Stroke::new(1.8_f32, Color32::from_rgba_unmultiplied(239, 68, 68, 170));
+                    painter.line_segment([sp - Vec2::new(r, r), sp + Vec2::new(r, r)], st);
+                    painter.line_segment([sp - Vec2::new(r, -r), sp + Vec2::new(r, -r)], st);
+                }
+                for t in &clipboard.texts {
+                    let sp = view.world_to_screen(t.pos.add(delta), rect, board_bounds);
+                    painter.text(
+                        sp,
+                        Align2::LEFT_TOP,
+                        &t.text,
+                        FontId::proportional(view.scale_um(t.size_um).clamp(9.0, 18.0)),
+                        with_alpha_scale([248, 250, 252, 255], ghost_alpha),
+                    );
+                }
+                if !valid_paste {
+                    let sp = view.world_to_screen(target, rect, board_bounds);
+                    draw_cursor_badge(
+                        painter,
+                        sp + Vec2::new(12.0, -24.0),
+                        tr(lang, "canvas.blocked_holes"),
+                        Color32::from_rgb(239, 68, 68),
+                    );
                 }
             }
         }

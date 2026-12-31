@@ -401,6 +401,15 @@ define_translations! {
     "unsaved.save_continue" => ["💾 保存して続行", "💾 Save & Continue", "💾 保存并继续", "💾 儲存並繼續", "💾 저장 후 계속", "💾 Speichern & Fortfahren", "💾 Enregistrer et continuer", "💾 Guardar y continuar"],
     "unsaved.dont_save" => ["保存しない", "Don't Save", "不保存", "不儲存", "저장 안 함", "Nicht speichern", "Ne pas enregistrer", "No guardar"],
     "unsaved.cancel" => ["キャンセル", "Cancel", "取消", "取消", "취소", "Abbrechen", "Annuler", "Cancelar"],
+
+    // 部品変更・長押し選択・配線部分削除 (Issue #4, #6, #8)
+    "ctx.change_component" => ["🔄 部品を変更する...", "🔄 Change Component...", "🔄 更换元件...", "🔄 更換元件...", "🔄 부품 변경...", "🔄 Bauteil ändern...", "🔄 Changer de composant...", "🔄 Cambiar componente..."],
+    "ctx.delete_wire_segment" => ["✂ この区間だけ削除", "✂ Delete This Segment Only", "✂ 仅删除此线段", "✂ 僅刪除此線段", "✂ 이 구간만 삭제", "✂ Nur dieses Segment löschen", "✂ Supprimer ce segment", "✂ Eliminar solo este segmento"],
+    "ctx.delete_wire_vertex" => ["頂点を削除（直線化）", "Remove Vertex (Straighten)", "删除此顶点（拉直）", "刪除此頂點（拉直）", "꼭짓점 삭제 (직선화)", "Knotenpunkt entfernen", "Supprimer le sommet", "Eliminar vértice"],
+    "dlg.change_comp_title" => ["🔄 部品を変更する", "🔄 Change Component", "🔄 更换元件", "🔄 更換元件", "🔄 부품 변경", "🔄 Bauteil ändern", "🔄 Changer de composant", "🔄 Cambiar componente"],
+    "dlg.change_comp_apply" => ["この部品へ変更", "Replace Component", "替换为该元件", "替換為此元件", "이 부품으로 변경", "Bauteil ersetzen", "Remplacer", "Reemplazar"],
+    "dlg.change_comp_keep_value" => ["現在の定数 (Value) を維持する", "Keep current Value", "保留当前参数值 (Value)", "保留目前數值 (Value)", "현재 값(Value) 유지", "Aktuellen Wert beibehalten", "Conserver la valeur", "Mantener valor actual"],
+    "dlg.select_other_title" => ["重なりオブジェクトを選択", "Select Object", "选择重叠对象", "選擇重疊物件", "겹친 개체 선택", "Objekt auswählen", "Sélectionner un objet", "Seleccionar objeto"],
 }
 
 /// 標準カテゴリ名（英語ベース／日本語表記の両方）を選択中言語へ翻訳する．

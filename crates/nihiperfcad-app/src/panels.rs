@@ -1552,6 +1552,9 @@ fn show_properties_tab(app: &mut NihiPerfCadApp, ui: &mut Ui) {
                     .small()
                     .weak(),
             );
+            if ui.button(tr(lang, "ctx.change_component")).clicked() {
+                app.open_change_component_dialog(vec![uid]);
+            }
             ui.separator();
 
             egui::Grid::new("comp_prop_grid")

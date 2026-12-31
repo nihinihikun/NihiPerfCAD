@@ -40,7 +40,7 @@ pad_um = 1500
 kind = "rect"
 min = { x = -700, y = -1050 }
 max = { x = 3240, y = 1050 }
-fill = [234, 186, 56, 255]
-stroke = [162, 120, 22, 255]
+fill = [42, 132, 224, 255]
+stroke = [22, 74, 152, 255]
 stroke_width_um = 200
-corner_radius_um = 600
+corner_radius_um = 900

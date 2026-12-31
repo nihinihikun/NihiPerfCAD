@@ -35,6 +35,7 @@ pub struct DialogState {
     /// ゲーム風キー割り当て変更で現在キー入力待ちになっているアクションID
     pub capturing_key_action: Option<String>,
     pub pending_unsaved: Option<PendingUnsavedAction>,
+    pub change_component: Option<ChangeComponentDialogState>,
     pub custom_board: Option<CustomBoardDialogState>,
     pub custom_component: Option<CustomComponentDialogState>,
     pub kicad_import: Option<KicadImportDialogState>,
@@ -44,6 +45,14 @@ pub struct DialogState {
     pub agent_console: Option<AgentConsoleDialogState>,
     pub shortcuts_help_open: bool,
     pub about_open: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct ChangeComponentDialogState {
+    pub target_uids: Vec<u64>,
+    pub search: String,
+    pub selected_comp_id: String,
+    pub keep_value: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -165,6 +174,7 @@ pub struct TextDialogState {
 
 pub fn show_dialogs(app: &mut NihiPerfCadApp, ctx: &Context) {
     show_unsaved_confirm_dialog(app, ctx);
+    show_change_component_dialog(app, ctx);
     show_error_dialog(app, ctx);
     show_settings_dialog(app, ctx);
     show_custom_board_dialog(app, ctx);
@@ -1868,7 +1878,7 @@ fn show_about_dialog(app: &mut NihiPerfCadApp, ctx: &Context) {
         .collapsible(false)
         .show(ctx, |ui| {
             ui.heading(format!("NihiPerfCAD v{}", nihiperfcad_core::APP_VERSION));
-            ui.label("Rust製 Windows向け ユニバーサル基板配置・配線エディタ");
+            ui.label("Rust製 クロスプラットフォーム ユニバーサル基板配置・配線 CAD エディタ");
             ui.separator();
             ui.label(format!("基準ルート (directry.txt): {}", app.roots.root_dir().display()));
             ui.label(format!(
@@ -1889,4 +1899,124 @@ fn show_about_dialog(app: &mut NihiPerfCadApp, ctx: &Context) {
             }
         });
     app.dialogs.about_open = open;
+}
+
+/// 配置済み部品を別ライブラリ部品へ差し替えるダイアログ (Issue #4)
+fn show_change_component_dialog(app: &mut NihiPerfCadApp, ctx: &Context) {
+    let Some(mut st) = app.dialogs.change_component.clone() else {
+        return;
+    };
+    let lang = app.settings.language;
+    let mut open = true;
+    let mut apply = false;
+    let mut cancel = false;
+
+    Window::new(tr(lang, "dlg.change_comp_title"))
+        .id(egui::Id::new("change_component_dialog"))
+        .open(&mut open)
+        .collapsible(false)
+        .resizable(true)
+        .default_width(480.0)
+        .default_height(460.0)
+        .show(ctx, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(tr(lang, "palette.search"));
+                ui.add(
+                    egui::TextEdit::singleline(&mut st.search)
+                        .hint_text(tr(lang, "palette.search_hint"))
+                        .desired_width(ui.available_width()),
+                );
+            });
+            ui.checkbox(&mut st.keep_value, tr(lang, "dlg.change_comp_keep_value"));
+            ui.separator();
+
+            let q = st.search.trim().to_ascii_lowercase();
+            let mut grouped: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
+            for c in app.library.components() {
+                let dname = c.def.display_name(lang);
+                let cat_label = c.def.display_category(lang);
+                if !q.is_empty()
+                    && !dname.to_ascii_lowercase().contains(&q)
+                    && !c.def.name.to_ascii_lowercase().contains(&q)
+                    && !c.def.id.to_ascii_lowercase().contains(&q)
+                    && !cat_label.to_ascii_lowercase().contains(&q)
+                {
+                    continue;
+                }
+                grouped
+                    .entry(cat_label)
+                    .or_default()
+                    .push((c.def.id.clone(), dname.to_string()));
+            }
+
+            egui::ScrollArea::vertical()
+                .id_salt("change_comp_scroll")
+                .max_height(250.0)
+                .show(ui, |ui| {
+                    for (cat, items) in &grouped {
+                        egui::CollapsingHeader::new(format!("{cat} ({})", items.len()))
+                            .default_open(!q.is_empty() || grouped.len() <= 3)
+                            .show(ui, |ui| {
+                                for (cid, dname) in items {
+                                    let sel = st.selected_comp_id == *cid;
+                                    let resp = ui.selectable_label(sel, dname);
+                                    if resp.clicked() {
+                                        st.selected_comp_id = cid.clone();
+                                    }
+                                    if resp.double_clicked() {
+                                        st.selected_comp_id = cid.clone();
+                                        apply = true;
+                                    }
+                                }
+                            });
+                    }
+                });
+
+            ui.separator();
+            if let Some(def) = app.library.get_component(&st.selected_comp_id) {
+                ui.horizontal(|ui| {
+                    crate::canvas::draw_component_preview(ui, def, egui::Vec2::new(108.0, 56.0));
+                    ui.vertical(|ui| {
+                        ui.label(RichText::new(def.display_name(lang)).strong());
+                        ui.label(
+                            RichText::new(format!("ID: {} | Pins: {}", def.id, def.pins.len()))
+                                .small()
+                                .weak(),
+                        );
+                        ui.label(RichText::new(def.display_description(lang)).small());
+                    });
+                });
+            }
+
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                let can_apply = app.library.get_component(&st.selected_comp_id).is_some();
+                if ui
+                    .add_enabled(
+                        can_apply,
+                        egui::Button::new(
+                            RichText::new(tr(lang, "dlg.change_comp_apply"))
+                                .strong()
+                                .color(Color32::WHITE),
+                        )
+                        .fill(Color32::from_rgb(2, 132, 199)),
+                    )
+                    .clicked()
+                {
+                    apply = true;
+                }
+                if ui.button(tr(lang, "common.cancel")).clicked() {
+                    cancel = true;
+                }
+            });
+        });
+
+    if apply {
+        app.apply_change_component(&st.target_uids, &st.selected_comp_id, st.keep_value);
+        app.dialogs.change_component = None;
+    } else if !open || cancel {
+        app.dialogs.change_component = None;
+    } else {
+        app.dialogs.change_component = Some(st);
+    }
 }

@@ -5,9 +5,13 @@ use crate::model::{
     BoardDef, BoardOutline, BoardType, ComponentDef, Coord, GraphicPrimitive, PlacedComponent,
     Project, Side, Wire, WireKind,
 };
+use crate::visual::{
+    compute_wire_z_levels_3d, is_ceramic_capacitor, is_color_coded_resistor, is_vertical_axial,
+    led_color_from_value, resistor_color_bands,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::f32::consts::TAU;
 use std::fmt::Write as FmtWrite;
 use std::path::Path;
@@ -55,6 +59,9 @@ pub struct Export3DOptions {
     pub component_height_scale: f32,
     /// 配線・円柱の円周分割数（滑らかさ）
     pub wire_radial_segments: usize,
+    /// 3Dビューワ用: 2Dで選択中の配線・ネットを強調表示する配線UID集合（出力時は空）
+    #[serde(skip)]
+    pub highlighted_wire_uids: HashSet<u64>,
 }
 
 impl Default for Export3DOptions {
@@ -67,6 +74,7 @@ impl Default for Export3DOptions {
             include_solder_fillets: true,
             component_height_scale: 1.0,
             wire_radial_segments: 12,
+            highlighted_wire_uids: HashSet::new(),
         }
     }
 }
@@ -621,9 +629,19 @@ pub fn build_scene_3d(
         }
     }
 
-    // 5. 配線（各配線の個別 `width_um` を厳密に直径 mm として3Dチューブ化）
+    // 5. 配線（線種別Z高さ帯＋交差グラフ彩色によるZ段積みでT字融合を完全防止 / Issue #9）
     if opts.include_wires {
+        let z_levels = compute_wire_z_levels_3d(&project.wires);
+        let any_hl = !opts.highlighted_wire_uids.is_empty();
         for wire in &project.wires {
+            let level = z_levels.get(&wire.uid).copied().unwrap_or(0);
+            let hl_state = if !any_hl {
+                0
+            } else if opts.highlighted_wire_uids.contains(&wire.uid) {
+                1
+            } else {
+                -1
+            };
             build_wire_3d(
                 &mut scene,
                 wire,
@@ -631,6 +649,8 @@ pub fn build_scene_3d(
                 half_t,
                 wire_segs,
                 opts.include_solder_fillets,
+                level,
+                hl_state,
             );
         }
     }
@@ -704,7 +724,13 @@ fn build_component_3d(
     let lead_col = [206, 214, 224, 255];
     let solder_col = [226, 232, 240, 255];
 
-    // パターン A: 可変スパン部品（抵抗・ダイオード・コンデンサ・インダクタ等）
+    // パターン 0: 青いディップ型セラミックコンデンサ (Issue #3)
+    if is_ceramic_capacitor(def) {
+        build_ceramic_capacitor_3d(scene, comp, def, half_t, h_scale, include_solder);
+        return;
+    }
+
+    // パターン A: 可変スパン部品（抵抗・ダイオード・インダクタ等）
     if def.variable_span
         && let Some(end) = comp.span_end
     {
@@ -712,11 +738,108 @@ fn build_component_3d(
         let p2 = scene.to_xy_mm(end);
         let body_r = ((def.span_body_width_um as f32 / 2000.0).max(0.6) * h_scale).min(6.0);
         let body_len = (def.span_body_length_um as f32 / 1000.0).max(1.5);
-        let lead_r = 0.28_f32;
-        let z_body = z_surf + sz * (body_r + 0.35);
+        let lead_r = 0.27_f32;
         let z_tail = -sz * (half_t + 1.6);
 
-        // 両端の貫通垂直リード＋エルボ球＋水平リード
+        // Issue #2: 隣接ピン (1ピッチ) 時は縦置き（立ち）抵抗／立ちダイオードとして3D構築
+        if is_vertical_axial(def, comp.pos, end) {
+            let v_len = (body_len * 0.96).clamp(3.8, 9.0) * h_scale;
+            let z_bot = z_surf + sz * (0.85 * h_scale);
+            let z_top = z_bot + sz * v_len;
+            let z_arch = z_top + sz * (1.15 * h_scale);
+
+            // 1番ピン（下端リード）と 2番ピン（直立帰りリード）
+            scene.add_cylinder(
+                [p1[0], p1[1], z_tail],
+                [p1[0], p1[1], z_bot + sz * 0.2],
+                lead_r,
+                lead_r,
+                8,
+                true,
+                true,
+                lead_col,
+                0.9,
+                0.22,
+            );
+            scene.add_cylinder(
+                [p2[0], p2[1], z_tail],
+                [p2[0], p2[1], z_top],
+                lead_r,
+                lead_r,
+                8,
+                true,
+                true,
+                lead_col,
+                0.9,
+                0.22,
+            );
+
+            // ボディ頂上から2番ピンへの滑らかなU字折り返しリード
+            let arch_segs = 6usize;
+            let mut prev = [p1[0], p1[1], z_top];
+            for step in 1..=arch_segs {
+                let t = step as f32 / arch_segs as f32;
+                let ang = std::f32::consts::PI * t;
+                let x = p1[0] + (p2[0] - p1[0]) * t;
+                let y = p1[1] + (p2[1] - p1[1]) * t;
+                let z = z_top + (z_arch - z_top) * ang.sin();
+                let cur = [x, y, z];
+                scene.add_cylinder(
+                    prev, cur, lead_r, lead_r, 8, false, false, lead_col, 0.9, 0.22,
+                );
+                scene.add_sphere(cur, lead_r, 4, 8, lead_col, 0.9, 0.22);
+                prev = cur;
+            }
+
+            if is_color_coded_resistor(def) {
+                build_resistor_body_3d(
+                    scene,
+                    [p1[0], p1[1], z_bot],
+                    [p1[0], p1[1], z_top],
+                    body_r,
+                    def.span_body_color,
+                    resistor_color_bands(&comp.value).as_deref(),
+                );
+            } else {
+                scene.add_cylinder(
+                    [p1[0], p1[1], z_bot],
+                    [p1[0], p1[1], z_top],
+                    body_r,
+                    body_r,
+                    14,
+                    true,
+                    true,
+                    def.span_body_color,
+                    0.08,
+                    0.42,
+                );
+                if let Some(band_col) = def.polarity_band_color {
+                    let b0 = [p1[0], p1[1], z_bot + (z_top - z_bot) * 0.68];
+                    let b1 = [p1[0], p1[1], z_bot + (z_top - z_bot) * 0.86];
+                    scene.add_cylinder(
+                        b0,
+                        b1,
+                        body_r + 0.04,
+                        body_r + 0.04,
+                        14,
+                        false,
+                        false,
+                        band_col,
+                        0.25,
+                        0.30,
+                    );
+                }
+            }
+
+            if include_solder {
+                add_solder_fillet(scene, p1, -sz, half_t, solder_col);
+                add_solder_fillet(scene, p2, -sz, half_t, solder_col);
+            }
+            return;
+        }
+
+        // 横置きアキシャル部品
+        let z_body = z_surf + sz * (body_r + 0.35);
         let a_top = [p1[0], p1[1], z_body];
         let b_top = [p2[0], p2[1], z_body];
         scene.add_cylinder(
@@ -749,7 +872,6 @@ fn build_component_3d(
             a_top, b_top, lead_r, lead_r, 8, false, false, lead_col, 0.9, 0.22,
         );
 
-        // 中央円筒ボディ
         let dx = p2[0] - p1[0];
         let dy = p2[1] - p1[1];
         let span = (dx * dx + dy * dy).sqrt().max(0.5);
@@ -761,43 +883,77 @@ fn build_component_3d(
 
         let b0 = [mx - ux * half_bl, my - uy * half_bl, z_body];
         let b1 = [mx + ux * half_bl, my + uy * half_bl, z_body];
-        scene.add_cylinder(
-            b0,
-            b1,
-            body_r,
-            body_r,
-            14,
-            true,
-            true,
-            def.span_body_color,
-            0.05,
-            0.50,
-        );
 
-        // 極性帯（ダイオードのカソード帯等）
-        if let Some(band_col) = def.polarity_band_color {
-            let band0 = [
-                mx + ux * (half_bl * 0.42),
-                my + uy * (half_bl * 0.42),
-                z_body,
-            ];
-            let band1 = [
-                mx + ux * (half_bl * 0.78),
-                my + uy * (half_bl * 0.78),
-                z_body,
-            ];
-            scene.add_cylinder(
-                band0,
-                band1,
-                body_r + 0.04,
-                body_r + 0.04,
-                14,
-                false,
-                false,
-                band_col,
-                0.2,
-                0.35,
+        if is_color_coded_resistor(def) {
+            // Issue #7: ひょうたん型抵抗ボディ＋カラーコード帯
+            build_resistor_body_3d(
+                scene,
+                b0,
+                b1,
+                body_r,
+                def.span_body_color,
+                resistor_color_bands(&comp.value).as_deref(),
             );
+        } else if def.id.to_ascii_lowercase().contains("cement") {
+            // 5W セメント抵抗は角型セラミックブロック
+            let nx = -uy * body_r;
+            let ny = ux * body_r;
+            let poly = [
+                [b0[0] - nx, b0[1] - ny],
+                [b1[0] - nx, b1[1] - ny],
+                [b1[0] + nx, b1[1] + ny],
+                [b0[0] + nx, b0[1] + ny],
+            ];
+            scene.add_extruded_polygon(
+                &poly,
+                z_surf + sz * 0.35,
+                z_surf + sz * (0.35 + body_r * 2.0),
+                def.span_body_color,
+                0.02,
+                0.78,
+            );
+        } else {
+            let rough = if def.id.to_ascii_lowercase().contains("do35") {
+                0.18
+            } else {
+                0.45
+            };
+            scene.add_cylinder(
+                b0,
+                b1,
+                body_r,
+                body_r,
+                14,
+                true,
+                true,
+                def.span_body_color,
+                0.06,
+                rough,
+            );
+            if let Some(band_col) = def.polarity_band_color {
+                let band0 = [
+                    mx + ux * (half_bl * 0.42),
+                    my + uy * (half_bl * 0.42),
+                    z_body,
+                ];
+                let band1 = [
+                    mx + ux * (half_bl * 0.78),
+                    my + uy * (half_bl * 0.78),
+                    z_body,
+                ];
+                scene.add_cylinder(
+                    band0,
+                    band1,
+                    body_r + 0.04,
+                    body_r + 0.04,
+                    14,
+                    false,
+                    false,
+                    band_col,
+                    0.25,
+                    0.30,
+                );
+            }
         }
 
         if include_solder {
@@ -872,7 +1028,44 @@ fn build_component_3d(
         return;
     }
 
-    // パターン C: 一般部品（IC / LED / 電解コンデンサ / TO-92 / タクトスイッチ / マイコンボード等）
+    // パターン C: 専用高品質3Dビルダー（電解コンデンサ・DIP IC・LED・TO-220/247・タクト・半固定抵抗・JST・ターミナルブロック）
+    let id_lower = def.id.to_ascii_lowercase();
+    if id_lower.contains("electrolytic") {
+        build_electrolytic_3d(scene, comp, def, half_t, h_scale, include_solder);
+        return;
+    }
+    if id_lower.starts_with("ic/dip") {
+        build_dip_ic_3d(scene, comp, def, half_t, h_scale, include_solder);
+        return;
+    }
+    if id_lower.contains("led") && !id_lower.contains("7seg") {
+        build_led_3d(scene, comp, def, half_t, h_scale, include_solder);
+        return;
+    }
+    if (id_lower.contains("to220") || id_lower.contains("to247"))
+        && !id_lower.contains("horizontal")
+    {
+        build_to220_vertical_3d(scene, comp, def, half_t, h_scale, include_solder);
+        return;
+    }
+    if id_lower.contains("tact_switch") {
+        build_tact_switch_3d(scene, comp, def, half_t, h_scale, include_solder);
+        return;
+    }
+    if id_lower.contains("trimpot") {
+        build_trimpot_3d(scene, comp, def, half_t, h_scale, include_solder);
+        return;
+    }
+    if id_lower.contains("jst_") && !id_lower.contains("_ra") {
+        build_jst_vertical_3d(scene, comp, def, half_t, h_scale, include_solder);
+        return;
+    }
+    if id_lower.contains("terminal_block") {
+        build_terminal_block_3d(scene, comp, def, half_t, h_scale, include_solder);
+        return;
+    }
+
+    // パターン D: 一般部品フォールバック（装飾図形が飛び出ないよう薄型エンボス化）
     let (standoff_mm, body_h_mm, is_led, is_tact) = estimate_component_3d_profile(def);
     let standoff = standoff_mm * h_scale;
     let body_h = body_h_mm * h_scale;
@@ -892,11 +1085,10 @@ fn build_component_3d(
                     scene.to_xy_mm(comp.local_to_world(*max)),
                     scene.to_xy_mm(comp.local_to_world(Coord::new(min.x, max.y))),
                 ];
-                // 後続レイヤー（装飾・チップ・ボタン等）は少し上に乗せる
                 let (zb, zt) = if g_idx == 0 {
                     (z_base, z_top)
                 } else {
-                    (z_top, z_top + sz * (0.45 * h_scale))
+                    (z_top, z_top + sz * (0.18 * h_scale))
                 };
                 scene.add_extruded_polygon(&corners, zb, zt, *fill_col, 0.08, 0.52);
                 rendered_any_solid = true;
@@ -928,7 +1120,6 @@ fn build_component_3d(
                     );
                     scene.add_sphere([cx, cy, cyl_top], r, 8, 16, *fill_col, 0.05, 0.22);
                 } else if is_tact && g_idx > 0 {
-                    // タクトスイッチの中央押しボタン
                     scene.add_cylinder(
                         [cx, cy, z_top],
                         [cx, cy, z_top + sz * (1.8 * h_scale)],
@@ -945,7 +1136,7 @@ fn build_component_3d(
                     let (zb, zt) = if g_idx == 0 {
                         (z_base, z_top)
                     } else {
-                        (z_top, z_top + sz * (0.35 * h_scale))
+                        (z_top, z_top + sz * (0.14 * h_scale))
                     };
                     scene.add_cylinder(
                         [cx, cy, zb],
@@ -972,7 +1163,12 @@ fn build_component_3d(
                     .iter()
                     .map(|p| scene.to_xy_mm(comp.local_to_world(*p)))
                     .collect();
-                scene.add_extruded_polygon(&poly, z_base, z_top, *fill_col, 0.08, 0.52);
+                let (zb, zt) = if g_idx == 0 {
+                    (z_base, z_top)
+                } else {
+                    (z_top, z_top + sz * (0.16 * h_scale))
+                };
+                scene.add_extruded_polygon(&poly, zb, zt, *fill_col, 0.08, 0.52);
                 rendered_any_solid = true;
             }
             _ => {}
@@ -1132,7 +1328,9 @@ fn estimate_component_3d_profile(def: &ComponentDef) -> (f32, f32, bool, bool) {
     }
 }
 
-/// 配線1本を個別太さ (`wire.width_um`) で 3D チューブ＋ジョイント球＋端点立ち下がりとして構築
+/// 配線1本を個別太さ (`wire.width_um`) で 3D チューブ＋ジョイント球＋端点立ち下がりとして構築．
+/// Issue #9: 線種別Z帯分離（スズ < エナメル < ジャンパ）＋交差グラフ彩色レベル `z_level` で立体交差を実現．
+#[allow(clippy::too_many_arguments)]
 fn build_wire_3d(
     scene: &mut Scene3D,
     wire: &Wire,
@@ -1140,6 +1338,8 @@ fn build_wire_3d(
     half_t: f32,
     radial_segments: usize,
     include_solder: bool,
+    z_level: usize,
+    hl_state: i8, // 0=通常, 1=選択強調, -1=他配線ディミング
 ) {
     if wire.points.len() < 2 {
         return;
@@ -1150,26 +1350,59 @@ fn build_wire_3d(
         -1.0_f32
     };
     let z_surf = sz * half_t;
-    let diameter_mm = (wire.width_um as f32 / 1000.0).clamp(0.10, 4.0);
+    let base_dia_mm = (wire.width_um as f32 / 1000.0).clamp(0.10, 4.0);
+    let diameter_mm = if hl_state > 0 {
+        base_dia_mm * 1.18
+    } else {
+        base_dia_mm
+    };
     let r = diameter_mm * 0.5;
 
-    // 3D 表示/出力では実体感を優先し，スズメッキ線=銀色，エナメル線=銅色，ジャンパ線=それぞれの設定色とする
-    let (rgba, metal, rough, lift_mm) = match wire.kind {
-        WireKind::Tinned => ([214, 222, 232, 255], 0.92_f32, 0.18_f32, 0.05_f32),
-        WireKind::Enamel => ([202, 114, 54, 255], 0.82_f32, 0.22_f32, 0.24_f32),
-        WireKind::Jumper => (
-            wire.color_override
-                .unwrap_or_else(|| settings.wire_colors.color_for(wire.side, wire.kind)),
-            0.06_f32,
-            0.55_f32,
-            1.05_f32,
-        ),
+    // 3D 表示/出力では実体感を優先し，スズメッキ線=銀色，エナメル線=銅色，ジャンパ線=それぞれの設定色とする．
+    // 基本Z高さ帯を明確に分離し，さらに同種交差は z_level 刻みで段積みしてT字融合を完全防止する．
+    let (mut rgba, mut metal, mut rough, lift_mm) = match wire.kind {
+        WireKind::Tinned => ([214, 222, 232, 255], 0.92_f32, 0.18_f32, 0.06_f32),
+        WireKind::Enamel => {
+            let step = (base_dia_mm + 0.42).max(0.88);
+            (
+                [202, 114, 54, 255],
+                0.82_f32,
+                0.22_f32,
+                0.92_f32 + (z_level as f32) * step,
+            )
+        }
+        WireKind::Jumper => {
+            let step = (base_dia_mm + 0.48).max(1.05);
+            (
+                wire.color_override
+                    .unwrap_or_else(|| settings.wire_colors.color_for(wire.side, wire.kind)),
+                0.06_f32,
+                0.52_f32,
+                2.10_f32 + (z_level as f32) * step,
+            )
+        }
     };
-    let z_run = z_surf + sz * (r + lift_mm);
 
+    if hl_state > 0 {
+        rgba = [56, 224, 255, 255];
+        metal = 0.25;
+        rough = 0.20;
+    } else if hl_state < 0 {
+        // 非選択配線を落ち着いた暗めトーンへ落として選択ネットを際立たせる
+        rgba = [
+            (rgba[0] as f32 * 0.36 + 22.0) as u8,
+            (rgba[1] as f32 * 0.36 + 24.0) as u8,
+            (rgba[2] as f32 * 0.36 + 28.0) as u8,
+            255,
+        ];
+        metal *= 0.45;
+        rough = (rough + 0.25).min(0.9);
+    }
+
+    let z_run = z_surf + sz * (r + lift_mm);
     let pts_2d: Vec<[f32; 2]> = wire.points.iter().map(|p| scene.to_xy_mm(*p)).collect();
 
-    // 始点・終点の基板接続立ち下がり脚
+    // 始点・終点の基板接続立ち下がり脚（両端のみ基板面へ滑らかに降ろす）
     let first_xy = pts_2d[0];
     let last_xy = *pts_2d.last().unwrap();
     let z_anchor = if matches!(wire.kind, WireKind::Jumper) {
@@ -1228,6 +1461,1151 @@ fn build_wire_3d(
         let solder_col = [226, 232, 240, 255];
         add_solder_fillet(scene, first_xy, sz, half_t, solder_col);
         add_solder_fillet(scene, last_xy, sz, half_t, solder_col);
+    }
+}
+
+// =========================================================================
+// 高品質 3D 電子部品専用ビルダー群 (Issue #2, #3, #7 + 全体クオリティ向上)
+// =========================================================================
+
+/// ひょうたん型アキシャル抵抗ボディ（横置き・縦置き両対応）＋4/5本カラーコード帯
+fn build_resistor_body_3d(
+    scene: &mut Scene3D,
+    p0: [f32; 3],
+    p1: [f32; 3],
+    body_r: f32,
+    body_col: [u8; 4],
+    bands: Option<&[[u8; 4]]>,
+) {
+    let lerp3 = |t: f32| -> [f32; 3] {
+        [
+            p0[0] + (p1[0] - p0[0]) * t,
+            p0[1] + (p1[1] - p0[1]) * t,
+            p0[2] + (p1[2] - p0[2]) * t,
+        ]
+    };
+    let cap_r = body_r * 1.12;
+    let waist_r = body_r * 0.90;
+    let segs = 16usize;
+
+    // 左端キャップ -> 左テーパ -> 中央胴体 -> 右テーパ -> 右端キャップ
+    scene.add_cylinder(
+        lerp3(0.0),
+        lerp3(0.18),
+        cap_r * 0.88,
+        cap_r,
+        segs,
+        true,
+        false,
+        body_col,
+        0.04,
+        0.42,
+    );
+    scene.add_cylinder(
+        lerp3(0.18),
+        lerp3(0.28),
+        cap_r,
+        waist_r,
+        segs,
+        false,
+        false,
+        body_col,
+        0.04,
+        0.42,
+    );
+    scene.add_cylinder(
+        lerp3(0.28),
+        lerp3(0.72),
+        waist_r,
+        waist_r,
+        segs,
+        false,
+        false,
+        body_col,
+        0.04,
+        0.42,
+    );
+    scene.add_cylinder(
+        lerp3(0.72),
+        lerp3(0.82),
+        waist_r,
+        cap_r,
+        segs,
+        false,
+        false,
+        body_col,
+        0.04,
+        0.42,
+    );
+    scene.add_cylinder(
+        lerp3(0.82),
+        lerp3(1.0),
+        cap_r,
+        cap_r * 0.88,
+        segs,
+        false,
+        true,
+        body_col,
+        0.04,
+        0.42,
+    );
+
+    // カラーコード帯
+    if let Some(bs) = bands {
+        let n = bs.len();
+        let half_w = if n >= 5 { 0.036 } else { 0.046 };
+        for (idx, &bcol) in bs.iter().enumerate() {
+            let center_t = match n {
+                1 => 0.50,
+                4 => [0.20, 0.38, 0.55, 0.81][idx],
+                5 => [0.16, 0.34, 0.49, 0.64, 0.83][idx],
+                _ => 0.18 + 0.64 * (idx as f32 / (n - 1).max(1) as f32),
+            };
+            let t0 = (center_t - half_w).max(0.04);
+            let t1 = (center_t + half_w).min(0.96);
+            let r_at = |t: f32| -> f32 {
+                if !(0.28..=0.72).contains(&t) {
+                    cap_r + 0.035
+                } else {
+                    waist_r + 0.035
+                }
+            };
+            let metal = if bcol == [212, 175, 55, 255] || bcol == [192, 198, 208, 255] {
+                0.82
+            } else {
+                0.08
+            };
+            scene.add_cylinder(
+                lerp3(t0),
+                lerp3(t1),
+                r_at(t0),
+                r_at(t1),
+                segs,
+                false,
+                false,
+                bcol,
+                metal,
+                0.28,
+            );
+        }
+    }
+}
+
+/// Issue #3: 青いリード付きディップ型セラミックコンデンサ 3D ビルダー
+fn build_ceramic_capacitor_3d(
+    scene: &mut Scene3D,
+    comp: &PlacedComponent,
+    def: &ComponentDef,
+    half_t: f32,
+    h_scale: f32,
+    include_solder: bool,
+) {
+    let sz = if matches!(comp.side, Side::Top) {
+        1.0_f32
+    } else {
+        -1.0_f32
+    };
+    let z_surf = sz * half_t;
+    let z_tail = -sz * (half_t + 1.6);
+    let lead_col = [206, 214, 224, 255];
+    let solder_col = [226, 232, 240, 255];
+    let cap_blue = [38, 128, 224, 255];
+    let cap_blue_dark = [24, 86, 168, 255];
+
+    let (p1, p2) = if def.variable_span
+        && let Some(end) = comp.span_end
+    {
+        (scene.to_xy_mm(comp.pos), scene.to_xy_mm(end))
+    } else {
+        let pins = comp.world_pins(def);
+        if pins.len() >= 2 {
+            (scene.to_xy_mm(pins[0].2), scene.to_xy_mm(pins[1].2))
+        } else {
+            let a = scene.to_xy_mm(comp.pos);
+            (a, [a[0] + 2.54, a[1]])
+        }
+    };
+
+    let dx = p2[0] - p1[0];
+    let dy = p2[1] - p1[1];
+    let span = (dx * dx + dy * dy).sqrt().max(1.2);
+    let ux = dx / span;
+    let uy = dy / span;
+    let nx = -uy;
+    let ny = ux;
+    let mx = (p1[0] + p2[0]) * 0.5;
+    let my = (p1[1] + p2[1]) * 0.5;
+
+    let lead_h = 1.65 * h_scale;
+    let body_w = (span * 0.84).clamp(3.6, 5.4);
+    let body_h = 3.8 * h_scale;
+    let body_thick = 2.1_f32;
+    let z_lead_top = z_surf + sz * (lead_h + 0.6 * h_scale);
+
+    // 2本の銀リード線（スパンが広い時は斜めに立ち上げてボディ底面へ集約）
+    let b_leg1 = [
+        mx - ux * (body_w * 0.30),
+        my - uy * (body_w * 0.30),
+        z_lead_top,
+    ];
+    let b_leg2 = [
+        mx + ux * (body_w * 0.30),
+        my + uy * (body_w * 0.30),
+        z_lead_top,
+    ];
+    let p1_knee = [p1[0], p1[1], z_surf + sz * (0.65 * h_scale)];
+    let p2_knee = [p2[0], p2[1], z_surf + sz * (0.65 * h_scale)];
+    for (p, knee, top) in [(p1, p1_knee, b_leg1), (p2, p2_knee, b_leg2)] {
+        scene.add_cylinder(
+            [p[0], p[1], z_tail],
+            knee,
+            0.25,
+            0.25,
+            8,
+            true,
+            true,
+            lead_col,
+            0.9,
+            0.22,
+        );
+        scene.add_sphere(knee, 0.25, 4, 8, lead_col, 0.9, 0.22);
+        scene.add_cylinder(knee, top, 0.25, 0.25, 8, false, true, lead_col, 0.9, 0.22);
+        // 青い樹脂ディップの脚付け根
+        let dip_lo = [
+            knee[0] + (top[0] - knee[0]) * 0.45,
+            knee[1] + (top[1] - knee[1]) * 0.45,
+            knee[2] + (top[2] - knee[2]) * 0.45,
+        ];
+        scene.add_cylinder(dip_lo, top, 0.38, 0.56, 8, true, true, cap_blue, 0.06, 0.26);
+    }
+
+    // 丸みを帯びた青いクッション型セラコン本体（多段楕円輪切りで丸みディップを忠実再現）
+    let layers = 7usize;
+    let z_bot = z_surf + sz * lead_h;
+    let z_center = z_bot + sz * (body_h * 0.5);
+    for li in 0..layers {
+        let t0 = -1.0 + 2.0 * (li as f32 / layers as f32);
+        let t1 = -1.0 + 2.0 * ((li + 1) as f32 / layers as f32);
+        let tm = (t0 + t1) * 0.5;
+        let profile = (1.0 - tm * tm * 0.72).max(0.28).sqrt();
+        let hw = body_w * 0.5 * (0.78 + 0.22 * profile);
+        let ht = body_thick * 0.5 * profile;
+        let z0 = z_center + sz * (t0 * body_h * 0.5);
+        let z1 = z_center + sz * (t1 * body_h * 0.5);
+        // 8角丸楕円断面
+        let mut poly = Vec::with_capacity(12);
+        for k in 0..12 {
+            let a = TAU * (k as f32) / 12.0;
+            let ca = a.cos();
+            let sa = a.sin();
+            // スクワークル風（少し角丸クッション感）
+            let lx = ca.signum() * ca.abs().powf(0.75) * hw;
+            let ly = sa.signum() * sa.abs().powf(0.85) * ht;
+            poly.push([mx + ux * lx + nx * ly, my + uy * lx + ny * ly]);
+        }
+        scene.add_extruded_polygon(&poly, z0, z1, cap_blue, 0.06, 0.24);
+    }
+    // 正面・背面にさりげない印字アクセント帯
+    for side_n in [-1.0_f32, 1.0_f32] {
+        let off = side_n * (body_thick * 0.5 + 0.03);
+        let p_a = [
+            mx - ux * (body_w * 0.22) + nx * off,
+            my - uy * (body_w * 0.22) + ny * off,
+        ];
+        let p_b = [
+            mx + ux * (body_w * 0.22) + nx * off,
+            my + uy * (body_w * 0.22) + ny * off,
+        ];
+        add_strip_2d(
+            scene,
+            p_a,
+            p_b,
+            0.06,
+            z_center - sz * (0.35 * h_scale),
+            z_center + sz * (0.35 * h_scale),
+            cap_blue_dark,
+            0.05,
+            0.40,
+        );
+    }
+
+    if include_solder {
+        add_solder_fillet(scene, p1, -sz, half_t, solder_col);
+        add_solder_fillet(scene, p2, -sz, half_t, solder_col);
+    }
+}
+
+/// アルミ電解コンデンサ 3D ビルダー（黒ゴム座＋濃紺スリーブ＋銀アルミ天面＆防爆弁クロス刻印＋側面マイナス白帯）
+fn build_electrolytic_3d(
+    scene: &mut Scene3D,
+    comp: &PlacedComponent,
+    def: &ComponentDef,
+    half_t: f32,
+    h_scale: f32,
+    include_solder: bool,
+) {
+    let sz = if matches!(comp.side, Side::Top) {
+        1.0_f32
+    } else {
+        -1.0_f32
+    };
+    let z_surf = sz * half_t;
+    let lead_col = [206, 214, 224, 255];
+    let solder_col = [226, 232, 240, 255];
+
+    // 円形本体グラフィックから中心・半径・スリーブ色を取得
+    let (center_local, rad_mm, sleeve_col) = def
+        .graphics
+        .iter()
+        .find_map(|g| match g {
+            GraphicPrimitive::Circle {
+                center,
+                radius_um,
+                fill,
+                ..
+            } => Some((
+                *center,
+                (*radius_um as f32 / 1000.0).max(2.0),
+                fill.unwrap_or([26, 52, 124, 255]),
+            )),
+            _ => None,
+        })
+        .unwrap_or((Coord::new(1270, 0), 2.5, [26, 52, 124, 255]));
+
+    let [cx, cy] = scene.to_xy_mm(comp.local_to_world(center_local));
+    let body_h = (rad_mm * 2.55).clamp(7.5, 14.5) * h_scale;
+    let z_base = z_surf + sz * (0.35 * h_scale);
+    let z_top = z_base + sz * body_h;
+    let alum_col = [212, 220, 228, 255];
+    let rubber_col = [28, 32, 40, 255];
+    let stripe_col = [232, 238, 246, 255];
+    let score_col = [110, 120, 134, 255];
+
+    // 底面黒ゴム座
+    scene.add_cylinder(
+        [cx, cy, z_surf],
+        [cx, cy, z_base + sz * 0.2],
+        rad_mm * 0.92,
+        rad_mm * 0.95,
+        22,
+        true,
+        false,
+        rubber_col,
+        0.04,
+        0.75,
+    );
+    // メイン円筒スリーブ（下端・上端をわずかに丸み面取り）
+    scene.add_cylinder(
+        [cx, cy, z_base],
+        [cx, cy, z_top - sz * 0.45],
+        rad_mm,
+        rad_mm,
+        24,
+        true,
+        false,
+        sleeve_col,
+        0.10,
+        0.34,
+    );
+    scene.add_cylinder(
+        [cx, cy, z_top - sz * 0.45],
+        [cx, cy, z_top],
+        rad_mm,
+        rad_mm * 0.90,
+        24,
+        false,
+        true,
+        sleeve_col,
+        0.10,
+        0.34,
+    );
+    // 銀アルミ天面キャップ
+    scene.add_cylinder(
+        [cx, cy, z_top - sz * 0.08],
+        [cx, cy, z_top + sz * 0.08],
+        rad_mm * 0.84,
+        rad_mm * 0.84,
+        22,
+        false,
+        true,
+        alum_col,
+        0.92,
+        0.22,
+    );
+    // 天面の防爆弁クロス刻印（＋字スリット）
+    let score_r = rad_mm * 0.62;
+    let z_score0 = z_top + sz * 0.06;
+    let z_score1 = z_top + sz * 0.12;
+    add_strip_2d(
+        scene,
+        [cx - score_r, cy],
+        [cx + score_r, cy],
+        0.09,
+        z_score0,
+        z_score1,
+        score_col,
+        0.4,
+        0.55,
+    );
+    add_strip_2d(
+        scene,
+        [cx, cy - score_r],
+        [cx, cy + score_r],
+        0.09,
+        z_score0,
+        z_score1,
+        score_col,
+        0.4,
+        0.55,
+    );
+
+    // マイナスピン側面に白い極性縦帯を貼り付け
+    let pins = comp.world_pins(def);
+    if pins.len() >= 2 {
+        let neg_xy = scene.to_xy_mm(pins[1].2);
+        let dx = neg_xy[0] - cx;
+        let dy = neg_xy[1] - cy;
+        let d = (dx * dx + dy * dy).sqrt().max(0.1);
+        let ux = dx / d;
+        let uy = dy / d;
+        let nx = -uy;
+        let ny = ux;
+        let strip_r = rad_mm + 0.04;
+        let band_hw = (rad_mm * 0.34).min(1.5);
+        let p_a = [
+            cx + ux * strip_r - nx * band_hw,
+            cy + uy * strip_r - ny * band_hw,
+        ];
+        let p_b = [
+            cx + ux * strip_r + nx * band_hw,
+            cy + uy * strip_r + ny * band_hw,
+        ];
+        add_strip_2d(
+            scene,
+            p_a,
+            p_b,
+            0.09,
+            z_base + sz * 0.4,
+            z_top - sz * 0.55,
+            stripe_col,
+            0.05,
+            0.40,
+        );
+    }
+
+    // 2本の銀リード＋半田フィレット
+    let z_tail = -sz * (half_t + 1.8);
+    for (_, _, wp) in pins {
+        let [px, py] = scene.to_xy_mm(wp);
+        scene.add_cylinder(
+            [px, py, z_tail],
+            [px, py, z_base + sz * 0.3],
+            0.28,
+            0.28,
+            8,
+            true,
+            true,
+            lead_col,
+            0.90,
+            0.22,
+        );
+        if include_solder {
+            add_solder_fillet(scene, [px, py], -sz, half_t, solder_col);
+        }
+    }
+}
+
+/// DIP IC 3D ビルダー（面取り黒エポキシ本体＋フラットな1番ピンノッチ/ドット＋段差付きICピン）
+fn build_dip_ic_3d(
+    scene: &mut Scene3D,
+    comp: &PlacedComponent,
+    def: &ComponentDef,
+    half_t: f32,
+    h_scale: f32,
+    include_solder: bool,
+) {
+    let sz = if matches!(comp.side, Side::Top) {
+        1.0_f32
+    } else {
+        -1.0_f32
+    };
+    let z_surf = sz * half_t;
+    let lead_col = [210, 218, 228, 255];
+    let solder_col = [226, 232, 240, 255];
+    let epoxy = [26, 30, 38, 255];
+    let epoxy_top = [34, 39, 49, 255];
+
+    let (min_l, max_l) = def
+        .graphics
+        .iter()
+        .find_map(|g| match g {
+            GraphicPrimitive::Rect { min, max, .. } => Some((*min, *max)),
+            _ => None,
+        })
+        .unwrap_or_else(|| {
+            let b = def.local_bounds();
+            (Coord::new(b.min_x, b.min_y), Coord::new(b.max_x, b.max_y))
+        });
+
+    let z_base = z_surf + sz * (0.85 * h_scale);
+    let z_mid = z_base + sz * (1.75 * h_scale);
+    let z_top = z_base + sz * (3.35 * h_scale);
+    let inset = 220;
+
+    let rect_poly = |a: Coord, b: Coord| -> [[f32; 2]; 4] {
+        [
+            scene.to_xy_mm(comp.local_to_world(a)),
+            scene.to_xy_mm(comp.local_to_world(Coord::new(b.x, a.y))),
+            scene.to_xy_mm(comp.local_to_world(b)),
+            scene.to_xy_mm(comp.local_to_world(Coord::new(a.x, b.y))),
+        ]
+    };
+
+    // 下段＋上段わずかに内側に絞った面取りパッケージ
+    let outer = rect_poly(min_l, max_l);
+    let inner = rect_poly(
+        Coord::new(min_l.x + inset, min_l.y + inset),
+        Coord::new(max_l.x - inset, max_l.y - inset),
+    );
+    scene.add_extruded_polygon(&outer, z_base, z_mid, epoxy, 0.06, 0.55);
+    scene.add_extruded_polygon(&inner, z_mid, z_top, epoxy_top, 0.06, 0.48);
+
+    // 1番ピン側のノッチと小ドット（天面から飛び出さない 0.06mm 凹み風フラット表現）
+    let notch_c = Coord::new((min_l.x + max_l.x) / 2, min_l.y + 420);
+    let [nx, ny] = scene.to_xy_mm(comp.local_to_world(notch_c));
+    scene.add_cylinder(
+        [nx, ny, z_top - sz * 0.04],
+        [nx, ny, z_top + sz * 0.06],
+        0.72,
+        0.72,
+        14,
+        false,
+        true,
+        [14, 17, 23, 255],
+        0.05,
+        0.75,
+    );
+    let dot_c = Coord::new(min_l.x + 1100, min_l.y + 1100);
+    let [dx, dy] = scene.to_xy_mm(comp.local_to_world(dot_c));
+    scene.add_cylinder(
+        [dx, dy, z_top - sz * 0.03],
+        [dx, dy, z_top + sz * 0.05],
+        0.42,
+        0.42,
+        12,
+        false,
+        true,
+        [203, 213, 225, 255],
+        0.10,
+        0.45,
+    );
+
+    // 各ピンの段差付きICリードフレーム（本体側面から水平肩が出て基板穴へ垂直降下）
+    let body_cx_local = (min_l.x + max_l.x) / 2;
+    let z_tail = -sz * (half_t + 1.8);
+    let z_shoulder = z_base + sz * (1.25 * h_scale);
+    for (_, _, wp) in comp.world_pins(def) {
+        let [px, py] = scene.to_xy_mm(wp);
+        let [bx, by] = scene.to_xy_mm(comp.local_to_world(Coord::new(body_cx_local, 0)));
+        // 細いスルーホール足
+        scene.add_cylinder(
+            [px, py, z_tail],
+            [px, py, z_base + sz * 0.15],
+            0.23,
+            0.23,
+            8,
+            true,
+            true,
+            lead_col,
+            0.92,
+            0.20,
+        );
+        // 太い上部肩リード
+        scene.add_box(
+            [px - 0.34, py - 0.34, z_base.min(z_shoulder)],
+            [px + 0.34, py + 0.34, z_base.max(z_shoulder)],
+            lead_col,
+            0.92,
+            0.20,
+        );
+        // 本体側への短い水平リード肩
+        let vx = bx - px;
+        let vy = by - py;
+        let vd = (vx * vx + vy * vy).sqrt().max(0.1);
+        let tip = [px + vx / vd * 1.15, py + vy / vd * 1.15];
+        add_strip_2d(
+            scene,
+            [px, py],
+            tip,
+            0.24,
+            z_shoulder - sz * 0.22,
+            z_shoulder + sz * 0.22,
+            lead_col,
+            0.92,
+            0.20,
+        );
+        if include_solder {
+            add_solder_fillet(scene, [px, py], -sz, half_t, solder_col);
+        }
+    }
+}
+
+/// LED 3D ビルダー（下部ツバ＋value連動発光カラー＋光沢半球ドーム）
+fn build_led_3d(
+    scene: &mut Scene3D,
+    comp: &PlacedComponent,
+    def: &ComponentDef,
+    half_t: f32,
+    h_scale: f32,
+    include_solder: bool,
+) {
+    let sz = if matches!(comp.side, Side::Top) {
+        1.0_f32
+    } else {
+        -1.0_f32
+    };
+    let z_surf = sz * half_t;
+    let lead_col = [206, 214, 224, 255];
+    let solder_col = [226, 232, 240, 255];
+
+    let (center_local, rad_mm, base_col) = def
+        .graphics
+        .iter()
+        .find_map(|g| match g {
+            GraphicPrimitive::Circle {
+                center,
+                radius_um,
+                fill,
+                ..
+            } => Some((
+                *center,
+                (*radius_um as f32 / 1000.0).max(1.4),
+                fill.unwrap_or([220, 38, 38, 255]),
+            )),
+            _ => None,
+        })
+        .unwrap_or((Coord::new(1270, 0), 2.5, [220, 38, 38, 255]));
+
+    let led_col = led_color_from_value(&comp.value, base_col);
+    let [cx, cy] = scene.to_xy_mm(comp.local_to_world(center_local));
+    let z_base = z_surf + sz * (1.8 * h_scale);
+    let rim_h = 0.85 * h_scale;
+    let cyl_h = (rad_mm * 1.65).clamp(2.8, 5.0) * h_scale;
+    let z_rim_top = z_base + sz * rim_h;
+    let z_dome_base = z_rim_top + sz * cyl_h;
+
+    // 下部フランジ（ツバ）
+    scene.add_cylinder(
+        [cx, cy, z_base],
+        [cx, cy, z_rim_top],
+        rad_mm * 1.12,
+        rad_mm * 1.12,
+        20,
+        true,
+        true,
+        led_col,
+        0.04,
+        0.18,
+    );
+    // 本体円筒＋光沢ドーム
+    scene.add_cylinder(
+        [cx, cy, z_rim_top],
+        [cx, cy, z_dome_base],
+        rad_mm * 0.96,
+        rad_mm * 0.96,
+        20,
+        false,
+        false,
+        led_col,
+        0.04,
+        0.14,
+    );
+    scene.add_sphere(
+        [cx, cy, z_dome_base],
+        rad_mm * 0.96,
+        10,
+        20,
+        led_col,
+        0.04,
+        0.14,
+    );
+
+    let z_tail = -sz * (half_t + 1.8);
+    for (_, _, wp) in comp.world_pins(def) {
+        let [px, py] = scene.to_xy_mm(wp);
+        scene.add_box(
+            [px - 0.24, py - 0.24, z_tail.min(z_base + sz * 0.4)],
+            [px + 0.24, py + 0.24, z_tail.max(z_base + sz * 0.4)],
+            lead_col,
+            0.90,
+            0.22,
+        );
+        if include_solder {
+            add_solder_fillet(scene, [px, py], -sz, half_t, solder_col);
+        }
+    }
+}
+
+/// TO-220 / TO-247 縦型 3D ビルダー（黒エポキシ＋背面アルミ放熱タブ＆取付丸穴表現＋3本リード）
+fn build_to220_vertical_3d(
+    scene: &mut Scene3D,
+    comp: &PlacedComponent,
+    def: &ComponentDef,
+    half_t: f32,
+    h_scale: f32,
+    include_solder: bool,
+) {
+    let sz = if matches!(comp.side, Side::Top) {
+        1.0_f32
+    } else {
+        -1.0_f32
+    };
+    let z_surf = sz * half_t;
+    let lead_col = [208, 216, 226, 255];
+    let solder_col = [226, 232, 240, 255];
+    let epoxy = [28, 33, 42, 255];
+    let tab_metal = [206, 214, 224, 255];
+    let hole_dark = [16, 20, 28, 255];
+
+    let is_247 = def.id.to_ascii_lowercase().contains("to247");
+    let b = def.local_bounds();
+    let z_base = z_surf + sz * (2.6 * h_scale);
+    let body_h = if is_247 { 14.5 } else { 9.2 } * h_scale;
+    let tab_extra_h = if is_247 { 5.2 } else { 5.8 } * h_scale;
+    let z_body_top = z_base + sz * body_h;
+    let z_tab_top = z_body_top + sz * tab_extra_h;
+
+    // 背面金属タブ（Y最小側の薄板）と前面黒エポキシ本体に分割
+    let tab_y_max = b.min_y + ((b.max_y - b.min_y) / 4).max(900);
+    let rect_poly = |x0: i32, y0: i32, x1: i32, y1: i32| -> [[f32; 2]; 4] {
+        [
+            scene.to_xy_mm(comp.local_to_world(Coord::new(x0, y0))),
+            scene.to_xy_mm(comp.local_to_world(Coord::new(x1, y0))),
+            scene.to_xy_mm(comp.local_to_world(Coord::new(x1, y1))),
+            scene.to_xy_mm(comp.local_to_world(Coord::new(x0, y1))),
+        ]
+    };
+
+    // 背面放熱金属タブ（下から最上部まで貫通）と前面黒モールド本体
+    let tab_poly = rect_poly(b.min_x, b.min_y, b.max_x, tab_y_max);
+    let body_poly = rect_poly(b.min_x, tab_y_max, b.max_x, b.max_y);
+    scene.add_extruded_polygon(&tab_poly, z_base, z_tab_top, tab_metal, 0.92, 0.22);
+    scene.add_extruded_polygon(&body_poly, z_base, z_body_top, epoxy, 0.06, 0.50);
+
+    // タブ上部の取付ネジ穴表現（前後に抜ける暗い円柱）
+    let tab_cx = (b.min_x + b.max_x) / 2;
+    let hole_r = if is_247 { 1.85 } else { 1.7 };
+    let z_hole = z_body_top + sz * (tab_extra_h * 0.52);
+    let [hx0, hy0] = scene.to_xy_mm(comp.local_to_world(Coord::new(tab_cx, b.min_y - 80)));
+    let [hx1, hy1] = scene.to_xy_mm(comp.local_to_world(Coord::new(tab_cx, tab_y_max + 80)));
+    scene.add_cylinder(
+        [hx0, hy0, z_hole],
+        [hx1, hy1, z_hole],
+        hole_r,
+        hole_r,
+        14,
+        true,
+        true,
+        hole_dark,
+        0.1,
+        0.85,
+    );
+
+    // 3本のフォーミング銀リード（上部太肩＋下部細足）
+    let z_tail = -sz * (half_t + 1.8);
+    let z_mid = z_surf + sz * (1.2 * h_scale);
+    for (_, _, wp) in comp.world_pins(def) {
+        let [px, py] = scene.to_xy_mm(wp);
+        scene.add_box(
+            [px - 0.26, py - 0.22, z_tail.min(z_mid)],
+            [px + 0.26, py + 0.22, z_tail.max(z_mid)],
+            lead_col,
+            0.90,
+            0.22,
+        );
+        scene.add_box(
+            [px - 0.42, py - 0.28, z_mid.min(z_base + sz * 0.3)],
+            [px + 0.42, py + 0.28, z_mid.max(z_base + sz * 0.3)],
+            lead_col,
+            0.90,
+            0.22,
+        );
+        if include_solder {
+            add_solder_fillet(scene, [px, py], -sz, half_t, solder_col);
+        }
+    }
+}
+
+/// タクトスイッチ 3D ビルダー（黒ベース＋銀金属プレート＋4隅カシメ＋中央丸ボタン）
+fn build_tact_switch_3d(
+    scene: &mut Scene3D,
+    comp: &PlacedComponent,
+    def: &ComponentDef,
+    half_t: f32,
+    h_scale: f32,
+    include_solder: bool,
+) {
+    let sz = if matches!(comp.side, Side::Top) {
+        1.0_f32
+    } else {
+        -1.0_f32
+    };
+    let z_surf = sz * half_t;
+    let lead_col = [206, 214, 224, 255];
+    let solder_col = [226, 232, 240, 255];
+    let b = def.local_bounds();
+    let is_12 = def.id.to_ascii_lowercase().contains("12mm");
+    let base_h = if is_12 { 3.6 } else { 2.6 } * h_scale;
+    let z_base_top = z_surf + sz * base_h;
+    let z_plate_top = z_base_top + sz * (0.45 * h_scale);
+
+    let corners = [
+        scene.to_xy_mm(comp.local_to_world(Coord::new(b.min_x, b.min_y))),
+        scene.to_xy_mm(comp.local_to_world(Coord::new(b.max_x, b.min_y))),
+        scene.to_xy_mm(comp.local_to_world(Coord::new(b.max_x, b.max_y))),
+        scene.to_xy_mm(comp.local_to_world(Coord::new(b.min_x, b.max_y))),
+    ];
+    scene.add_extruded_polygon(&corners, z_surf, z_base_top, [32, 36, 44, 255], 0.06, 0.55);
+    scene.add_extruded_polygon(
+        &corners,
+        z_base_top,
+        z_plate_top,
+        [196, 204, 216, 255],
+        0.88,
+        0.25,
+    );
+
+    // 4隅の黒い樹脂カシメ突起
+    let inset = ((b.max_x - b.min_x).min(b.max_y - b.min_y) / 6).max(500);
+    for (rx, ry) in [
+        (b.min_x + inset, b.min_y + inset),
+        (b.max_x - inset, b.min_y + inset),
+        (b.max_x - inset, b.max_y - inset),
+        (b.min_x + inset, b.max_y - inset),
+    ] {
+        let [px, py] = scene.to_xy_mm(comp.local_to_world(Coord::new(rx, ry)));
+        scene.add_cylinder(
+            [px, py, z_plate_top],
+            [px, py, z_plate_top + sz * (0.35 * h_scale)],
+            0.42,
+            0.36,
+            10,
+            false,
+            true,
+            [24, 28, 34, 255],
+            0.05,
+            0.55,
+        );
+    }
+
+    // 中央の押しボタンプランジャ
+    let [cx, cy] = scene.to_xy_mm(comp.local_to_world(b.center()));
+    let btn_r = if is_12 { 3.1 } else { 1.65 };
+    let btn_h = if is_12 { 2.4 } else { 1.6 } * h_scale;
+    scene.add_cylinder(
+        [cx, cy, z_plate_top],
+        [cx, cy, z_plate_top + sz * btn_h],
+        btn_r,
+        btn_r * 0.94,
+        18,
+        false,
+        true,
+        [24, 28, 36, 255],
+        0.05,
+        0.42,
+    );
+
+    let z_tail = -sz * (half_t + 1.6);
+    for (_, _, wp) in comp.world_pins(def) {
+        let [px, py] = scene.to_xy_mm(wp);
+        scene.add_cylinder(
+            [px, py, z_tail],
+            [px, py, z_surf + sz * 0.4],
+            0.26,
+            0.26,
+            8,
+            true,
+            true,
+            lead_col,
+            0.90,
+            0.22,
+        );
+        if include_solder {
+            add_solder_fillet(scene, [px, py], -sz, half_t, solder_col);
+        }
+    }
+}
+
+/// 半固定抵抗（トリマポテンショメータ）3D ビルダー（青ボディ＋調整ローター/真鍮ネジ）
+fn build_trimpot_3d(
+    scene: &mut Scene3D,
+    comp: &PlacedComponent,
+    def: &ComponentDef,
+    half_t: f32,
+    h_scale: f32,
+    include_solder: bool,
+) {
+    let sz = if matches!(comp.side, Side::Top) {
+        1.0_f32
+    } else {
+        -1.0_f32
+    };
+    let z_surf = sz * half_t;
+    let lead_col = [206, 214, 224, 255];
+    let solder_col = [226, 232, 240, 255];
+    let id = def.id.to_ascii_lowercase();
+    let body_h = if id.contains("3296") {
+        9.6
+    } else if id.contains("3006") {
+        6.2
+    } else {
+        4.6
+    } * h_scale;
+    let z_base = z_surf + sz * (0.4 * h_scale);
+    let z_top = z_base + sz * body_h;
+    let b = def.local_bounds();
+
+    let corners = [
+        scene.to_xy_mm(comp.local_to_world(Coord::new(b.min_x, b.min_y))),
+        scene.to_xy_mm(comp.local_to_world(Coord::new(b.max_x, b.min_y))),
+        scene.to_xy_mm(comp.local_to_world(Coord::new(b.max_x, b.max_y))),
+        scene.to_xy_mm(comp.local_to_world(Coord::new(b.min_x, b.max_y))),
+    ];
+    scene.add_extruded_polygon(&corners, z_base, z_top, [34, 98, 216, 255], 0.06, 0.44);
+
+    let [cx, cy] = scene.to_xy_mm(comp.local_to_world(b.center()));
+    if id.contains("3296") || id.contains("3006") {
+        // 多回転型: 上面の金色真鍮マイナス調整ネジ
+        let brass = [224, 182, 64, 255];
+        scene.add_cylinder(
+            [cx, cy, z_top],
+            [cx, cy, z_top + sz * (0.85 * h_scale)],
+            1.15,
+            1.15,
+            14,
+            false,
+            true,
+            brass,
+            0.90,
+            0.22,
+        );
+        add_strip_2d(
+            scene,
+            [cx - 0.9, cy],
+            [cx + 0.9, cy],
+            0.14,
+            z_top + sz * (0.80 * h_scale),
+            z_top + sz * (0.92 * h_scale),
+            [40, 35, 20, 255],
+            0.2,
+            0.6,
+        );
+    } else {
+        // 単回転型: 白い中央ローター＋十字ドライバー溝
+        let rotor_r =
+            ((b.max_x - b.min_x).min(b.max_y - b.min_y) as f32 / 2000.0 * 0.62).clamp(1.2, 2.4);
+        scene.add_cylinder(
+            [cx, cy, z_top],
+            [cx, cy, z_top + sz * (0.45 * h_scale)],
+            rotor_r,
+            rotor_r,
+            16,
+            false,
+            true,
+            [241, 245, 249, 255],
+            0.04,
+            0.40,
+        );
+        let slot_r = rotor_r * 0.68;
+        let zs0 = z_top + sz * (0.40 * h_scale);
+        let zs1 = z_top + sz * (0.52 * h_scale);
+        add_strip_2d(
+            scene,
+            [cx - slot_r, cy],
+            [cx + slot_r, cy],
+            0.22,
+            zs0,
+            zs1,
+            [71, 85, 105, 255],
+            0.1,
+            0.6,
+        );
+        add_strip_2d(
+            scene,
+            [cx, cy - slot_r],
+            [cx, cy + slot_r],
+            0.22,
+            zs0,
+            zs1,
+            [71, 85, 105, 255],
+            0.1,
+            0.6,
+        );
+    }
+
+    let z_tail = -sz * (half_t + 1.8);
+    for (_, _, wp) in comp.world_pins(def) {
+        let [px, py] = scene.to_xy_mm(wp);
+        scene.add_cylinder(
+            [px, py, z_tail],
+            [px, py, z_base + sz * 0.3],
+            0.26,
+            0.26,
+            8,
+            true,
+            true,
+            lead_col,
+            0.90,
+            0.22,
+        );
+        if include_solder {
+            add_solder_fillet(scene, [px, py], -sz, half_t, solder_col);
+        }
+    }
+}
+
+/// JST XH / XA 縦型コネクタ 3D ビルダー（白い中空4面シュラウド壁＋内部金属ポスト）
+fn build_jst_vertical_3d(
+    scene: &mut Scene3D,
+    comp: &PlacedComponent,
+    def: &ComponentDef,
+    half_t: f32,
+    h_scale: f32,
+    include_solder: bool,
+) {
+    let sz = if matches!(comp.side, Side::Top) {
+        1.0_f32
+    } else {
+        -1.0_f32
+    };
+    let z_surf = sz * half_t;
+    let lead_col = [212, 220, 228, 255];
+    let solder_col = [226, 232, 240, 255];
+    let ivory = [240, 242, 246, 255];
+    let b = def.local_bounds();
+    let wall_um = 750;
+    let base_h = 1.6 * h_scale;
+    let total_h = 6.8 * h_scale;
+    let z_base_top = z_surf + sz * base_h;
+    let z_top = z_surf + sz * total_h;
+
+    let rect_poly = |x0: i32, y0: i32, x1: i32, y1: i32| -> [[f32; 2]; 4] {
+        [
+            scene.to_xy_mm(comp.local_to_world(Coord::new(x0, y0))),
+            scene.to_xy_mm(comp.local_to_world(Coord::new(x1, y0))),
+            scene.to_xy_mm(comp.local_to_world(Coord::new(x1, y1))),
+            scene.to_xy_mm(comp.local_to_world(Coord::new(x0, y1))),
+        ]
+    };
+
+    let base_poly = rect_poly(b.min_x, b.min_y, b.max_x, b.max_y);
+    let w_top = rect_poly(b.min_x, b.min_y, b.max_x, b.min_y + wall_um);
+    let w_bot = rect_poly(b.min_x, b.max_y - wall_um, b.max_x, b.max_y);
+    let w_left = rect_poly(
+        b.min_x,
+        b.min_y + wall_um,
+        b.min_x + wall_um,
+        b.max_y - wall_um,
+    );
+    let w_right = rect_poly(
+        b.max_x - wall_um,
+        b.min_y + wall_um,
+        b.max_x,
+        b.max_y - wall_um,
+    );
+
+    // 底板＋4面の外周シュラウド壁（中空！）
+    scene.add_extruded_polygon(&base_poly, z_surf, z_base_top, ivory, 0.04, 0.45);
+    scene.add_extruded_polygon(&w_top, z_base_top, z_top, ivory, 0.04, 0.45);
+    scene.add_extruded_polygon(&w_bot, z_base_top, z_top, ivory, 0.04, 0.45);
+    scene.add_extruded_polygon(&w_left, z_base_top, z_top, ivory, 0.04, 0.45);
+    scene.add_extruded_polygon(&w_right, z_base_top, z_top, ivory, 0.04, 0.45);
+
+    // 内部金属ポストピン
+    let z_tail = -sz * (half_t + 2.2);
+    let z_pin_tip = z_surf + sz * (total_h - 1.1 * h_scale);
+    for (_, _, wp) in comp.world_pins(def) {
+        let [px, py] = scene.to_xy_mm(wp);
+        scene.add_box(
+            [px - 0.30, py - 0.30, z_tail.min(z_pin_tip)],
+            [px + 0.30, py + 0.30, z_tail.max(z_pin_tip)],
+            lead_col,
+            0.92,
+            0.20,
+        );
+        if include_solder {
+            add_solder_fillet(scene, [px, py], -sz, half_t, solder_col);
+        }
+    }
+}
+
+/// ターミナルブロック 3D ビルダー（緑モールド本体＋上面マイナスネジ頭＋電線口）
+fn build_terminal_block_3d(
+    scene: &mut Scene3D,
+    comp: &PlacedComponent,
+    def: &ComponentDef,
+    half_t: f32,
+    h_scale: f32,
+    include_solder: bool,
+) {
+    let sz = if matches!(comp.side, Side::Top) {
+        1.0_f32
+    } else {
+        -1.0_f32
+    };
+    let z_surf = sz * half_t;
+    let lead_col = [206, 214, 224, 255];
+    let solder_col = [226, 232, 240, 255];
+    let body_green = [24, 134, 84, 255];
+    let b = def.local_bounds();
+    let total_h = 9.8 * h_scale;
+    let z_top = z_surf + sz * total_h;
+
+    let corners = [
+        scene.to_xy_mm(comp.local_to_world(Coord::new(b.min_x, b.min_y))),
+        scene.to_xy_mm(comp.local_to_world(Coord::new(b.max_x, b.min_y))),
+        scene.to_xy_mm(comp.local_to_world(Coord::new(b.max_x, b.max_y))),
+        scene.to_xy_mm(comp.local_to_world(Coord::new(b.min_x, b.max_y))),
+    ];
+    scene.add_extruded_polygon(&corners, z_surf, z_top, body_green, 0.06, 0.48);
+
+    // 各極の上面ネジ頭（銀メタリック＋マイナススリット）
+    let z_tail = -sz * (half_t + 2.4);
+    for (_, _, wp) in comp.world_pins(def) {
+        let [px, py] = scene.to_xy_mm(wp);
+        scene.add_cylinder(
+            [px, py, z_top - sz * 0.1],
+            [px, py, z_top + sz * (0.28 * h_scale)],
+            1.15,
+            1.15,
+            14,
+            false,
+            true,
+            [208, 216, 226, 255],
+            0.90,
+            0.22,
+        );
+        add_strip_2d(
+            scene,
+            [px - 0.85, py],
+            [px + 0.85, py],
+            0.16,
+            z_top + sz * (0.22 * h_scale),
+            z_top + sz * (0.34 * h_scale),
+            [30, 38, 48, 255],
+            0.2,
+            0.6,
+        );
+        scene.add_box(
+            [px - 0.34, py - 0.34, z_tail.min(z_surf + sz * 0.6)],
+            [px + 0.34, py + 0.34, z_tail.max(z_surf + sz * 0.6)],
+            lead_col,
+            0.90,
+            0.22,
+        );
+        if include_solder {
+            add_solder_fillet(scene, [px, py], -sz, half_t, solder_col);
+        }
     }
 }
 
