@@ -169,6 +169,14 @@ cargo test --workspace
 
 ---
 
+## Contributing
+
+バグ報告や機能提案は Issues からお願いします．  
+Pull Request を送る際は，原則として事前に Issue を作成のうえ [CONTRIBUTING.md](CONTRIBUTING.md) をご確認ください．  
+なお，サードパーティ製の基板・部品ライブラリを共有するための専用リポジトリは今後用意する予定です．
+
+---
+
 ## ドキュメント・ライセンス
 
 - ユーザーマニュアル (PDF): [日本語](docs/manual/NihiPerfCAD_User_Manual_ja.pdf) / [English](docs/manual/NihiPerfCAD_User_Manual_en.pdf) / [简体中文](docs/manual/NihiPerfCAD_User_Manual_zh-CN.pdf)

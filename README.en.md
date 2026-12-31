@@ -166,6 +166,14 @@ See [packaging/README.md](packaging/README.md) to build native installers (`.exe
 
 ---
 
+## Contributing
+
+Please report bugs and propose new features via GitHub Issues.  
+Before submitting a Pull Request, please open an Issue first (except for minor fixes) and review [CONTRIBUTING.md](CONTRIBUTING.md).  
+A dedicated community repository for third-party board and component libraries is planned for the future.
+
+---
+
 ## Documentation & License
 
 - User Manuals (PDF): [English](docs/manual/NihiPerfCAD_User_Manual_en.pdf) / [日本語](docs/manual/NihiPerfCAD_User_Manual_ja.pdf) / [简体中文](docs/manual/NihiPerfCAD_User_Manual_zh-CN.pdf)

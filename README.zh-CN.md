@@ -166,6 +166,14 @@ cargo test --workspace
 
 ---
 
+## 参与贡献（Contributing）
+
+欢迎通过 Issues 提交 Bug 报告或功能建议。  
+提交 Pull Request 前，原则上请先创建 Issue 并阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。  
+此外，用于分享第三方洞洞板与元件库的专用社区仓库计划在今后推出。
+
+---
+
 ## 文档与许可证
 
 - 用户手册 (PDF)：[简体中文](docs/manual/NihiPerfCAD_User_Manual_zh-CN.pdf) / [日本語](docs/manual/NihiPerfCAD_User_Manual_ja.pdf) / [English](docs/manual/NihiPerfCAD_User_Manual_en.pdf)
