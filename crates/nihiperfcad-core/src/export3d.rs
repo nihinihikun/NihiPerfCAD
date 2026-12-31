@@ -302,6 +302,24 @@ impl Scene3D {
         }
     }
 
+    /// 2つの4頂点ループ（基部→先端）を結ぶ4角錐台（角ピン先端の4面テーパ用）
+    #[allow(clippy::too_many_arguments)]
+    fn add_quad_frustum(
+        &mut self,
+        base: [[f32; 3]; 4],
+        tip: [[f32; 3]; 4],
+        rgba: [u8; 4],
+        metal: f32,
+        rough: f32,
+    ) {
+        let g = self.group_mut(rgba, metal, rough);
+        for i in 0..4 {
+            let j = (i + 1) % 4;
+            g.push_quad(base[i], base[j], tip[j], tip[i]);
+        }
+        g.push_quad(tip[0], tip[1], tip[2], tip[3]);
+    }
+
     /// 任意の2点 `p0 -> p1` を結ぶ円柱または円錐台を追加（配線・リード・半田フィレット・円柱部品用）
     #[allow(clippy::too_many_arguments)]
     fn add_cylinder(
@@ -963,16 +981,100 @@ fn build_component_3d(
         return;
     }
 
-    // パターン B: パラメトリック部品（ピンヘッダ・ピンソケット）
+    // パターン B: パラメトリック部品（ピンヘッダ・L字ピンヘッダ・ピンソケット）
     if let Some(spec) = &def.parametric {
         let is_socket = spec.is_socket();
+        let is_ra_header = !is_socket && def.id.to_ascii_lowercase().contains("right_angle");
         let b = def.local_bounds();
-        let corners_2d = [
-            scene.to_xy_mm(comp.local_to_world(Coord::new(b.min_x, b.min_y))),
-            scene.to_xy_mm(comp.local_to_world(Coord::new(b.max_x, b.min_y))),
-            scene.to_xy_mm(comp.local_to_world(Coord::new(b.max_x, b.max_y))),
-            scene.to_xy_mm(comp.local_to_world(Coord::new(b.min_x, b.max_y))),
-        ];
+        let ox = scene.origin_x_um;
+        let my = scene.max_y_um;
+        let local_xy = |c: Coord| -> [f32; 2] {
+            let w = comp.local_to_world(c);
+            [(w.x - ox) as f32 / 1000.0, (my - w.y) as f32 / 1000.0]
+        };
+        let rect_local = |x0: i32, y0: i32, x1: i32, y1: i32| -> [[f32; 2]; 4] {
+            [
+                local_xy(Coord::new(x0, y0)),
+                local_xy(Coord::new(x1, y0)),
+                local_xy(Coord::new(x1, y1)),
+                local_xy(Coord::new(x0, y1)),
+            ]
+        };
+
+        let gold_col = [234, 185, 52, 255];
+        let z_tail = -sz * (half_t + 2.8);
+
+        if is_ra_header {
+            // L字（ライトアングル）ピンヘッダ: 基板から立ち上がり+Y方向へ水平突出する金色角ピン＋黒ベース
+            let base_y0 = 1100;
+            let base_y1 = 3640;
+            let z_base_lo = z_surf + sz * (0.45 * h_scale);
+            let z_base_hi = z_base_lo + sz * (2.54 * h_scale);
+            let z_pin = z_base_lo + sz * (1.27 * h_scale);
+            let base_poly = rect_local(b.min_x, base_y0, b.max_x, base_y1);
+            scene.add_extruded_polygon(
+                &base_poly,
+                z_base_lo,
+                z_base_hi,
+                [30, 35, 44, 255],
+                0.05,
+                0.55,
+            );
+
+            for pin in &def.pins {
+                let px_l = pin.pos.x;
+                let py_l = pin.pos.y;
+                // 垂直脚（裏面〜曲げ部）
+                let v_poly = rect_local(px_l - 320, py_l - 320, px_l + 320, py_l + 320);
+                scene.add_extruded_polygon(
+                    &v_poly,
+                    z_tail,
+                    z_pin + sz * 0.32,
+                    gold_col,
+                    0.92,
+                    0.18,
+                );
+                // 水平ピン（曲げ部〜黒ベース貫通〜先端）
+                let h_poly = rect_local(px_l - 320, py_l - 320, px_l + 320, base_y1 + 5600);
+                scene.add_extruded_polygon(
+                    &h_poly,
+                    z_pin - 0.32,
+                    z_pin + 0.32,
+                    gold_col,
+                    0.92,
+                    0.18,
+                );
+                // 先端4面テーパ（角ピン断面と角度一致）
+                let b_lo = local_xy(Coord::new(px_l - 320, base_y1 + 5600));
+                let b_hi = local_xy(Coord::new(px_l + 320, base_y1 + 5600));
+                let t_lo = local_xy(Coord::new(px_l - 140, base_y1 + 6150));
+                let t_hi = local_xy(Coord::new(px_l + 140, base_y1 + 6150));
+                scene.add_quad_frustum(
+                    [
+                        [b_lo[0], b_lo[1], z_pin - 0.32],
+                        [b_hi[0], b_hi[1], z_pin - 0.32],
+                        [b_hi[0], b_hi[1], z_pin + 0.32],
+                        [b_lo[0], b_lo[1], z_pin + 0.32],
+                    ],
+                    [
+                        [t_lo[0], t_lo[1], z_pin - 0.14],
+                        [t_hi[0], t_hi[1], z_pin - 0.14],
+                        [t_hi[0], t_hi[1], z_pin + 0.14],
+                        [t_lo[0], t_lo[1], z_pin + 0.14],
+                    ],
+                    gold_col,
+                    0.92,
+                    0.18,
+                );
+                if include_solder {
+                    let wp = local_xy(pin.pos);
+                    add_solder_fillet(scene, wp, -sz, half_t, solder_col);
+                }
+            }
+            return;
+        }
+
+        let corners_2d = rect_local(b.min_x, b.min_y, b.max_x, b.max_y);
         let body_h = if is_socket { 8.5 } else { 2.54 } * h_scale;
         let body_col = if is_socket {
             [22, 26, 34, 255]
@@ -988,8 +1090,6 @@ fn build_component_3d(
             0.55,
         );
 
-        let gold_col = [234, 185, 52, 255];
-        let z_tail = -sz * (half_t + 2.8);
         for (_, _, wp) in comp.world_pins(base_def) {
             let [px, py] = scene.to_xy_mm(wp);
             if is_socket {
@@ -1056,8 +1156,12 @@ fn build_component_3d(
         build_trimpot_3d(scene, comp, def, half_t, h_scale, include_solder);
         return;
     }
-    if id_lower.contains("jst_") && !id_lower.contains("_ra") {
-        build_jst_vertical_3d(scene, comp, def, half_t, h_scale, include_solder);
+    if id_lower.contains("jst_") {
+        if id_lower.contains("_ra") {
+            build_jst_horizontal_3d(scene, comp, def, half_t, h_scale, include_solder);
+        } else {
+            build_jst_vertical_3d(scene, comp, def, half_t, h_scale, include_solder);
+        }
         return;
     }
     if id_lower.contains("terminal_block") {
@@ -2464,7 +2568,9 @@ fn build_trimpot_3d(
     }
 }
 
-/// JST XH / XA 縦型コネクタ 3D ビルダー（白い中空4面シュラウド壁＋内部金属ポスト）
+/// JST XH / XA 縦型コネクタ 3D ビルダー (Issue #12)
+/// 実物 B*B-XH-A / B*B-XASK-1 準拠: ナチュラルアイボリー中空シュラウド・前面ロック用スリット/窓・
+/// ガイドリブ・底面スタンドオフ脚・先端テーパ付き銀メッキ角ポスト
 fn build_jst_vertical_3d(
     scene: &mut Scene3D,
     comp: &PlacedComponent,
@@ -2479,61 +2585,427 @@ fn build_jst_vertical_3d(
         -1.0_f32
     };
     let z_surf = sz * half_t;
-    let lead_col = [212, 220, 228, 255];
+    let pin_metal = [216, 224, 234, 255];
     let solder_col = [226, 232, 240, 255];
-    let ivory = [240, 242, 246, 255];
-    let b = def.local_bounds();
-    let wall_um = 750;
-    let base_h = 1.6 * h_scale;
-    let total_h = 6.8 * h_scale;
-    let z_base_top = z_surf + sz * base_h;
-    let z_top = z_surf + sz * total_h;
+    let ivory = [243, 240, 232, 255];
+    let ivory_inner = [228, 224, 215, 255];
+    let mark_col = [156, 162, 170, 255];
 
-    let rect_poly = |x0: i32, y0: i32, x1: i32, y1: i32| -> [[f32; 2]; 4] {
+    let is_xa = def.id.to_ascii_lowercase().contains("jst_xa");
+    let b = def.local_bounds();
+    let ox = scene.origin_x_um;
+    let my = scene.max_y_um;
+    let local_xy = |c: Coord| -> [f32; 2] {
+        let w = comp.local_to_world(c);
+        [(w.x - ox) as f32 / 1000.0, (my - w.y) as f32 / 1000.0]
+    };
+    let rect_local = |x0: i32, y0: i32, x1: i32, y1: i32| -> [[f32; 2]; 4] {
         [
-            scene.to_xy_mm(comp.local_to_world(Coord::new(x0, y0))),
-            scene.to_xy_mm(comp.local_to_world(Coord::new(x1, y0))),
-            scene.to_xy_mm(comp.local_to_world(Coord::new(x1, y1))),
-            scene.to_xy_mm(comp.local_to_world(Coord::new(x0, y1))),
+            local_xy(Coord::new(x0, y0)),
+            local_xy(Coord::new(x1, y0)),
+            local_xy(Coord::new(x1, y1)),
+            local_xy(Coord::new(x0, y1)),
         ]
     };
 
-    let base_poly = rect_poly(b.min_x, b.min_y, b.max_x, b.max_y);
-    let w_top = rect_poly(b.min_x, b.min_y, b.max_x, b.min_y + wall_um);
-    let w_bot = rect_poly(b.min_x, b.max_y - wall_um, b.max_x, b.max_y);
-    let w_left = rect_poly(
+    let wall_x = 920;
+    let wall_back = 950;
+    let wall_front = 900;
+    let standoff = 0.28 * h_scale;
+    let base_h = 1.45 * h_scale;
+    let total_h = if is_xa { 7.6 } else { 7.0 } * h_scale;
+    let z_bot = z_surf + sz * standoff;
+    let z_base_top = z_bot + sz * base_h;
+    let z_top = z_surf + sz * total_h;
+    let z_slit_bot = z_base_top + sz * ((total_h - standoff - base_h) * 0.28);
+
+    // 4隅の底面スタンドオフ脚
+    let foot_x = 1200;
+    let foot_y = 1100;
+    for (fx0, fx1) in [(b.min_x, b.min_x + foot_x), (b.max_x - foot_x, b.max_x)] {
+        for (fy0, fy1) in [(b.min_y, b.min_y + foot_y), (b.max_y - foot_y, b.max_y)] {
+            let fp = rect_local(fx0, fy0, fx1, fy1);
+            scene.add_extruded_polygon(&fp, z_surf, z_bot, ivory_inner, 0.03, 0.48);
+        }
+    }
+
+    // 底板（ピン穴のベース部）
+    let base_poly = rect_local(b.min_x, b.min_y, b.max_x, b.max_y);
+    scene.add_extruded_polygon(&base_poly, z_bot, z_base_top, ivory, 0.03, 0.44);
+
+    // 背面壁（min_y 側：フル幅・フル高）
+    let w_back = rect_local(b.min_x, b.min_y, b.max_x, b.min_y + wall_back);
+    scene.add_extruded_polygon(&w_back, z_base_top, z_top, ivory, 0.03, 0.44);
+
+    // 背面壁上端の極性ガイドリブ＆1番ピン側のさりげない三角/小角刻印
+    let back_rib = rect_local(b.min_x + wall_x, b.min_y - 180, b.max_x - wall_x, b.min_y);
+    scene.add_extruded_polygon(
+        &back_rib,
+        z_top - sz * (1.2 * h_scale),
+        z_top,
+        ivory_inner,
+        0.03,
+        0.48,
+    );
+    let pin1_mark = rect_local(-320, b.min_y + 180, 320, b.min_y + 740);
+    scene.add_extruded_polygon(
+        &pin1_mark,
+        z_top,
+        z_top + sz * (0.12 * h_scale),
+        mark_col,
+        0.05,
+        0.55,
+    );
+
+    // 左右側壁＋内側の極性ガイドレール突起
+    let w_left = rect_local(
         b.min_x,
-        b.min_y + wall_um,
-        b.min_x + wall_um,
-        b.max_y - wall_um,
+        b.min_y + wall_back,
+        b.min_x + wall_x,
+        b.max_y - wall_front,
     );
-    let w_right = rect_poly(
-        b.max_x - wall_um,
-        b.min_y + wall_um,
+    let w_right = rect_local(
+        b.max_x - wall_x,
+        b.min_y + wall_back,
         b.max_x,
-        b.max_y - wall_um,
+        b.max_y - wall_front,
+    );
+    scene.add_extruded_polygon(&w_left, z_base_top, z_top, ivory, 0.03, 0.44);
+    scene.add_extruded_polygon(&w_right, z_base_top, z_top, ivory, 0.03, 0.44);
+
+    let rib_y0 = b.min_y + wall_back + 650;
+    let rib_y1 = rib_y0 + 750;
+    let left_guide = rect_local(b.min_x + wall_x, rib_y0, b.min_x + wall_x + 360, rib_y1);
+    let right_guide = rect_local(b.max_x - wall_x - 360, rib_y0, b.max_x - wall_x, rib_y1);
+    scene.add_extruded_polygon(
+        &left_guide,
+        z_base_top,
+        z_top - sz * (0.4 * h_scale),
+        ivory_inner,
+        0.03,
+        0.48,
+    );
+    scene.add_extruded_polygon(
+        &right_guide,
+        z_base_top,
+        z_top - sz * (0.4 * h_scale),
+        ivory_inner,
+        0.03,
+        0.48,
     );
 
-    // 底板＋4面の外周シュラウド壁（中空！）
-    scene.add_extruded_polygon(&base_poly, z_surf, z_base_top, ivory, 0.04, 0.45);
-    scene.add_extruded_polygon(&w_top, z_base_top, z_top, ivory, 0.04, 0.45);
-    scene.add_extruded_polygon(&w_bot, z_base_top, z_top, ivory, 0.04, 0.45);
-    scene.add_extruded_polygon(&w_left, z_base_top, z_top, ivory, 0.04, 0.45);
-    scene.add_extruded_polygon(&w_right, z_base_top, z_top, ivory, 0.04, 0.45);
+    // 前面壁（max_y 側）：下部は連続壁，上部は XH=2本スリット / XA=中央ロック窓
+    let w_front_lo = rect_local(b.min_x, b.max_y - wall_front, b.max_x, b.max_y);
+    scene.add_extruded_polygon(&w_front_lo, z_base_top, z_slit_bot, ivory, 0.03, 0.44);
 
-    // 内部金属ポストピン
-    let z_tail = -sz * (half_t + 2.2);
-    let z_pin_tip = z_surf + sz * (total_h - 1.1 * h_scale);
-    for (_, _, wp) in comp.world_pins(def) {
-        let [px, py] = scene.to_xy_mm(wp);
-        scene.add_box(
-            [px - 0.30, py - 0.30, z_tail.min(z_pin_tip)],
-            [px + 0.30, py + 0.30, z_tail.max(z_pin_tip)],
-            lead_col,
-            0.92,
-            0.20,
+    let total_w = b.max_x - b.min_x;
+    if is_xa {
+        let win_w = (total_w * 34 / 100).clamp(2200, 4200);
+        let cx = (b.min_x + b.max_x) / 2;
+        let wl = rect_local(b.min_x, b.max_y - wall_front, cx - win_w / 2, b.max_y);
+        let wr = rect_local(cx + win_w / 2, b.max_y - wall_front, b.max_x, b.max_y);
+        scene.add_extruded_polygon(&wl, z_slit_bot, z_top, ivory, 0.03, 0.44);
+        scene.add_extruded_polygon(&wr, z_slit_bot, z_top, ivory, 0.03, 0.44);
+    } else {
+        // JST XH 特徴の2本縦スリット（左壁・中央ロック舌・右壁）
+        let slit_w = 820;
+        let inset = (total_w / 6).clamp(1120, 2500);
+        let s1_l = b.min_x + inset;
+        let s1_r = s1_l + slit_w;
+        let s2_r = b.max_x - inset;
+        let s2_l = s2_r - slit_w;
+        if s2_l > s1_r + 600 {
+            let f_left = rect_local(b.min_x, b.max_y - wall_front, s1_l, b.max_y);
+            let f_mid = rect_local(s1_r, b.max_y - wall_front, s2_l, b.max_y);
+            let f_right = rect_local(s2_r, b.max_y - wall_front, b.max_x, b.max_y);
+            scene.add_extruded_polygon(&f_left, z_slit_bot, z_top, ivory, 0.03, 0.44);
+            scene.add_extruded_polygon(&f_mid, z_slit_bot, z_top, ivory, 0.03, 0.44);
+            scene.add_extruded_polygon(&f_right, z_slit_bot, z_top, ivory, 0.03, 0.44);
+            // 中央ロック舌の内側上端に小さなロック掛かり段差
+            let latch_lip = rect_local(
+                s1_r + 120,
+                b.max_y - wall_front - 260,
+                s2_l - 120,
+                b.max_y - wall_front,
+            );
+            scene.add_extruded_polygon(
+                &latch_lip,
+                z_top - sz * (1.15 * h_scale),
+                z_top - sz * (0.35 * h_scale),
+                ivory_inner,
+                0.03,
+                0.48,
+            );
+        } else {
+            let f_full = rect_local(b.min_x, b.max_y - wall_front, b.max_x, b.max_y);
+            scene.add_extruded_polygon(&f_full, z_slit_bot, z_top, ivory, 0.03, 0.44);
+        }
+    }
+
+    // 内部銀メッキ 0.64mm 角ポストピン＋先端テーパ
+    let z_tail = -sz * (half_t + 2.3);
+    let z_pin_body = z_surf + sz * (total_h - 1.55 * h_scale);
+    let z_pin_tip = z_surf + sz * (total_h - 0.95 * h_scale);
+    for pin in &def.pins {
+        let px_l = pin.pos.x;
+        let py_l = pin.pos.y;
+        let post_poly = rect_local(px_l - 320, py_l - 320, px_l + 320, py_l + 320);
+        scene.add_extruded_polygon(&post_poly, z_tail, z_pin_body, pin_metal, 0.94, 0.18);
+        let tip_poly = rect_local(px_l - 140, py_l - 140, px_l + 140, py_l + 140);
+        scene.add_quad_frustum(
+            [
+                [post_poly[0][0], post_poly[0][1], z_pin_body],
+                [post_poly[1][0], post_poly[1][1], z_pin_body],
+                [post_poly[2][0], post_poly[2][1], z_pin_body],
+                [post_poly[3][0], post_poly[3][1], z_pin_body],
+            ],
+            [
+                [tip_poly[0][0], tip_poly[0][1], z_pin_tip],
+                [tip_poly[1][0], tip_poly[1][1], z_pin_tip],
+                [tip_poly[2][0], tip_poly[2][1], z_pin_tip],
+                [tip_poly[3][0], tip_poly[3][1], z_pin_tip],
+            ],
+            pin_metal,
+            0.94,
+            0.18,
+        );
+        let [px, py] = local_xy(pin.pos);
+        if include_solder {
+            add_solder_fillet(scene, [px, py], -sz, half_t, solder_col);
+        }
+    }
+}
+
+/// JST XH / XA 横型（ライトアングル・サイドエントリ）コネクタ 3D ビルダー (Issue #12)
+/// 実物 S*B-XH-A / S*B-XASK-1 準拠: +Y 方向へ開口する中空トンネル型ハウジング，
+/// 背面 L 字リード露出＆左右支持脚，天板前端の2本ロック切り欠きスリット（XAは中央ラッチ窓），
+/// 内部水平角ポストピン（先端テーパ付き）
+fn build_jst_horizontal_3d(
+    scene: &mut Scene3D,
+    comp: &PlacedComponent,
+    def: &ComponentDef,
+    half_t: f32,
+    h_scale: f32,
+    include_solder: bool,
+) {
+    let sz = if matches!(comp.side, Side::Top) {
+        1.0_f32
+    } else {
+        -1.0_f32
+    };
+    let z_surf = sz * half_t;
+    let pin_metal = [216, 224, 234, 255];
+    let solder_col = [226, 232, 240, 255];
+    let ivory = [243, 240, 232, 255];
+    let ivory_inner = [226, 222, 213, 255];
+    let mark_col = [156, 162, 170, 255];
+
+    let is_xa = def.id.to_ascii_lowercase().contains("jst_xa");
+    let b = def.local_bounds();
+    let ox = scene.origin_x_um;
+    let my = scene.max_y_um;
+    let local_xy = |c: Coord| -> [f32; 2] {
+        let w = comp.local_to_world(c);
+        [(w.x - ox) as f32 / 1000.0, (my - w.y) as f32 / 1000.0]
+    };
+    let rect_local = |x0: i32, y0: i32, x1: i32, y1: i32| -> [[f32; 2]; 4] {
+        [
+            local_xy(Coord::new(x0, y0)),
+            local_xy(Coord::new(x1, y0)),
+            local_xy(Coord::new(x1, y1)),
+            local_xy(Coord::new(x0, y1)),
+        ]
+    };
+
+    // 実寸準拠（S*B-XH-A: 高さ 5.75mm, S*B-XASK-1: 高さ 6.5mm）
+    let standoff = 0.28 * h_scale;
+    let total_h = if is_xa { 6.50 } else { 5.75 } * h_scale;
+    let bot_wall = 0.88 * h_scale;
+    let top_wall = 0.90 * h_scale;
+    let side_wall_um = 950;
+
+    let z_bot = z_surf + sz * standoff;
+    let z_inner_bot = z_bot + sz * bot_wall;
+    let z_top = z_surf + sz * total_h;
+    let z_inner_top = z_top - sz * top_wall;
+    let z_pin = z_inner_bot + sz * ((z_inner_top - z_inner_bot).abs() * 0.48);
+
+    // Y 方向レイアウト: ピンは y=0，後壁 y=750..2250，中空シュラウド y=2250..max_y（+Y側開口）
+    let y_back0 = 750;
+    let y_back1 = 2250;
+    let slit_y0 = (b.max_y - 3100).max(y_back1 + 1200);
+
+    // 1. 背面左右の支持脚（ピン列の両脇を支え，中央では L 字リードの曲がりがリアルに覗く）
+    let leg_w = 1280;
+    let back_leg_l = rect_local(b.min_x, b.min_y, b.min_x + leg_w, y_back0);
+    let back_leg_r = rect_local(b.max_x - leg_w, b.min_y, b.max_x, y_back0);
+    scene.add_extruded_polygon(
+        &back_leg_l,
+        z_surf,
+        z_bot + sz * (2.35 * h_scale),
+        ivory,
+        0.03,
+        0.45,
+    );
+    scene.add_extruded_polygon(
+        &back_leg_r,
+        z_surf,
+        z_bot + sz * (2.35 * h_scale),
+        ivory,
+        0.03,
+        0.45,
+    );
+    // 背面の上ひさし（ピン曲げ部の上を保護する後端リム）
+    let back_hood = rect_local(b.min_x, 50, b.max_x, y_back0);
+    scene.add_extruded_polygon(
+        &back_hood,
+        z_pin + sz * (0.65 * h_scale),
+        z_top,
+        ivory,
+        0.03,
+        0.44,
+    );
+
+    // 2. 底面スタンドオフ脚（前後左右4点）
+    for (fx0, fx1) in [(b.min_x, b.min_x + 1350), (b.max_x - 1350, b.max_x)] {
+        let f_back = rect_local(fx0, y_back0, fx1, y_back1);
+        let f_front = rect_local(fx0, b.max_y - 1600, fx1, b.max_y);
+        scene.add_extruded_polygon(&f_back, z_surf, z_bot, ivory_inner, 0.03, 0.48);
+        scene.add_extruded_polygon(&f_front, z_surf, z_bot, ivory_inner, 0.03, 0.48);
+    }
+
+    // 3. 後壁（ソリッド背面ブロック：ここから +Y 方向へ角ポストが突き出す）
+    let back_wall = rect_local(b.min_x, y_back0, b.max_x, y_back1);
+    scene.add_extruded_polygon(&back_wall, z_bot, z_top, ivory, 0.03, 0.44);
+
+    // 4. 中空シュラウド底板
+    let bottom_plate = rect_local(b.min_x, y_back1, b.max_x, b.max_y);
+    scene.add_extruded_polygon(&bottom_plate, z_bot, z_inner_bot, ivory, 0.03, 0.44);
+
+    // 5. 中空シュラウド左右側壁＋内側ガイドレール突起
+    let side_l = rect_local(b.min_x, y_back1, b.min_x + side_wall_um, b.max_y);
+    let side_r = rect_local(b.max_x - side_wall_um, y_back1, b.max_x, b.max_y);
+    scene.add_extruded_polygon(&side_l, z_inner_bot, z_inner_top, ivory, 0.03, 0.44);
+    scene.add_extruded_polygon(&side_r, z_inner_bot, z_inner_top, ivory, 0.03, 0.44);
+
+    let guide_l = rect_local(
+        b.min_x + side_wall_um,
+        y_back1 + 500,
+        b.min_x + side_wall_um + 360,
+        b.max_y - 450,
+    );
+    let guide_r = rect_local(
+        b.max_x - side_wall_um - 360,
+        y_back1 + 500,
+        b.max_x - side_wall_um,
+        b.max_y - 450,
+    );
+    let z_guide_lo = z_inner_top - sz * (1.15 * h_scale);
+    let z_guide_hi = z_inner_top - sz * (0.45 * h_scale);
+    scene.add_extruded_polygon(&guide_l, z_guide_lo, z_guide_hi, ivory_inner, 0.03, 0.48);
+    scene.add_extruded_polygon(&guide_r, z_guide_lo, z_guide_hi, ivory_inner, 0.03, 0.48);
+
+    // 6. 天板（奥側ソリッド＋開口側の実物準拠ロック切り欠きスリット / ラッチ窓）
+    let top_rear = rect_local(b.min_x, y_back1, b.max_x, slit_y0);
+    scene.add_extruded_polygon(&top_rear, z_inner_top, z_top, ivory, 0.03, 0.44);
+
+    let total_w = b.max_x - b.min_x;
+    if is_xa {
+        // JST XA: 開口側天板の中央に幅広ラッチ窓＋奥側ロック掛けバー
+        let win_w = (total_w * 34 / 100).clamp(2400, 4400);
+        let cx = (b.min_x + b.max_x) / 2;
+        let tl = rect_local(b.min_x, slit_y0, cx - win_w / 2, b.max_y);
+        let tr = rect_local(cx + win_w / 2, slit_y0, b.max_x, b.max_y);
+        scene.add_extruded_polygon(&tl, z_inner_top, z_top, ivory, 0.03, 0.44);
+        scene.add_extruded_polygon(&tr, z_inner_top, z_top, ivory, 0.03, 0.44);
+        let latch_bar = rect_local(cx - win_w / 2, slit_y0, cx + win_w / 2, slit_y0 + 750);
+        scene.add_extruded_polygon(
+            &latch_bar,
+            z_inner_top + sz * (0.15 * h_scale),
+            z_top - sz * (0.20 * h_scale),
+            ivory_inner,
+            0.03,
+            0.48,
+        );
+    } else {
+        // JST XH: 開口側天板に象徴的な2本縦スリット（左天板・中央ロック舌・右天板）
+        let slit_w = 850;
+        let inset = (total_w / 6).clamp(1150, 2600);
+        let s1_l = b.min_x + inset;
+        let s1_r = s1_l + slit_w;
+        let s2_r = b.max_x - inset;
+        let s2_l = s2_r - slit_w;
+        if s2_l > s1_r + 650 {
+            let t_left = rect_local(b.min_x, slit_y0, s1_l, b.max_y);
+            let t_mid = rect_local(s1_r, slit_y0, s2_l, b.max_y);
+            let t_right = rect_local(s2_r, slit_y0, b.max_x, b.max_y);
+            scene.add_extruded_polygon(&t_left, z_inner_top, z_top, ivory, 0.03, 0.44);
+            scene.add_extruded_polygon(&t_mid, z_inner_top, z_top, ivory, 0.03, 0.44);
+            scene.add_extruded_polygon(&t_right, z_inner_top, z_top, ivory, 0.03, 0.44);
+            // 中央ロック舌の前端内側にロック段差
+            let lock_step = rect_local(s1_r + 120, b.max_y - 1050, s2_l - 120, b.max_y - 250);
+            scene.add_extruded_polygon(
+                &lock_step,
+                z_inner_top - sz * (0.28 * h_scale),
+                z_inner_top,
+                ivory_inner,
+                0.03,
+                0.48,
+            );
+        } else {
+            let t_full = rect_local(b.min_x, slit_y0, b.max_x, b.max_y);
+            scene.add_extruded_polygon(&t_full, z_inner_top, z_top, ivory, 0.03, 0.44);
+        }
+    }
+
+    // 7. 1番ピン側のさりげないモールド刻印（上面後方）
+    let pin1_mark = rect_local(-340, y_back0 + 350, 340, y_back1 - 350);
+    scene.add_extruded_polygon(
+        &pin1_mark,
+        z_top,
+        z_top + sz * (0.12 * h_scale),
+        mark_col,
+        0.05,
+        0.55,
+    );
+
+    // 8. L 字銀メッキ 0.64mm 角ポストピン（垂直脚＋水平ポスト＋先端ピラミッドテーパ）
+    let z_tail = -sz * (half_t + 2.3);
+    let pin_tip_body_y = b.max_y - 1550;
+    let pin_tip_end_y = b.max_y - 900;
+    for pin in &def.pins {
+        let px_l = pin.pos.x;
+        let py_l = pin.pos.y;
+        // 垂直脚（裏面ハンダ側〜基板貫通〜L字曲げ高さ）
+        let v_poly = rect_local(px_l - 320, py_l - 320, px_l + 320, py_l + 320);
+        scene.add_extruded_polygon(&v_poly, z_tail, z_pin + sz * 0.32, pin_metal, 0.94, 0.18);
+        // 水平角ポスト（曲げ部〜後壁貫通〜中空トンネル内へ水平突出）
+        let h_poly = rect_local(px_l - 320, py_l - 320, px_l + 320, pin_tip_body_y);
+        scene.add_extruded_polygon(&h_poly, z_pin - 0.32, z_pin + 0.32, pin_metal, 0.94, 0.18);
+        // 先端4面テーパ（角ピン断面と角度完全一致）
+        let b_lo = local_xy(Coord::new(px_l - 320, pin_tip_body_y));
+        let b_hi = local_xy(Coord::new(px_l + 320, pin_tip_body_y));
+        let t_lo = local_xy(Coord::new(px_l - 140, pin_tip_end_y));
+        let t_hi = local_xy(Coord::new(px_l + 140, pin_tip_end_y));
+        scene.add_quad_frustum(
+            [
+                [b_lo[0], b_lo[1], z_pin - 0.32],
+                [b_hi[0], b_hi[1], z_pin - 0.32],
+                [b_hi[0], b_hi[1], z_pin + 0.32],
+                [b_lo[0], b_lo[1], z_pin + 0.32],
+            ],
+            [
+                [t_lo[0], t_lo[1], z_pin - 0.14],
+                [t_hi[0], t_hi[1], z_pin - 0.14],
+                [t_hi[0], t_hi[1], z_pin + 0.14],
+                [t_lo[0], t_lo[1], z_pin + 0.14],
+            ],
+            pin_metal,
+            0.94,
+            0.18,
         );
         if include_solder {
+            let [px, py] = local_xy(pin.pos);
             add_solder_fillet(scene, [px, py], -sz, half_t, solder_col);
         }
     }

@@ -361,23 +361,29 @@ pub fn compute_wire_layout_2d(wires: &[Wire], settings: &AppSettings) -> WireLay
                     continue;
                 }
                 if collinear_overlap_um(s1.a, s1.b, s2.a, s2.b) > 250.0 {
-                    overlap_peers
-                        .entry((s1.wire_uid, s1.seg_idx))
-                        .or_default()
-                        .insert(s1.wire_uid);
-                    overlap_peers
-                        .entry((s1.wire_uid, s1.seg_idx))
-                        .or_default()
-                        .insert(s2.wire_uid);
-                    overlap_peers
-                        .entry((s2.wire_uid, s2.seg_idx))
-                        .or_default()
-                        .insert(s1.wire_uid);
-                    overlap_peers
-                        .entry((s2.wire_uid, s2.seg_idx))
-                        .or_default()
-                        .insert(s2.wire_uid);
-                    cross_pairs.insert((s1.wire_idx, s2.wire_idx));
+                    // スズメッキ線（裸導線）同士の重複は同電位で1本化されるべきなので，
+                    // 二重線に見えるレーンずらしは絶縁線が関わる重複のみに限定する (Issue #13)
+                    let both_tinned = matches!(sorted[s1.wire_idx].kind, WireKind::Tinned)
+                        && matches!(sorted[s2.wire_idx].kind, WireKind::Tinned);
+                    if !both_tinned {
+                        overlap_peers
+                            .entry((s1.wire_uid, s1.seg_idx))
+                            .or_default()
+                            .insert(s1.wire_uid);
+                        overlap_peers
+                            .entry((s1.wire_uid, s1.seg_idx))
+                            .or_default()
+                            .insert(s2.wire_uid);
+                        overlap_peers
+                            .entry((s2.wire_uid, s2.seg_idx))
+                            .or_default()
+                            .insert(s1.wire_uid);
+                        overlap_peers
+                            .entry((s2.wire_uid, s2.seg_idx))
+                            .or_default()
+                            .insert(s2.wire_uid);
+                        cross_pairs.insert((s1.wire_idx, s2.wire_idx));
+                    }
                 } else if segments_properly_cross(s1.a, s1.b, s2.a, s2.b) {
                     cross_pairs.insert((s1.wire_idx, s2.wire_idx));
                 }

@@ -1424,3 +1424,472 @@ fn test_issues_2_3_5_7_8_9_visual_and_wire_editing() {
     let scene = build_scene_3d(&cross_proj, &board, &lib, &settings, &opts3d);
     assert!(scene.total_triangles() > 200);
 }
+
+#[test]
+fn test_issues_11_and_12_group_rotation_mirror_and_jst_3d() {
+    use nihiperfcad_core::command::{
+        mirror_selected_x, rotate_selected, selection_transform_pivot,
+    };
+    use nihiperfcad_core::export3d::{Export3DOptions, build_scene_3d};
+    use nihiperfcad_core::model::{BoardDef, Via};
+
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let workspace_root = manifest_dir
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let roots = RootPaths::from_root(workspace_root);
+    let mut logger = AppLogger::new(None);
+    let lib = LibraryManager::load_from_root(&roots, &mut logger);
+    let board = lib
+        .get_board("akizuki_ae_c_th")
+        .expect("board should exist")
+        .clone();
+    let holes = board.hole_positions();
+    let g = &board.hole_grids[0];
+    let hole = |col: i32, row: i32| -> Coord {
+        Coord::new(
+            g.origin_x_um + col * g.pitch_x_um,
+            g.origin_y_um + row * g.pitch_y_um,
+        )
+    };
+
+    // Issue #11 再現構成: 3部品（縦1P, 横2P, 縦1P）＋接続配線＋ビア
+    let mut proj = Project::new("group_rot", board.clone());
+    let c1_uid = proj.alloc_uid();
+    proj.components.push(PlacedComponent {
+        uid: c1_uid,
+        component_id: "capacitor/ceramic_5mm".to_string(),
+        ref_des: "C1".to_string(),
+        value: "1000pF".to_string(),
+        pos: hole(10, 6),
+        rotation: Rotation::Deg0,
+        side: Side::Top,
+        mirrored: false,
+        span_end: Some(hole(10, 7)),
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: None,
+    });
+    let c2_uid = proj.alloc_uid();
+    proj.components.push(PlacedComponent {
+        uid: c2_uid,
+        component_id: "capacitor/ceramic_5mm".to_string(),
+        ref_des: "C4".to_string(),
+        value: "0.1uF".to_string(),
+        pos: hole(11, 6),
+        rotation: Rotation::Deg0,
+        side: Side::Top,
+        mirrored: false,
+        span_end: Some(hole(13, 6)),
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: None,
+    });
+    let r1_uid = proj.alloc_uid();
+    proj.components.push(PlacedComponent {
+        uid: r1_uid,
+        component_id: "resistor/axial_1_4w".to_string(),
+        ref_des: "R11".to_string(),
+        value: "47k".to_string(),
+        pos: hole(14, 6),
+        rotation: Rotation::Deg0,
+        side: Side::Top,
+        mirrored: false,
+        span_end: Some(hole(14, 7)),
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: None,
+    });
+    let w1_uid = proj.alloc_uid();
+    proj.wires.push(Wire {
+        uid: w1_uid,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(10, 6), hole(11, 6)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    let v1_uid = proj.alloc_uid();
+    proj.vias.push(Via {
+        uid: v1_uid,
+        pos: hole(13, 6),
+        drill_um: 900,
+        pad_um: 1700,
+    });
+
+    let mut sel = HashSet::new();
+    sel.insert(EntityId::Component(c1_uid));
+    sel.insert(EntityId::Component(c2_uid));
+    sel.insert(EntityId::Component(r1_uid));
+    sel.insert(EntityId::Wire(w1_uid));
+    sel.insert(EntityId::Via(v1_uid));
+
+    let before_c1_pos = proj.components[0].pos;
+    let before_c2_pos = proj.components[1].pos;
+    let before_r1_pos = proj.components[2].pos;
+    let rel_c1_to_r1_before = before_r1_pos.sub(before_c1_pos);
+
+    let pivot = selection_transform_pivot(&proj, &lib, &sel, &holes).expect("pivot");
+    assert!(holes.contains(&pivot), "ピボットは基板の穴上にあるべき");
+
+    assert!(rotate_selected(
+        &mut proj,
+        &lib,
+        &sel,
+        true,
+        Some(pivot),
+        &holes
+    ));
+
+    // 全選択部品・配線が穴に収まり，相対位置ベクトルも90°回転していること
+    for c in &proj.components {
+        let def = lib.get_component(&c.component_id).unwrap();
+        assert!(
+            BoardDef::validate_component_on_holes(c, def, &holes),
+            "回転後の部品 {} が基板穴上にあるべき",
+            c.ref_des
+        );
+    }
+    assert!(BoardDef::validate_wire_on_holes(&proj.wires[0], &holes));
+
+    let rel_c1_to_r1_after = proj.components[2].pos.sub(proj.components[0].pos);
+    assert_eq!(
+        rel_c1_to_r1_after,
+        rel_c1_to_r1_before.rotate_cw(Rotation::Deg90),
+        "選択範囲まるごと90°回転し，部品間の相対配置が保持されるべき"
+    );
+    // 配線端点もC1とC2の新しいピン位置に一致し続けること
+    assert_eq!(proj.wires[0].points[0], proj.components[0].pos);
+    assert_eq!(proj.wires[0].points[1], proj.components[1].pos);
+    assert_eq!(proj.vias[0].pos, proj.components[1].span_end.unwrap());
+
+    // 残り3回（計4回）回転で完全一致に戻ること
+    for _ in 0..3 {
+        assert!(rotate_selected(
+            &mut proj,
+            &lib,
+            &sel,
+            true,
+            Some(pivot),
+            &holes
+        ));
+    }
+    assert_eq!(proj.components[0].pos, before_c1_pos);
+    assert_eq!(proj.components[1].pos, before_c2_pos);
+    assert_eq!(proj.components[2].pos, before_r1_pos);
+
+    // 90°回転済み固定部品（JST XH 横型）に対する左右ミラー反転の厳密ワールド座標一致検証
+    let mut mproj = Project::new("mirror_test", board.clone());
+    let j_uid = mproj.alloc_uid();
+    mproj.components.push(PlacedComponent {
+        uid: j_uid,
+        component_id: "connector/jst_xh_3p_ra".to_string(),
+        ref_des: "J1".to_string(),
+        value: "JST_XH_3P_RA".to_string(),
+        pos: hole(10, 6),
+        rotation: Rotation::Deg90,
+        side: Side::Top,
+        mirrored: false,
+        span_end: None,
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: None,
+    });
+    let mw_uid = mproj.alloc_uid();
+    mproj.wires.push(Wire {
+        uid: mw_uid,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(10, 6), hole(10, 8)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    let mut msel = HashSet::new();
+    msel.insert(EntityId::Component(j_uid));
+    msel.insert(EntityId::Wire(mw_uid));
+
+    let jdef = lib.get_component("connector/jst_xh_3p_ra").unwrap();
+    let pins_before: Vec<Coord> = mproj.components[0]
+        .world_pins(jdef)
+        .into_iter()
+        .map(|(_, _, p)| p)
+        .collect();
+    let ax = hole(12, 6).x;
+    assert!(mirror_selected_x(&mut mproj, &lib, &msel, Some(ax), &holes));
+    let pins_after: Vec<Coord> = mproj.components[0]
+        .world_pins(jdef)
+        .into_iter()
+        .map(|(_, _, p)| p)
+        .collect();
+    for (pb, pa) in pins_before.iter().zip(pins_after.iter()) {
+        assert_eq!(
+            *pa,
+            Coord::new(2 * ax - pb.x, pb.y),
+            "90°回転済み部品の左右ミラー反転はワールドX反転と厳密一致すべき"
+        );
+    }
+
+    // Issue #12: JST XH / XA（縦型・横型）および L字ピンヘッダの専用3Dモデル生成検証
+    let settings = AppSettings::default();
+    let opts_comp_only = Export3DOptions {
+        include_wires: false,
+        include_solder_fillets: false,
+        ..Default::default()
+    };
+
+    let empty_proj = Project::new("empty", board.clone());
+    let base_tris =
+        build_scene_3d(&empty_proj, &board, &lib, &settings, &opts_comp_only).total_triangles();
+
+    let mut xh_ra_proj = Project::new("xh_ra_only", board.clone());
+    let uid_ra = xh_ra_proj.alloc_uid();
+    xh_ra_proj.components.push(PlacedComponent {
+        uid: uid_ra,
+        component_id: "connector/jst_xh_3p_ra".to_string(),
+        ref_des: "J1".to_string(),
+        value: "JST_XH_3P_RA".to_string(),
+        pos: hole(6, 5),
+        rotation: Rotation::Deg0,
+        side: Side::Top,
+        mirrored: false,
+        span_end: None,
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: None,
+    });
+    let scene_ra = build_scene_3d(&xh_ra_proj, &board, &lib, &settings, &opts_comp_only);
+    let added_tris = scene_ra.total_triangles().saturating_sub(base_tris);
+    // 豆腐フォールバック(約36 tris)ではなく，中空シュラウド＋スリット＋L字ピン＋先端テーパ形状を持つこと
+    assert!(
+        added_tris > 220,
+        "横型JST XHの3Dモデルが専用精密メッシュとして生成されるべき (added={added_tris})"
+    );
+    // 全高が実寸(5.75mm + 板厚半分0.8mm = 約6.55mm)付近に収まること
+    assert!(
+        scene_ra.bounds_max[2] > 5.8 && scene_ra.bounds_max[2] < 7.5,
+        "横型JST XHの高さが実寸準拠であるべき (z_max={})",
+        scene_ra.bounds_max[2]
+    );
+}
+
+#[test]
+fn test_issue_13_wire_overlap_auto_merge_and_enamel_preservation() {
+    use nihiperfcad_core::command::merge_overlapping_wires;
+    use nihiperfcad_core::visual::compute_wire_layout_2d;
+
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let workspace_root = manifest_dir
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let roots = RootPaths::from_root(workspace_root);
+    let mut logger = AppLogger::new(None);
+    let lib = LibraryManager::load_from_root(&roots, &mut logger);
+    let board = lib.get_board("akizuki_ae_c_th").unwrap().clone();
+    let g = &board.hole_grids[0];
+    let hole = |col: i32, row: i32| -> Coord {
+        Coord::new(
+            g.origin_x_um + col * g.pitch_x_um,
+            g.origin_y_um + row * g.pitch_y_um,
+        )
+    };
+
+    // 1. Issue #13 再現: 縦1ピッチのスズメッキ線Aに，移動してきたL字スズメッキ線Bの縦区間が完全重複
+    let mut proj = Project::new("issue13_case1", board.clone());
+    let wa = proj.alloc_uid();
+    proj.wires.push(Wire {
+        uid: wa,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(8, 3), hole(8, 4)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    let wb = proj.alloc_uid();
+    proj.wires.push(Wire {
+        uid: wb,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(4, 4), hole(8, 4), hole(8, 3)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    let mut sel = HashSet::new();
+    sel.insert(EntityId::Wire(wb));
+    let changes = merge_overlapping_wires(&mut proj, Some(&mut sel));
+    assert!(changes > 0);
+    assert_eq!(
+        proj.wires.len(),
+        1,
+        "重複したスズメッキ線AはL字配線Bに自動統合されて1本になるべき"
+    );
+    assert_eq!(proj.wires[0].uid, wb);
+    assert!(sel.contains(&EntityId::Wire(wb)));
+
+    // 2. 部分重複する2本の同一直線スズメッキ線 [2..6] と [4..8] → 1本の [2..8] へ自動結合
+    let mut proj2 = Project::new("issue13_partial", board.clone());
+    let p1 = proj2.alloc_uid();
+    proj2.wires.push(Wire {
+        uid: p1,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(2, 5), hole(6, 5)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    let p2 = proj2.alloc_uid();
+    proj2.wires.push(Wire {
+        uid: p2,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(4, 5), hole(8, 5)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    let mut sel2 = HashSet::new();
+    sel2.insert(EntityId::Wire(p2));
+    assert!(merge_overlapping_wires(&mut proj2, Some(&mut sel2)) > 0);
+    assert_eq!(
+        proj2.wires.len(),
+        1,
+        "部分重複する同一直線スズメッキ線は1本へ統合されるべき"
+    );
+    let mut xs: Vec<i32> = proj2.wires[0].points.iter().map(|c| c.x).collect();
+    xs.sort_unstable();
+    assert_eq!(xs, vec![hole(2, 5).x, hole(8, 5).x]);
+    assert!(
+        sel2.contains(&EntityId::Wire(proj2.wires[0].uid)),
+        "吸収された選択配線は統合先UIDへ引き継がれるべき"
+    );
+
+    // 3. 長い縦スズメッキ線 [8,2..8,6] に L字 [4,4 -> 8,4 -> 8,3] が重複 → 重複1ピッチだけ削れてT字に整理
+    let mut proj3 = Project::new("issue13_t_join", board.clone());
+    let long_u = proj3.alloc_uid();
+    proj3.wires.push(Wire {
+        uid: long_u,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(8, 2), hole(8, 6)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    let l_u = proj3.alloc_uid();
+    proj3.wires.push(Wire {
+        uid: l_u,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(4, 4), hole(8, 4), hole(8, 3)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    assert!(merge_overlapping_wires(&mut proj3, None) > 0);
+    assert_eq!(proj3.wires.len(), 2);
+    let l_wire = proj3.wires.iter().find(|w| w.uid == l_u).unwrap();
+    assert_eq!(
+        l_wire.points,
+        vec![hole(4, 4), hole(8, 4)],
+        "長い縦線と重なっていた1ピッチだけ除去されてT字になるべき"
+    );
+
+    // 4. 重要: 部分重複する別ネットのエナメル線同士は勝手にマージされず保持されること (Issue #9との両立)
+    let mut proj4 = Project::new("issue13_enamel_safe", board.clone());
+    let e1 = proj4.alloc_uid();
+    proj4.wires.push(Wire {
+        uid: e1,
+        side: Side::Bottom,
+        kind: WireKind::Enamel,
+        points: vec![hole(2, 8), hole(10, 8)],
+        width_um: 550,
+        color_override: None,
+        net_name: Some("NET_A".to_string()),
+        free_placement: false,
+    });
+    let e2 = proj4.alloc_uid();
+    proj4.wires.push(Wire {
+        uid: e2,
+        side: Side::Bottom,
+        kind: WireKind::Enamel,
+        points: vec![hole(4, 8), hole(8, 8), hole(8, 12)],
+        width_um: 550,
+        color_override: None,
+        net_name: Some("NET_B".to_string()),
+        free_placement: false,
+    });
+    assert_eq!(merge_overlapping_wires(&mut proj4, None), 0);
+    assert_eq!(
+        proj4.wires.len(),
+        2,
+        "絶縁された別ネットのエナメル線並走はマージせず2本とも保持されるべき"
+    );
+    // また，もしドラッグ途中などでスズメッキ線同士が一時重複しても2Dレーンずらしで二重線にならないこと
+    let mut proj5 = Project::new("tinned_no_double_lane", board.clone());
+    let t1 = proj5.alloc_uid();
+    let t2 = proj5.alloc_uid();
+    proj5.wires.push(Wire {
+        uid: t1,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(8, 3), hole(8, 4)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    proj5.wires.push(Wire {
+        uid: t2,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(4, 4), hole(8, 4), hole(8, 3)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    let layout = compute_wire_layout_2d(&proj5.wires, &AppSettings::default());
+    assert_eq!(
+        layout.display_points[&t1],
+        vec![hole(8, 3), hole(8, 4)],
+        "スズメッキ線同士の重複は二重線レーンずらししないべき"
+    );
+}

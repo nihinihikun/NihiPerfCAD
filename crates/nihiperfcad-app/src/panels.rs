@@ -1804,12 +1804,15 @@ fn show_properties_tab(app: &mut NihiPerfCadApp, ui: &mut Ui) {
             }
 
             if edited != orig {
+                let mut next_sel = app.selection.clone();
                 app.history
                     .execute(&mut app.project, "配線プロパティ変更", |p| {
                         if let Some(w) = p.wires.iter_mut().find(|w| w.uid == uid) {
                             *w = edited;
                         }
+                        nihiperfcad_core::command::merge_overlapping_wires(p, Some(&mut next_sel));
                     });
+                app.selection = next_sel;
                 app.mark_modified();
             }
         }

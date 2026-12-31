@@ -292,6 +292,16 @@ impl Rotation {
         }
     }
 
+    /// ワールドX軸で左右ミラー反転したときに整合する回転角を返す（M_x ∘ R(θ) = R(-θ) ∘ M_x）
+    pub fn mirror_x(self) -> Self {
+        match self {
+            Rotation::Deg0 => Rotation::Deg0,
+            Rotation::Deg90 => Rotation::Deg270,
+            Rotation::Deg180 => Rotation::Deg180,
+            Rotation::Deg270 => Rotation::Deg90,
+        }
+    }
+
     pub fn degrees(self) -> i32 {
         match self {
             Rotation::Deg0 => 0,
@@ -1559,6 +1569,7 @@ impl PlacedComponent {
         } else {
             self.rotation = self.rotation.cw();
         }
+        self.label_offset = self.label_offset.rotate_cw(Rotation::Deg90);
     }
 
     pub fn rotate_ccw_in_place(&mut self) {
@@ -1568,6 +1579,7 @@ impl PlacedComponent {
         } else {
             self.rotation = self.rotation.ccw();
         }
+        self.label_offset = self.label_offset.rotate_cw(Rotation::Deg270);
     }
 
     pub fn mirror_x_in_place(&mut self) {
@@ -1576,7 +1588,9 @@ impl PlacedComponent {
             self.span_end = Some(self.pos.add(rel.mirror_x()));
         } else {
             self.mirrored = !self.mirrored;
+            self.rotation = self.rotation.mirror_x();
         }
+        self.label_offset = self.label_offset.mirror_x();
     }
 }
 
