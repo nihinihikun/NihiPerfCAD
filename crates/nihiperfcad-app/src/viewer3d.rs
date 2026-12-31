@@ -8,6 +8,8 @@ use nihiperfcad_core::export3d::{
     Camera3D, Export3DFormat, Export3DOptions, Scene3D, build_scene_3d, render_scene_3d_rgba,
 };
 use nihiperfcad_core::i18n::tr;
+use nihiperfcad_core::model::EntityId;
+use std::collections::HashSet;
 
 /// KiCad 風リアルタイム 3D ビューワ（Alt+3）の状態
 pub struct Viewer3DState {
@@ -16,6 +18,7 @@ pub struct Viewer3DState {
     pub options: Export3DOptions,
     scene_cache: Option<Scene3D>,
     cached_revision: u64,
+    cached_hl_wires: HashSet<u64>,
     texture: Option<TextureHandle>,
     render_dirty: bool,
     needs_fit: bool,
@@ -32,6 +35,7 @@ impl Default for Viewer3DState {
             options: Export3DOptions::default(),
             scene_cache: None,
             cached_revision: u64::MAX,
+            cached_hl_wires: HashSet::new(),
             texture: None,
             render_dirty: true,
             needs_fit: true,
@@ -67,9 +71,25 @@ pub fn show_3d_viewer_window(app: &mut NihiPerfCadApp, ctx: &Context) {
     let mut open = app.viewer_3d.open;
     let mut export_req: Option<Export3DFormat> = None;
 
-    // プロジェクトが更新されていたら 3D シーンを再構築
+    // 2D 側で選択中の配線・ハイライトネットを 3D ビューワへリアルタイム連動 (Issue #9)
+    let mut cur_hl_wires: HashSet<u64> = HashSet::new();
+    for id in &app.selection {
+        if let EntityId::Wire(uid) = id {
+            cur_hl_wires.insert(*uid);
+        }
+    }
+    if let Some(net_idx) = app.highlighted_net
+        && let Some(net) = app.analysis.nets.get(net_idx)
+    {
+        for &wuid in &net.wire_uids {
+            cur_hl_wires.insert(wuid);
+        }
+    }
+
+    // プロジェクトまたは選択ネットが更新されていたら 3D シーンを再構築
     let mut rebuild_scene = app.viewer_3d.scene_cache.is_none()
-        || app.viewer_3d.cached_revision != app.scene_3d_revision;
+        || app.viewer_3d.cached_revision != app.scene_3d_revision
+        || app.viewer_3d.cached_hl_wires != cur_hl_wires;
     if app.viewer_3d.last_theme != Some(theme) {
         app.viewer_3d.last_theme = Some(theme);
         app.viewer_3d.render_dirty = true;
@@ -172,6 +192,7 @@ pub fn show_3d_viewer_window(app: &mut NihiPerfCadApp, ctx: &Context) {
 
             if rebuild_scene {
                 let board = app.current_board();
+                app.viewer_3d.options.highlighted_wire_uids = cur_hl_wires.clone();
                 let scene = build_scene_3d(
                     &app.project,
                     &board,
@@ -185,6 +206,7 @@ pub fn show_3d_viewer_window(app: &mut NihiPerfCadApp, ctx: &Context) {
                 }
                 app.viewer_3d.scene_cache = Some(scene);
                 app.viewer_3d.cached_revision = app.scene_3d_revision;
+                app.viewer_3d.cached_hl_wires = cur_hl_wires;
                 app.viewer_3d.render_dirty = true;
             } else if app.viewer_3d.needs_fit
                 && let Some(scene) = &app.viewer_3d.scene_cache
@@ -349,7 +371,8 @@ pub fn show_3d_viewer_window(app: &mut NihiPerfCadApp, ctx: &Context) {
         });
 
     if let Some(fmt) = export_req {
-        let opts = app.viewer_3d.options.clone();
+        let mut opts = app.viewer_3d.options.clone();
+        opts.highlighted_wire_uids.clear();
         app.execute_3d_export(fmt, &opts);
     }
 

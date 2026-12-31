@@ -1243,3 +1243,184 @@ fn test_command_history_dirty_tracking_across_undo_branch() {
     hist.mark_saved();
     assert!(!hist.is_dirty());
 }
+
+#[test]
+fn test_issues_2_3_5_7_8_9_visual_and_wire_editing() {
+    use nihiperfcad_core::command::{
+        copy_selected, delete_wire_segment, delete_wire_vertex, rotate_clipboard,
+    };
+    use nihiperfcad_core::export3d::{Export3DOptions, build_scene_3d};
+    use nihiperfcad_core::visual::{
+        ceramic_cap_marking, compute_wire_layout_2d, compute_wire_z_levels_3d,
+        is_ceramic_capacitor, is_vertical_axial, resistor_color_bands,
+    };
+
+    // Issue #7: 抵抗カラーコード（4本帯・5本帯・0Ω・欧州略記）
+    let b10k = resistor_color_bands("10k").unwrap();
+    assert_eq!(b10k.len(), 4); // 茶・黒・橙・金
+    assert_eq!(b10k[0], [139, 69, 19, 255]);
+    assert_eq!(b10k[1], [24, 24, 28, 255]);
+    assert_eq!(b10k[2], [249, 115, 22, 255]);
+    assert_eq!(b10k[3], [212, 175, 55, 255]);
+
+    let b4k7 = resistor_color_bands("4k7").unwrap();
+    assert_eq!(b4k7.len(), 4);
+    assert_eq!(b4k7[0], [250, 204, 21, 255]); // 黄
+    assert_eq!(b4k7[1], [147, 51, 234, 255]); // 紫
+    assert_eq!(b4k7[2], [220, 38, 38, 255]); // 赤
+
+    let b1pct = resistor_color_bands("10k 1%").unwrap();
+    assert_eq!(b1pct.len(), 5); // 茶・黒・黒・赤・茶
+    assert_eq!(b1pct[4], [139, 69, 19, 255]);
+
+    let b0 = resistor_color_bands("0R").unwrap();
+    assert_eq!(b0.len(), 1); // 黒1本帯
+
+    // Issue #3: セラコンマーキング変換 & 青セラコン判定
+    assert_eq!(ceramic_cap_marking("0.1uF"), "104");
+    assert_eq!(ceramic_cap_marking("100nF"), "104");
+    assert_eq!(ceramic_cap_marking("22pF"), "22");
+
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let workspace_root = manifest_dir
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let roots = RootPaths::from_root(workspace_root);
+    let mut logger = AppLogger::new(None);
+    let lib = LibraryManager::load_from_root(&roots, &mut logger);
+    let res_def = lib.get_component("resistor/axial_1_4w").unwrap();
+    let cer_def = lib.get_component("capacitor/ceramic_5mm").unwrap();
+    assert!(is_ceramic_capacitor(cer_def));
+
+    // Issue #2: 1ピッチ(2.54mm)は縦置き，3ピッチ(7.62mm)は横置き
+    assert!(is_vertical_axial(
+        res_def,
+        Coord::new(0, 0),
+        Coord::new(2540, 0)
+    ));
+    assert!(!is_vertical_axial(
+        res_def,
+        Coord::new(0, 0),
+        Coord::new(7620, 0)
+    ));
+
+    // Issue #8: 配線の中間セグメント削除で2本へ分割，頂点削除で直線化
+    let board = lib.get_board("akizuki_ae_c_th").unwrap().clone();
+    let mut proj = Project::new("wire_edit", board.clone());
+    let w_uid = proj.alloc_uid();
+    proj.wires.push(Wire {
+        uid: w_uid,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![
+            Coord::new(0, 0),
+            Coord::new(2540, 0),
+            Coord::new(5080, 0),
+            Coord::new(7620, 0),
+        ],
+        width_um: 600,
+        color_override: None,
+        net_name: Some("N1".to_string()),
+        free_placement: false,
+    });
+    assert!(delete_wire_segment(&mut proj, w_uid, 1));
+    assert_eq!(proj.wires.len(), 2);
+    assert_eq!(proj.wires[0].points.len(), 2);
+    assert_eq!(proj.wires[1].points.len(), 2);
+
+    let w2 = proj.alloc_uid();
+    proj.wires.push(Wire {
+        uid: w2,
+        side: Side::Bottom,
+        kind: WireKind::Enamel,
+        points: vec![
+            Coord::new(0, 2540),
+            Coord::new(2540, 2540),
+            Coord::new(5080, 2540),
+        ],
+        width_um: 500,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    assert!(delete_wire_vertex(&mut proj, w2, 1));
+    assert_eq!(
+        proj.wires.iter().find(|w| w.uid == w2).unwrap().points,
+        vec![Coord::new(0, 2540), Coord::new(5080, 2540)]
+    );
+
+    // Issue #5: 選択範囲のコピー＆クリップボード全体90度回転
+    let mut sel = HashSet::new();
+    sel.insert(EntityId::Wire(proj.wires[0].uid));
+    let mut clip = copy_selected(&proj, &sel);
+    let before_pts = clip.wires[0].points.clone();
+    rotate_clipboard(&mut clip, true);
+    assert_ne!(clip.wires[0].points, before_pts);
+
+    // Issue #9: エナメル線同士の交差グラフ彩色（別Zレベル割り当て）＆2Dハロー＆重複レーンずらし
+    let mut cross_proj = Project::new("enamel_cross", board.clone());
+    let e1 = cross_proj.alloc_uid();
+    let e2 = cross_proj.alloc_uid();
+    let e3 = cross_proj.alloc_uid();
+    cross_proj.wires.push(Wire {
+        uid: e1,
+        side: Side::Bottom,
+        kind: WireKind::Enamel,
+        points: vec![Coord::new(4250, 9530), Coord::new(19490, 9530)],
+        width_um: 550,
+        color_override: None,
+        net_name: Some("A".to_string()),
+        free_placement: false,
+    });
+    cross_proj.wires.push(Wire {
+        uid: e2,
+        side: Side::Bottom,
+        kind: WireKind::Enamel,
+        points: vec![Coord::new(11870, 4450), Coord::new(11870, 14610)],
+        width_um: 550,
+        color_override: None,
+        net_name: Some("B".to_string()),
+        free_placement: false,
+    });
+    // e1と水平重複するe3
+    cross_proj.wires.push(Wire {
+        uid: e3,
+        side: Side::Bottom,
+        kind: WireKind::Enamel,
+        points: vec![Coord::new(6790, 9530), Coord::new(16950, 9530)],
+        width_um: 550,
+        color_override: None,
+        net_name: Some("C".to_string()),
+        free_placement: false,
+    });
+
+    let levels = compute_wire_z_levels_3d(&cross_proj.wires);
+    assert_ne!(
+        levels[&e1], levels[&e2],
+        "交差するエナメル線同士は別Zレベルに分離されるべき"
+    );
+    assert_ne!(
+        levels[&e1], levels[&e3],
+        "重複するエナメル線同士も別Zレベルに分離されるべき"
+    );
+
+    let settings = AppSettings::default();
+    let layout_2d = compute_wire_layout_2d(&cross_proj.wires, &settings);
+    assert!(
+        !layout_2d.needs_halo.is_empty(),
+        "交差配線にハローが設定されるべき"
+    );
+    assert!(
+        layout_2d.display_points[&e1].len() > 2 && layout_2d.display_points[&e3].len() > 2,
+        "同一直線上で重複する2本の配線は描画時にレーンずらしオフセットが付与されるべき"
+    );
+
+    // 3D 選択ネットハイライト付きビルドも正常に生成されること
+    let mut opts3d = Export3DOptions::default();
+    opts3d.highlighted_wire_uids.insert(e1);
+    let scene = build_scene_3d(&cross_proj, &board, &lib, &settings, &opts3d);
+    assert!(scene.total_triangles() > 200);
+}

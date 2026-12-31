@@ -8,9 +8,9 @@ description = "Radial ceramic capacitor with stretchable lead span."
 variable_span = true
 default_span_um = 5080
 min_span_um = 2540
-span_body_length_um = 4000
-span_body_width_um = 2200
-span_body_color = [224, 146, 54, 255]
+span_body_length_um = 4200
+span_body_width_um = 2400
+span_body_color = [42, 132, 224, 255]
 kicad_footprints = ["C_Disc", "C_Rect_L4", "Capacitor_THT:C_Disc"]
 kicad_symbols = ["Device:C"]
 

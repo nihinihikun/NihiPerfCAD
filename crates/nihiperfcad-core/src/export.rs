@@ -5,6 +5,10 @@ use crate::model::{
     BoardDef, BoardOutline, ComponentDef, Coord, GraphicPrimitive, PlacedComponent, Project, Side,
     WireKind, col_index_to_letters,
 };
+use crate::visual::{
+    ceramic_cap_marking, compute_wire_layout_2d, is_ceramic_capacitor, is_color_coded_resistor,
+    is_vertical_axial, led_color_from_value, resistor_color_bands,
+};
 use serde::{Deserialize, Serialize};
 use std::fmt::Write as FmtWrite;
 use std::path::Path;
@@ -696,16 +700,32 @@ fn render_board_panel_svg(
     // 非アクティブ面 → アクティブ面の順で描画
     let render_order = [panel.side.flip(), panel.side];
 
-    // 配線描画
+    // 配線描画（Issue #9: 線種順・重複レーンずらし・立体交差ハロー・接続ジャンクションドット）
     if opts.show_wires {
+        let layout_2d = compute_wire_layout_2d(&project.wires, settings);
+        let wire_map: std::collections::HashMap<u64, &crate::model::Wire> =
+            project.wires.iter().map(|w| (w.uid, w)).collect();
         for side in render_order {
-            let opacity = if side == panel.side {
+            let is_active = side == panel.side;
+            let opacity = if is_active {
                 1.0
             } else {
                 settings.inactive_side_opacity
             };
-            for wire in project.wires.iter().filter(|w| w.side == side) {
-                if wire.points.len() < 2 {
+            let ordered = match side {
+                Side::Top => &layout_2d.ordered_uids_top,
+                Side::Bottom => &layout_2d.ordered_uids_bottom,
+            };
+            for &uid in ordered {
+                let Some(&wire) = wire_map.get(&uid) else {
+                    continue;
+                };
+                let draw_pts = layout_2d
+                    .display_points
+                    .get(&uid)
+                    .map(|v| v.as_slice())
+                    .unwrap_or(&wire.points);
+                if draw_pts.len() < 2 {
                     continue;
                 }
                 let col = wire
@@ -718,12 +738,7 @@ fn render_board_panel_svg(
                     WireKind::Enamel => (wire.width_um as f64 / 1000.0 * 0.72).max(0.32),
                     WireKind::Jumper => (wire.width_um as f64 / 1000.0 * 1.25).max(0.65),
                 };
-                let dash = match wire.kind {
-                    WireKind::Enamel => " stroke-dasharray=\"1.4 0.7\"",
-                    _ => "",
-                };
-                let pts = wire
-                    .points
+                let pts = draw_pts
                     .iter()
                     .map(|p| {
                         let (x, y) = map_pt(*p);
@@ -731,6 +746,35 @@ fn render_board_panel_svg(
                     })
                     .collect::<Vec<_>>()
                     .join(" ");
+
+                // 交差上側の絶縁配線には基板色ハロー（隙間抜き）を敷いて立体交差を明示
+                if layout_2d.needs_halo.contains(&uid) && is_active {
+                    let halo_w = w_mm + 0.52;
+                    let _ = writeln!(
+                        svg,
+                        "  <polyline points=\"{pts}\" fill=\"none\" stroke=\"{board_fill}\" stroke-width=\"{halo_w:.3}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.92\"/>"
+                    );
+                }
+
+                let dash = match wire.kind {
+                    WireKind::Enamel => " stroke-dasharray=\"1.4 0.7\"",
+                    _ => "",
+                };
+                if matches!(wire.kind, WireKind::Enamel) {
+                    let under_op = (op * 0.35).clamp(0.05, 1.0);
+                    let _ = writeln!(
+                        svg,
+                        "  <polyline points=\"{pts}\" fill=\"none\" stroke=\"{hex}\" stroke-width=\"{:.3}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"{under_op:.2}\"/>",
+                        w_mm * 0.85
+                    );
+                } else if matches!(wire.kind, WireKind::Jumper) {
+                    let _ = writeln!(
+                        svg,
+                        "  <polyline points=\"{pts}\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"{:.3}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"{:.2}\"/>",
+                        w_mm + 0.24,
+                        (op * 0.65).clamp(0.05, 1.0)
+                    );
+                }
                 let _ = writeln!(
                     svg,
                     "  <polyline points=\"{pts}\" fill=\"none\" stroke=\"{hex}\" stroke-width=\"{w_mm:.3}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"{op:.2}\"{dash}/>"
@@ -741,10 +785,23 @@ fn render_board_panel_svg(
                         let _ = writeln!(
                             svg,
                             "  <circle cx=\"{ex:.3}\" cy=\"{ey:.3}\" r=\"{:.3}\" fill=\"{hex}\" opacity=\"{op:.2}\"/>",
-                            w_mm * 0.65
+                            w_mm * 0.62
                         );
                     }
                 }
+            }
+            // 接続点（ジャンクションドット）のみ明示
+            for &(j_side, j_pos, j_col) in &layout_2d.junctions {
+                if j_side != side {
+                    continue;
+                }
+                let (jx, jy) = map_pt(j_pos);
+                let jhex = rgba_hex(j_col);
+                let jop = rgba_opacity(j_col, opacity);
+                let _ = writeln!(
+                    svg,
+                    "  <circle cx=\"{jx:.3}\" cy=\"{jy:.3}\" r=\"0.62\" fill=\"{jhex}\" stroke=\"#0f172a\" stroke-width=\"0.16\" opacity=\"{jop:.2}\"/>"
+                );
             }
         }
     }
@@ -818,47 +875,212 @@ fn write_component_svg<F>(
     let eff = comp.effective_def(base_def);
     let def: &ComponentDef = eff.as_ref();
     let _ = writeln!(svg, "  <g opacity=\"{opacity:.2}\">");
-    if def.variable_span
-        && let Some(end) = comp.span_end
-    {
-        let (x1, y1) = map_pt(comp.pos);
-        let (x2, y2) = map_pt(end);
-        let _ = writeln!(
-            svg,
-            "    <line x1=\"{x1:.3}\" y1=\"{y1:.3}\" x2=\"{x2:.3}\" y2=\"{y2:.3}\" stroke=\"#cbd5e1\" stroke-width=\"0.65\" stroke-linecap=\"round\"/>"
-        );
+    if is_ceramic_capacitor(def) {
+        // Issue #3: 青い丸みのあるディップ型セラミックコンデンサ
+        let (p1, p2) = if def.variable_span
+            && let Some(end) = comp.span_end
+        {
+            (comp.pos, end)
+        } else {
+            let pins = comp.world_pins(def);
+            if pins.len() >= 2 {
+                (pins[0].2, pins[1].2)
+            } else {
+                (comp.pos, comp.pos.offset(2540, 0))
+            }
+        };
+        let (x1, y1) = map_pt(p1);
+        let (x2, y2) = map_pt(p2);
         let dx = x2 - x1;
         let dy = y2 - y1;
         let len = (dx * dx + dy * dy).sqrt().max(0.1);
         let angle_deg = dy.atan2(dx).to_degrees();
         let cx = (x1 + x2) * 0.5;
         let cy = (y1 + y2) * 0.5;
-        let body_l = (def.span_body_length_um as f64 / 1000.0).min(len * 0.78);
-        let body_w = (def.span_body_width_um as f64 / 1000.0).max(1.2);
-        let fill = rgba_hex(def.span_body_color);
+        let _ = writeln!(
+            svg,
+            "    <line x1=\"{x1:.3}\" y1=\"{y1:.3}\" x2=\"{x2:.3}\" y2=\"{y2:.3}\" stroke=\"#cbd5e1\" stroke-width=\"0.60\" stroke-linecap=\"round\"/>"
+        );
+        let rx = (len * 0.44).clamp(1.6, 2.7);
+        let ry = 1.25_f64;
+        let mark = ceramic_cap_marking(&comp.value);
         let _ = writeln!(
             svg,
             "    <g transform=\"translate({cx:.3},{cy:.3}) rotate({angle_deg:.2})\">"
         );
         let _ = writeln!(
             svg,
-            "      <rect x=\"{:.3}\" y=\"{:.3}\" width=\"{body_l:.3}\" height=\"{body_w:.3}\" rx=\"0.5\" fill=\"{fill}\" stroke=\"#1e293b\" stroke-width=\"0.22\"/>",
-            -body_l * 0.5,
-            -body_w * 0.5
+            "      <rect x=\"{:.3}\" y=\"{:.3}\" width=\"{:.3}\" height=\"{:.3}\" rx=\"{ry:.3}\" fill=\"#2a84e0\" stroke=\"#164a98\" stroke-width=\"0.24\"/>",
+            -rx,
+            -ry,
+            rx * 2.0,
+            ry * 2.0
         );
-        if let Some(band) = def.polarity_band_color {
-            let bhex = rgba_hex(band);
+        let _ = writeln!(
+            svg,
+            "      <ellipse cx=\"{:.3}\" cy=\"{:.3}\" rx=\"{:.3}\" ry=\"{:.3}\" fill=\"#93c5fd\" opacity=\"0.42\"/>",
+            -rx * 0.12,
+            -ry * 0.34,
+            rx * 0.58,
+            ry * 0.28
+        );
+        let _ = writeln!(
+            svg,
+            "      <text x=\"0\" y=\"0.1\" font-family=\"sans-serif\" font-size=\"1.05\" font-weight=\"bold\" fill=\"#0f172a\" text-anchor=\"middle\" dominant-baseline=\"central\">{}</text>",
+            xml_escape(&mark)
+        );
+        let _ = writeln!(svg, "    </g>");
+    } else if def.variable_span
+        && let Some(end) = comp.span_end
+    {
+        let (x1, y1) = map_pt(comp.pos);
+        let (x2, y2) = map_pt(end);
+        let _ = writeln!(
+            svg,
+            "    <line x1=\"{x1:.3}\" y1=\"{y1:.3}\" x2=\"{x2:.3}\" y2=\"{y2:.3}\" stroke=\"#cbd5e1\" stroke-width=\"0.62\" stroke-linecap=\"round\"/>"
+        );
+        if is_vertical_axial(def, comp.pos, end) {
+            // Issue #2: 隣接ピン（1ピッチ）時の縦置き立ち抵抗・立ちダイオード表現
+            let body_r = (def.span_body_width_um as f64 / 2000.0).clamp(1.30, 1.75);
+            let fill = rgba_hex(def.span_body_color);
             let _ = writeln!(
                 svg,
-                "      <rect x=\"{:.3}\" y=\"{:.3}\" width=\"{:.3}\" height=\"{body_w:.3}\" fill=\"{bhex}\"/>",
-                body_l * 0.22,
-                -body_w * 0.5,
-                body_l * 0.16
+                "    <circle cx=\"{x1:.3}\" cy=\"{y1:.3}\" r=\"{body_r:.3}\" fill=\"{fill}\" stroke=\"#1e293b\" stroke-width=\"0.24\"/>"
             );
+            if is_color_coded_resistor(def)
+                && let Some(bands) = resistor_color_bands(&comp.value)
+                && let Some(&b0) = bands.first()
+            {
+                let b0_hex = rgba_hex(b0);
+                let _ = writeln!(
+                    svg,
+                    "    <circle cx=\"{x1:.3}\" cy=\"{y1:.3}\" r=\"{:.3}\" fill=\"none\" stroke=\"{b0_hex}\" stroke-width=\"0.30\"/>",
+                    body_r * 0.72
+                );
+                if let Some(&b1) = bands.get(1) {
+                    let b1_hex = rgba_hex(b1);
+                    let _ = writeln!(
+                        svg,
+                        "    <circle cx=\"{x1:.3}\" cy=\"{y1:.3}\" r=\"{:.3}\" fill=\"none\" stroke=\"{b1_hex}\" stroke-width=\"0.24\"/>",
+                        body_r * 0.46
+                    );
+                }
+            } else if let Some(band) = def.polarity_band_color {
+                let bhex = rgba_hex(band);
+                let _ = writeln!(
+                    svg,
+                    "    <circle cx=\"{x1:.3}\" cy=\"{y1:.3}\" r=\"{:.3}\" fill=\"none\" stroke=\"{bhex}\" stroke-width=\"0.30\"/>",
+                    body_r * 0.74
+                );
+            }
+            // 上部折り返しリード（1番ピン中心から2番ピンへ渡る銀線：縁取り＋銀芯）
+            let _ = writeln!(
+                svg,
+                "    <line x1=\"{x1:.3}\" y1=\"{y1:.3}\" x2=\"{x2:.3}\" y2=\"{y2:.3}\" stroke=\"#1e293b\" stroke-width=\"0.86\" stroke-linecap=\"round\"/>"
+            );
+            let _ = writeln!(
+                svg,
+                "    <line x1=\"{x1:.3}\" y1=\"{y1:.3}\" x2=\"{x2:.3}\" y2=\"{y2:.3}\" stroke=\"#eef2f8\" stroke-width=\"0.56\" stroke-linecap=\"round\"/>"
+            );
+            let _ = writeln!(
+                svg,
+                "    <circle cx=\"{x1:.3}\" cy=\"{y1:.3}\" r=\"0.36\" fill=\"#e2e8f0\" stroke=\"#1e293b\" stroke-width=\"0.14\"/>"
+            );
+        } else {
+            // 横置きアキシャル（カラーコード帯対応・ひょうたん型ディテール）
+            let dx = x2 - x1;
+            let dy = y2 - y1;
+            let len = (dx * dx + dy * dy).sqrt().max(0.1);
+            let angle_deg = dy.atan2(dx).to_degrees();
+            let cx = (x1 + x2) * 0.5;
+            let cy = (y1 + y2) * 0.5;
+            let body_l = (def.span_body_length_um as f64 / 1000.0).min(len * 0.78);
+            let body_w = (def.span_body_width_um as f64 / 1000.0).max(1.2);
+            let fill = rgba_hex(def.span_body_color);
+            let _ = writeln!(
+                svg,
+                "    <g transform=\"translate({cx:.3},{cy:.3}) rotate({angle_deg:.2})\">"
+            );
+            if is_color_coded_resistor(def) {
+                let cap_l = (body_l * 0.22).min(1.5);
+                let waist_w = body_w * 0.84;
+                // 中央くびれ胴体 + 両端キャップ
+                let _ = writeln!(
+                    svg,
+                    "      <rect x=\"{:.3}\" y=\"{:.3}\" width=\"{body_l:.3}\" height=\"{waist_w:.3}\" rx=\"0.4\" fill=\"{fill}\" stroke=\"#1e293b\" stroke-width=\"0.20\"/>",
+                    -body_l * 0.5,
+                    -waist_w * 0.5
+                );
+                let _ = writeln!(
+                    svg,
+                    "      <rect x=\"{:.3}\" y=\"{:.3}\" width=\"{cap_l:.3}\" height=\"{body_w:.3}\" rx=\"0.5\" fill=\"{fill}\" stroke=\"#1e293b\" stroke-width=\"0.20\"/>",
+                    -body_l * 0.5,
+                    -body_w * 0.5
+                );
+                let _ = writeln!(
+                    svg,
+                    "      <rect x=\"{:.3}\" y=\"{:.3}\" width=\"{cap_l:.3}\" height=\"{body_w:.3}\" rx=\"0.5\" fill=\"{fill}\" stroke=\"#1e293b\" stroke-width=\"0.20\"/>",
+                    body_l * 0.5 - cap_l,
+                    -body_w * 0.5
+                );
+                // カラーコード帯 (Issue #7)
+                if let Some(bands) = resistor_color_bands(&comp.value) {
+                    let n = bands.len();
+                    let bw = (body_l * (if n >= 5 { 0.085 } else { 0.10 })).clamp(0.32, 0.72);
+                    for (bi, &bcol) in bands.iter().enumerate() {
+                        let frac = match n {
+                            1 => 0.0,
+                            4 => [-0.30, -0.11, 0.08, 0.31][bi],
+                            5 => [-0.33, -0.17, -0.01, 0.15, 0.33][bi],
+                            _ => -0.3 + 0.6 * (bi as f64 / (n - 1).max(1) as f64),
+                        };
+                        let bx = body_l * frac - bw * 0.5;
+                        let bh = if frac.abs() > 0.28 {
+                            body_w * 0.94
+                        } else {
+                            waist_w * 0.96
+                        };
+                        let _ = writeln!(
+                            svg,
+                            "      <rect x=\"{bx:.3}\" y=\"{:.3}\" width=\"{bw:.3}\" height=\"{bh:.3}\" fill=\"{}\"/>",
+                            -bh * 0.5,
+                            rgba_hex(bcol)
+                        );
+                    }
+                }
+                // 上面ハイライト
+                let _ = writeln!(
+                    svg,
+                    "      <rect x=\"{:.3}\" y=\"{:.3}\" width=\"{:.3}\" height=\"{:.3}\" rx=\"0.2\" fill=\"#ffffff\" opacity=\"0.24\"/>",
+                    -body_l * 0.42,
+                    -waist_w * 0.36,
+                    body_l * 0.84,
+                    waist_w * 0.22
+                );
+            } else {
+                let _ = writeln!(
+                    svg,
+                    "      <rect x=\"{:.3}\" y=\"{:.3}\" width=\"{body_l:.3}\" height=\"{body_w:.3}\" rx=\"0.5\" fill=\"{fill}\" stroke=\"#1e293b\" stroke-width=\"0.22\"/>",
+                    -body_l * 0.5,
+                    -body_w * 0.5
+                );
+                if let Some(band) = def.polarity_band_color {
+                    let bhex = rgba_hex(band);
+                    let _ = writeln!(
+                        svg,
+                        "      <rect x=\"{:.3}\" y=\"{:.3}\" width=\"{:.3}\" height=\"{body_w:.3}\" fill=\"{bhex}\"/>",
+                        body_l * 0.22,
+                        -body_w * 0.5,
+                        body_l * 0.16
+                    );
+                }
+            }
+            let _ = writeln!(svg, "    </g>");
         }
-        let _ = writeln!(svg, "    </g>");
     } else {
-        for g in &def.graphics {
+        let is_led = def.id.to_ascii_lowercase().contains("led")
+            && !def.id.to_ascii_lowercase().contains("7seg");
+        for (g_idx, g) in def.graphics.iter().enumerate() {
             match g {
                 GraphicPrimitive::Rect {
                     min,
@@ -899,13 +1121,27 @@ fn write_component_svg<F>(
                 } => {
                     let (cx, cy) = map_pt(comp.local_to_world(*center));
                     let r = *radius_um as f64 / 1000.0;
-                    let fill_attr = fill.map(rgba_hex).unwrap_or_else(|| "none".to_string());
+                    let fill_eff = if is_led && g_idx == 0 {
+                        fill.map(|c| led_color_from_value(&comp.value, c))
+                    } else {
+                        *fill
+                    };
+                    let fill_attr = fill_eff.map(rgba_hex).unwrap_or_else(|| "none".to_string());
                     let stroke_attr = stroke.map(rgba_hex).unwrap_or_else(|| "none".to_string());
                     let sw = (*stroke_width_um as f64 / 1000.0).max(0.15);
                     let _ = writeln!(
                         svg,
                         "    <circle cx=\"{cx:.3}\" cy=\"{cy:.3}\" r=\"{r:.3}\" fill=\"{fill_attr}\" stroke=\"{stroke_attr}\" stroke-width=\"{sw:.3}\"/>"
                     );
+                    if is_led && g_idx == 0 {
+                        let _ = writeln!(
+                            svg,
+                            "    <circle cx=\"{:.3}\" cy=\"{:.3}\" r=\"{:.3}\" fill=\"#ffffff\" opacity=\"0.38\"/>",
+                            cx - r * 0.28,
+                            cy - r * 0.28,
+                            r * 0.28
+                        );
+                    }
                 }
                 GraphicPrimitive::Line {
                     start,
@@ -965,8 +1201,16 @@ fn write_component_svg<F>(
         }
     }
 
-    // ピン描画
+    // ピン描画（縦置き立ち抵抗・ダイオードの1番ピンは直立ボディ下になるため省略）
+    let is_vert_axial = !is_ceramic_capacitor(def)
+        && def.variable_span
+        && comp
+            .span_end
+            .is_some_and(|e| is_vertical_axial(def, comp.pos, e));
     for (num, _, wpos) in comp.world_pins(def) {
+        if is_vert_axial && num == "1" {
+            continue;
+        }
         let (px, py) = map_pt(wpos);
         let fill = if num == "1" { "#f59e0b" } else { "#e2e8f0" };
         let _ = writeln!(
@@ -1313,12 +1557,27 @@ fn render_board_panel_pdf(
         pdf_circle(stream, cx, cy, r, "B");
     }
 
-    // 配線（非アクティブ面 → アクティブ面の順）
+    // 配線（非アクティブ面 → アクティブ面の順，重複レーンずらし・接続ドット反映）
     if opts.show_wires {
+        let layout_2d = compute_wire_layout_2d(&project.wires, settings);
+        let wire_map: std::collections::HashMap<u64, &crate::model::Wire> =
+            project.wires.iter().map(|w| (w.uid, w)).collect();
         for side in [panel.side.flip(), panel.side] {
             let is_active = side == panel.side;
-            for wire in project.wires.iter().filter(|w| w.side == side) {
-                if wire.points.len() < 2 {
+            let ordered = match side {
+                Side::Top => &layout_2d.ordered_uids_top,
+                Side::Bottom => &layout_2d.ordered_uids_bottom,
+            };
+            for &uid in ordered {
+                let Some(&wire) = wire_map.get(&uid) else {
+                    continue;
+                };
+                let draw_pts = layout_2d
+                    .display_points
+                    .get(&uid)
+                    .map(|v| v.as_slice())
+                    .unwrap_or(&wire.points);
+                if draw_pts.len() < 2 {
                     continue;
                 }
                 let col = wire
@@ -1329,6 +1588,17 @@ fn render_board_panel_pdf(
                 let g = (col[1] as f64 / 255.0) * blend + 0.55 * (1.0 - blend);
                 let b = (col[2] as f64 / 255.0) * blend + 0.55 * (1.0 - blend);
                 let w_pt = (wire.width_um as f64 / 1000.0).max(0.35) * MM_TO_PT;
+                if layout_2d.needs_halo.contains(&uid) && is_active {
+                    let halo_pt = w_pt + 0.45 * MM_TO_PT;
+                    let _ = writeln!(stream, "1 1 1 RG {halo_pt:.3} w [] 0 d");
+                    let (x0, y0) = map_pt(draw_pts[0]);
+                    let _ = writeln!(stream, "{x0:.3} {y0:.3} m");
+                    for p in draw_pts.iter().skip(1) {
+                        let (x, y) = map_pt(*p);
+                        let _ = writeln!(stream, "{x:.3} {y:.3} l");
+                    }
+                    let _ = writeln!(stream, "S");
+                }
                 let _ = writeln!(stream, "{r:.3} {g:.3} {b:.3} RG {w_pt:.3} w");
                 if matches!(wire.kind, WireKind::Enamel) {
                     let _ = writeln!(stream, "[4 2] 0 d");
@@ -1337,13 +1607,25 @@ fn render_board_panel_pdf(
                 } else {
                     let _ = writeln!(stream, "[] 0 d");
                 }
-                let (x0, y0) = map_pt(wire.points[0]);
+                let (x0, y0) = map_pt(draw_pts[0]);
                 let _ = writeln!(stream, "{x0:.3} {y0:.3} m");
-                for p in wire.points.iter().skip(1) {
+                for p in draw_pts.iter().skip(1) {
                     let (x, y) = map_pt(*p);
                     let _ = writeln!(stream, "{x:.3} {y:.3} l");
                 }
                 let _ = writeln!(stream, "S");
+            }
+            for &(j_side, j_pos, j_col) in &layout_2d.junctions {
+                if j_side != side {
+                    continue;
+                }
+                let (jx, jy) = map_pt(j_pos);
+                let blend = if is_active { 1.0 } else { 0.45 };
+                let r = (j_col[0] as f64 / 255.0) * blend + 0.55 * (1.0 - blend);
+                let g = (j_col[1] as f64 / 255.0) * blend + 0.55 * (1.0 - blend);
+                let b = (j_col[2] as f64 / 255.0) * blend + 0.55 * (1.0 - blend);
+                let _ = writeln!(stream, "{r:.3} {g:.3} {b:.3} rg");
+                pdf_circle(stream, jx, jy, 0.58 * MM_TO_PT, "f");
             }
         }
         let _ = writeln!(stream, "[] 0 d");

@@ -11,6 +11,7 @@ pub mod io;
 pub mod library;
 pub mod model;
 pub mod netlist;
+pub mod visual;
 
 pub const APP_NAME: &str = "NihiPerfCAD";
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");

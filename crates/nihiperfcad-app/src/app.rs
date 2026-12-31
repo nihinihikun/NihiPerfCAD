@@ -11,8 +11,9 @@ use nihiperfcad_core::agent_api::{
     agent_api_schema_doc, execute_batch_on_state, inspect_project_json, parse_agent_commands_json,
 };
 use nihiperfcad_core::command::{
-    CommandHistory, DeleteFilter, copy_selected, delete_selected, drag_move_selected,
-    move_selected, paste_clipboard,
+    CommandHistory, DeleteFilter, copy_selected, delete_selected, delete_wire_segment,
+    delete_wire_vertex, drag_move_selected, mirror_clipboard_x, move_selected, paste_clipboard,
+    rotate_clipboard, set_clipboard_side,
 };
 use nihiperfcad_core::config::{AppSettings, RootPaths, ThemeMode};
 use nihiperfcad_core::error::{AppError, AppLogger};
@@ -156,6 +157,23 @@ pub struct DirectDragMove {
     pub before_snapshot: Project,
 }
 
+/// Fusion 360 風「左クリック長押し」選択候補ポップアップ用タイマー状態 (Issue #6)
+#[derive(Debug, Clone)]
+pub struct LongPressState {
+    pub start_time: Instant,
+    pub start_screen: egui::Pos2,
+    pub world_pos: Coord,
+}
+
+/// 左クリック長押しで表示する重なりオブジェクト選択ポップアップ (Issue #6)
+#[derive(Debug, Clone)]
+pub struct SelectOtherPopupState {
+    pub screen_pos: egui::Pos2,
+    pub world_pos: Coord,
+    pub candidates: Vec<EntityId>,
+    pub hovered: Option<EntityId>,
+}
+
 pub struct NihiPerfCadApp {
     pub roots: RootPaths,
     pub settings: AppSettings,
@@ -187,6 +205,10 @@ pub struct NihiPerfCadApp {
     pub vertex_drag: Option<WireVertexDrag>,
     pub span_drag: Option<ComponentSpanDrag>,
     pub direct_drag: Option<DirectDragMove>,
+    pub long_press: Option<LongPressState>,
+    pub select_other_popup: Option<SelectOtherPopupState>,
+    pub hovered_entity: Option<EntityId>,
+    pub last_context_click_world: Option<Coord>,
     pub space_pan_dragged: bool,
     pub needs_initial_fit: bool,
 
@@ -286,6 +308,10 @@ impl NihiPerfCadApp {
             vertex_drag: None,
             span_drag: None,
             direct_drag: None,
+            long_press: None,
+            select_other_popup: None,
+            hovered_entity: None,
+            last_context_click_world: None,
             space_pan_dragged: false,
             needs_initial_fit: true,
             left_tab: LeftTab::Components,
@@ -962,6 +988,15 @@ impl NihiPerfCadApp {
             self.status_message = format!("配置向き: {}°", rotation.degrees());
             return;
         }
+        if let EditorTool::Duplicate { clipboard } = &mut self.tool {
+            rotate_clipboard(clipboard, cw);
+            self.status_message = if cw {
+                "貼り付けグループを右90°回転しました．".to_string()
+            } else {
+                "貼り付けグループを左90°回転しました．".to_string()
+            };
+            return;
+        }
         if self.selection.is_empty() {
             return;
         }
@@ -1027,6 +1062,14 @@ impl NihiPerfCadApp {
             );
             return;
         }
+        if let EditorTool::Duplicate { clipboard } = &mut self.tool {
+            set_clipboard_side(clipboard, target_side);
+            self.status_message = format!(
+                "貼り付けグループの実装面を{}に設定しました．",
+                target_side.label_ja()
+            );
+            return;
+        }
         if let EditorTool::Wire { .. } = &self.tool {
             self.active_wire_side = target_side;
             self.status_message = format!(
@@ -1077,6 +1120,11 @@ impl NihiPerfCadApp {
             } else {
                 "左右ミラー反転: OFF".to_string()
             };
+            return;
+        }
+        if let EditorTool::Duplicate { clipboard } = &mut self.tool {
+            mirror_clipboard_x(clipboard);
+            self.status_message = "貼り付けグループを左右ミラー反転しました．".to_string();
             return;
         }
         if self.selection.is_empty() {
@@ -1134,10 +1182,17 @@ impl NihiPerfCadApp {
             self.status_message = "コピーされたオブジェクトがありません．".to_string();
             return;
         }
+        self.select_other_popup = None;
         self.tool = EditorTool::Duplicate {
             clipboard: self.clipboard.clone(),
         };
-        self.status_message = "貼付位置をクリックしてください（Escでキャンセル）".to_string();
+        self.status_message = format!(
+            "貼付位置をクリック（{}:回転 {}/{}:表裏 {}:反転 Shift+クリック:連続貼付 Esc:取消）",
+            self.settings.keybindings.rotate_cw,
+            self.settings.keybindings.set_side_top,
+            self.settings.keybindings.set_side_bottom,
+            self.settings.keybindings.mirror_x,
+        );
     }
 
     pub fn start_duplicate_mode(&mut self) {
@@ -1147,11 +1202,158 @@ impl NihiPerfCadApp {
         }
         let clip = copy_selected(&self.project, &self.selection);
         if !clip.is_empty() {
+            self.select_other_popup = None;
             self.clipboard = clip.clone();
             self.tool = EditorTool::Duplicate { clipboard: clip };
-            self.status_message =
-                "複製配置位置をクリックしてください（Escでキャンセル）".to_string();
+            self.status_message = format!(
+                "複製配置位置をクリック（{}:回転 {}/{}:表裏 {}:反転 Shift+クリック:連続貼付 Esc:取消）",
+                self.settings.keybindings.rotate_cw,
+                self.settings.keybindings.set_side_top,
+                self.settings.keybindings.set_side_bottom,
+                self.settings.keybindings.mirror_x,
+            );
         }
+    }
+
+    /// クリップボード貼付時に自由配置OFFの全要素が基板穴へ収まるか検証する (Issue #5)
+    pub fn validate_clipboard_paste_on_holes(
+        &self,
+        target: Coord,
+        clipboard: &ClipboardData,
+        holes: &[Coord],
+    ) -> bool {
+        let delta = target.sub(clipboard.anchor);
+        for c in &clipboard.components {
+            if c.free_placement {
+                continue;
+            }
+            let mut moved = c.clone();
+            moved.translate(delta);
+            if let Some(def) = self.resolve_component_def(&moved)
+                && !BoardDef::validate_component_on_holes(&moved, def, holes)
+            {
+                return false;
+            }
+        }
+        for w in &clipboard.wires {
+            if w.free_placement {
+                continue;
+            }
+            let mut moved = w.clone();
+            moved.translate(delta);
+            if !BoardDef::validate_wire_on_holes(&moved, holes) {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// 配線の一部（1セグメント）だけを削除・自動分割する (Issue #8)
+    pub fn delete_wire_segment_action(&mut self, wire_uid: u64, seg_idx: usize) {
+        let changed = self
+            .history
+            .execute(&mut self.project, "配線の一部を削除", |p| {
+                delete_wire_segment(p, wire_uid, seg_idx)
+            });
+        if changed {
+            self.prune_invalid_selection();
+            self.mark_modified();
+            self.status_message = "選択した配線区間（セグメント）を削除しました．".to_string();
+        }
+    }
+
+    /// 配線の指定頂点を1点削除して直線化する (Issue #8)
+    pub fn delete_wire_vertex_action(&mut self, wire_uid: u64, vertex_idx: usize) {
+        let changed = self
+            .history
+            .execute(&mut self.project, "配線頂点を削除", |p| {
+                delete_wire_vertex(p, wire_uid, vertex_idx)
+            });
+        if changed {
+            self.prune_invalid_selection();
+            self.mark_modified();
+            self.status_message = "配線の頂点を削除しました．".to_string();
+        }
+    }
+
+    /// 配置済み部品を別ライブラリ部品へ変更する (Issue #4)
+    pub fn open_change_component_dialog(&mut self, target_uids: Vec<u64>) {
+        if target_uids.is_empty() {
+            return;
+        }
+        let initial_id = self
+            .project
+            .components
+            .iter()
+            .find(|c| c.uid == target_uids[0])
+            .map(|c| c.component_id.clone())
+            .unwrap_or_default();
+        self.dialogs.change_component = Some(crate::dialogs::ChangeComponentDialogState {
+            target_uids,
+            search: String::new(),
+            selected_comp_id: initial_id,
+            keep_value: true,
+        });
+    }
+
+    pub fn apply_change_component(
+        &mut self,
+        target_uids: &[u64],
+        new_comp_id: &str,
+        keep_value: bool,
+    ) {
+        let Some(new_def) = self.library.get_component(new_comp_id).cloned() else {
+            return;
+        };
+        let board = self.current_board();
+        let holes = board.hole_positions();
+        let target_set: HashSet<u64> = target_uids.iter().copied().collect();
+        let count = target_set.len();
+
+        self.history.execute(&mut self.project, "部品を変更", |p| {
+            for comp in &mut p.components {
+                if !target_set.contains(&comp.uid) {
+                    continue;
+                }
+                comp.component_id = new_def.id.clone();
+                comp.snapshot = Some(new_def.clone());
+                if !keep_value {
+                    comp.value = new_def.default_value.clone();
+                }
+                if new_def.variable_span {
+                    if comp.span_end.is_none() {
+                        let desired_end = comp
+                            .pos
+                            .add(Coord::new(new_def.default_span_um, 0).rotate_cw(comp.rotation));
+                        comp.span_end = if comp.free_placement {
+                            Some(desired_end)
+                        } else {
+                            BoardDef::nearest_hole(desired_end, &holes)
+                                .filter(|&h| h != comp.pos)
+                                .or(Some(desired_end))
+                        };
+                    }
+                    comp.param_rows = None;
+                    comp.param_cols = None;
+                } else {
+                    comp.span_end = None;
+                    if let Some(spec) = &new_def.parametric {
+                        let (dr, dc) = spec.default_dims();
+                        comp.param_rows = Some(dr);
+                        comp.param_cols = Some(dc);
+                    } else {
+                        comp.param_rows = None;
+                        comp.param_cols = None;
+                    }
+                }
+            }
+        });
+        self.mark_modified();
+        self.status_message = format!(
+            "部品を '{}' に変更しました（{} 件）．",
+            new_def.display_name(self.settings.language),
+            count
+        );
     }
 
     pub fn start_move_mode(&mut self, drag_wires: bool) {
@@ -1202,6 +1404,8 @@ impl NihiPerfCadApp {
         self.tool = EditorTool::Select;
         self.vertex_drag = None;
         self.span_drag = None;
+        self.long_press = None;
+        self.select_other_popup = None;
         self.status_message = "選択モードに戻りました．".to_string();
     }
 
@@ -1996,6 +2200,8 @@ impl eframe::App for NihiPerfCadApp {
         // モーダルやキーキャプチャ中は通常ショートカットを抑止
         if self.active_error.is_none()
             && self.dialogs.pending_unsaved.is_none()
+            && self.dialogs.change_component.is_none()
+            && self.select_other_popup.is_none()
             && !self.dialogs.settings_open
             && self.dialogs.capturing_key_action.is_none()
             && self.dialogs.text_input.is_none()

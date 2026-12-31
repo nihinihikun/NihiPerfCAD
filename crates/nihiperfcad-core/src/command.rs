@@ -271,7 +271,64 @@ pub fn drag_move_selected(
     }
 }
 
-/// 選択オブジェクトからコピー用クリップボードデータを作成する
+/// 配線の指定した1区間（セグメント `seg_idx` = `points[seg_idx]..points[seg_idx+1]`）だけを削除する (Issue #8)．
+/// 中間セグメントを削除した場合は前後を2本の配線へ自動分割し，端点セグメントは短縮，1区間のみの配線は削除する．
+pub fn delete_wire_segment(project: &mut Project, wire_uid: u64, seg_idx: usize) -> bool {
+    let Some(pos) = project.wires.iter().position(|w| w.uid == wire_uid) else {
+        return false;
+    };
+    let n = project.wires[pos].points.len();
+    if n < 2 || seg_idx + 1 >= n {
+        return false;
+    }
+    if n == 2 {
+        project.wires.remove(pos);
+        return true;
+    }
+    if seg_idx == 0 {
+        project.wires[pos].points.remove(0);
+        return true;
+    }
+    if seg_idx + 2 == n {
+        project.wires[pos].points.pop();
+        return true;
+    }
+    // 中間セグメント: 前半を残し，後半を新しい配線として分割追加
+    let template = project.wires[pos].clone();
+    let tail_pts = template.points[seg_idx + 1..].to_vec();
+    project.wires[pos].points.truncate(seg_idx + 1);
+    if tail_pts.len() >= 2 {
+        let new_uid = project.alloc_uid();
+        project.wires.push(Wire {
+            uid: new_uid,
+            side: template.side,
+            kind: template.kind,
+            points: tail_pts,
+            width_um: template.width_um,
+            color_override: template.color_override,
+            net_name: template.net_name,
+            free_placement: template.free_placement,
+        });
+    }
+    true
+}
+
+/// 配線の指定頂点を1点削除して前後を直線化する（残り頂点が2未満になれば配線ごと削除）
+pub fn delete_wire_vertex(project: &mut Project, wire_uid: u64, vertex_idx: usize) -> bool {
+    let Some(pos) = project.wires.iter().position(|w| w.uid == wire_uid) else {
+        return false;
+    };
+    if vertex_idx >= project.wires[pos].points.len() {
+        return false;
+    }
+    project.wires[pos].points.remove(vertex_idx);
+    if project.wires[pos].points.len() < 2 {
+        project.wires.remove(pos);
+    }
+    true
+}
+
+/// 選択オブジェクトからコピー用クリップボードデータを作成する (Issue #5: KiCad準拠アンカー)
 pub fn copy_selected(project: &Project, selection: &HashSet<EntityId>) -> ClipboardData {
     let mut data = ClipboardData::default();
     let mut coords = Vec::new();
@@ -279,14 +336,15 @@ pub fn copy_selected(project: &Project, selection: &HashSet<EntityId>) -> Clipbo
     for c in &project.components {
         if selection.contains(&EntityId::Component(c.uid)) {
             coords.push(c.pos);
+            if let Some(end) = c.span_end {
+                coords.push(end);
+            }
             data.components.push(c.clone());
         }
     }
     for w in &project.wires {
         if selection.contains(&EntityId::Wire(w.uid)) {
-            if let Some(first) = w.points.first() {
-                coords.push(*first);
-            }
+            coords.extend(w.points.iter().copied());
             data.wires.push(w.clone());
         }
     }
@@ -310,11 +368,115 @@ pub fn copy_selected(project: &Project, selection: &HashSet<EntityId>) -> Clipbo
     }
 
     if !coords.is_empty() {
-        let min_x = coords.iter().map(|c| c.x).min().unwrap_or(0);
-        let min_y = coords.iter().map(|c| c.y).min().unwrap_or(0);
-        data.anchor = Coord::new(min_x, min_y);
+        // 単一部品のみならその基準ピン位置，複数選択なら中心に最も近い選択座標をアンカーにする
+        // （穴グリッド位相を100%保持するため，必ず実在する選択点の中から中央寄りの点を選ぶ）
+        if data.components.len() == 1
+            && data.wires.is_empty()
+            && data.vias.is_empty()
+            && data.pattern_cuts.is_empty()
+            && data.texts.is_empty()
+        {
+            data.anchor = data.components[0].pos;
+        } else {
+            let min_x = coords.iter().map(|c| c.x).min().unwrap_or(0);
+            let max_x = coords.iter().map(|c| c.x).max().unwrap_or(0);
+            let min_y = coords.iter().map(|c| c.y).min().unwrap_or(0);
+            let max_y = coords.iter().map(|c| c.y).max().unwrap_or(0);
+            let center = Coord::new((min_x + max_x) / 2, (min_y + max_y) / 2);
+            data.anchor = coords
+                .iter()
+                .copied()
+                .min_by(|a, b| a.distance_um(center).total_cmp(&b.distance_um(center)))
+                .unwrap_or(coords[0]);
+        }
     }
     data
+}
+
+/// クリップボード全体（部品・配線・ビア・カット・テキスト）をアンカー中心に90°回転する (Issue #5)
+pub fn rotate_clipboard(clipboard: &mut ClipboardData, cw: bool) {
+    let anchor = clipboard.anchor;
+    let rot_pt = |p: Coord| -> Coord {
+        let rel = p.sub(anchor);
+        let r = if cw {
+            Coord::new(-rel.y, rel.x)
+        } else {
+            Coord::new(rel.y, -rel.x)
+        };
+        anchor.add(r)
+    };
+    for c in &mut clipboard.components {
+        c.pos = rot_pt(c.pos);
+        if let Some(end) = c.span_end {
+            c.span_end = Some(rot_pt(end));
+        } else {
+            c.rotation = if cw {
+                c.rotation.cw()
+            } else {
+                c.rotation.ccw()
+            };
+        }
+    }
+    for w in &mut clipboard.wires {
+        for pt in &mut w.points {
+            *pt = rot_pt(*pt);
+        }
+    }
+    for v in &mut clipboard.vias {
+        v.pos = rot_pt(v.pos);
+    }
+    for pc in &mut clipboard.pattern_cuts {
+        pc.pos = rot_pt(pc.pos);
+    }
+    for t in &mut clipboard.texts {
+        t.pos = rot_pt(t.pos);
+        t.rotation = if cw {
+            t.rotation.cw()
+        } else {
+            t.rotation.ccw()
+        };
+    }
+}
+
+/// クリップボード全体の実装面を一括設定する (Issue #5)
+pub fn set_clipboard_side(clipboard: &mut ClipboardData, target: crate::model::Side) {
+    for c in &mut clipboard.components {
+        c.side = target;
+    }
+    for w in &mut clipboard.wires {
+        w.side = target;
+    }
+    for t in &mut clipboard.texts {
+        t.side = target;
+    }
+}
+
+/// クリップボード全体をアンカー軸で左右ミラー反転する (Issue #5)
+pub fn mirror_clipboard_x(clipboard: &mut ClipboardData) {
+    let ax = clipboard.anchor.x;
+    let mir_pt = |p: Coord| -> Coord { Coord::new(ax - (p.x - ax), p.y) };
+    for c in &mut clipboard.components {
+        c.pos = mir_pt(c.pos);
+        if let Some(end) = c.span_end {
+            c.span_end = Some(mir_pt(end));
+        } else {
+            c.mirrored = !c.mirrored;
+        }
+    }
+    for w in &mut clipboard.wires {
+        for pt in &mut w.points {
+            *pt = mir_pt(*pt);
+        }
+    }
+    for v in &mut clipboard.vias {
+        v.pos = mir_pt(v.pos);
+    }
+    for pc in &mut clipboard.pattern_cuts {
+        pc.pos = mir_pt(pc.pos);
+    }
+    for t in &mut clipboard.texts {
+        t.pos = mir_pt(t.pos);
+    }
 }
 
 /// クリップボードデータを指定オフセットでプロジェクトへペーストし，新しい選択集合を返す
