@@ -259,12 +259,19 @@ pub fn drag_move_selected(
     move_selected(project, selection, delta);
 
     // 非選択の配線について，接続されていた端点・頂点を追従移動
+    // ※被覆線（エナメル線・ジャンパ線）は始点・終点のみハンダ接続されているため両端のみ追従させ，
+    //   途中の曲げ経由点が別部品ピンの上を跨いでいても勝手に引っ張られないようにする (Issue #16)
     const ATTACH_TOLERANCE_UM: i32 = 250;
     for w in &mut project.wires {
         if selection.contains(&EntityId::Wire(w.uid)) {
             continue;
         }
-        for pt in &mut w.points {
+        let is_bare = w.kind.is_bare();
+        let last_idx = w.points.len().saturating_sub(1);
+        for (idx, pt) in w.points.iter_mut().enumerate() {
+            if !is_bare && idx != 0 && idx != last_idx {
+                continue;
+            }
             let hit = attached_points.iter().any(|ap| {
                 (pt.x - ap.x).abs() <= ATTACH_TOLERANCE_UM
                     && (pt.y - ap.y).abs() <= ATTACH_TOLERANCE_UM

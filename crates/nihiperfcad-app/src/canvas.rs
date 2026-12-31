@@ -455,8 +455,18 @@ fn handle_canvas_interaction(
                 .iter_mut()
                 .find(|w| w.uid == vdrag.wire_uid)
         {
+            let is_interior_insulated =
+                !w.kind.is_bare() && vdrag.vertex_idx > 0 && vdrag.vertex_idx + 1 < w.points.len();
             let target_pt = if w.free_placement {
                 snapped_world
+            } else if is_interior_insulated {
+                // 案A (Issue #16): 被覆線の途中曲げ経由点は穴の間（1/2ピッチ等）にも自由にドラッグ可能
+                Some(board.snap_insulated_wire_point(
+                    rw,
+                    None,
+                    nihiperfcad_core::model::AngleMode::Free,
+                    app.snap_mode,
+                ))
             } else {
                 BoardDef::nearest_hole(rw, holes)
             };
@@ -892,23 +902,8 @@ fn handle_canvas_interaction(
             if response.clicked_by(PointerButton::Primary)
                 && let (Some(rw), Some(snapped)) = (raw_world, snapped_world)
             {
-                let next_opt = if app.active_wire_free_placement {
-                    let next_pt = if let Some(&last) = points.last() {
-                        let constrained =
-                            Project::constrain_wire_point(last, snapped, app.angle_mode);
-                        board.snap_coord(constrained, app.snap_mode)
-                    } else {
-                        snapped
-                    };
-                    Some(next_pt)
-                } else {
-                    BoardDef::snap_wire_point_to_hole(
-                        rw,
-                        points.last().copied(),
-                        app.angle_mode,
-                        holes,
-                    )
-                };
+                let next_opt =
+                    snap_next_wire_point(app, board, holes, points.last().copied(), rw, snapped);
                 if let Some(next_pt) = next_opt
                     && points.last() != Some(&next_pt)
                 {
@@ -1612,6 +1607,15 @@ fn show_canvas_context_menu(
                 if ui.button(tr(lang, "ctx.add_wire_vertex")).clicked() {
                     let pt_opt = if w_clone.free_placement {
                         snapped_world.or(Some(rw))
+                    } else if !w_clone.kind.is_bare() {
+                        // 案A (Issue #16): 被覆線は穴の間（1/2ピッチ等）にも曲げ経由点を追加可能
+                        let board_cur = app.current_board();
+                        Some(board_cur.snap_insulated_wire_point(
+                            rw,
+                            None,
+                            nihiperfcad_core::model::AngleMode::Free,
+                            app.snap_mode,
+                        ))
                     } else {
                         BoardDef::nearest_hole(rw, holes)
                     };
@@ -2724,16 +2728,43 @@ fn draw_wires(
 
             if is_selected {
                 // 頂点ドラッグハンドルは論理座標上に描画
-                for &wp in &wire.points {
+                // 被覆線（エナメル・ジャンパ）は両端（ハンダ接続点: 丸）と途中曲げ点（非導通経由点: ひし形）を区別 (Issue #16)
+                let is_bare = wire.kind.is_bare();
+                let last_idx = wire.points.len().saturating_sub(1);
+                for (v_idx, &wp) in wire.points.iter().enumerate() {
                     let sp = app.canvas.world_to_screen(wp, rect, board_bounds);
-                    let hr = Rect::from_center_size(sp, Vec2::splat(8.0));
-                    painter.rect(
-                        hr,
-                        CornerRadius::same(1),
-                        Color32::WHITE,
-                        Stroke::new(1.4_f32, Color32::from_rgb(2, 132, 199)),
-                        StrokeKind::Outside,
-                    );
+                    if is_bare {
+                        let hr = Rect::from_center_size(sp, Vec2::splat(8.0));
+                        painter.rect(
+                            hr,
+                            CornerRadius::same(1),
+                            Color32::WHITE,
+                            Stroke::new(1.4_f32, Color32::from_rgb(2, 132, 199)),
+                            StrokeKind::Outside,
+                        );
+                    } else if v_idx == 0 || v_idx == last_idx {
+                        // ハンダ接続端（丸＋オレンジ枠）
+                        painter.circle(
+                            sp,
+                            4.6,
+                            Color32::WHITE,
+                            Stroke::new(1.8_f32, Color32::from_rgb(234, 88, 12)),
+                        );
+                    } else {
+                        // 絶縁された途中曲げ経由点（ひし形＋青枠）
+                        let d = 5.0_f32;
+                        let diamond = vec![
+                            Pos2::new(sp.x, sp.y - d),
+                            Pos2::new(sp.x + d, sp.y),
+                            Pos2::new(sp.x, sp.y + d),
+                            Pos2::new(sp.x - d, sp.y),
+                        ];
+                        painter.add(Shape::convex_polygon(
+                            diamond,
+                            Color32::from_rgb(245, 243, 255),
+                            Stroke::new(1.5_f32, Color32::from_rgb(37, 99, 235)),
+                        ));
+                    }
                 }
             }
         }
@@ -3758,28 +3789,36 @@ fn draw_tool_overlays(
                 .iter()
                 .map(|p| view.world_to_screen(*p, rect, board_bounds))
                 .collect();
+            let is_insulated = !app.active_wire_kind.is_bare();
             if let (Some(rw), Some(sw)) = (raw_world, snapped_world) {
-                let target_opt = if app.active_wire_free_placement {
-                    let t = if let Some(&last) = points.last() {
-                        board.snap_coord(
-                            Project::constrain_wire_point(last, sw, app.angle_mode),
-                            app.snap_mode,
-                        )
-                    } else {
-                        sw
-                    };
-                    Some(t)
-                } else {
-                    BoardDef::snap_wire_point_to_hole(
-                        rw,
-                        points.last().copied(),
-                        app.angle_mode,
-                        holes,
-                    )
-                };
+                let target_opt =
+                    snap_next_wire_point(app, board, holes, points.last().copied(), rw, sw);
                 if let Some(target) = target_opt {
                     let tp = view.world_to_screen(target, rect, board_bounds);
-                    painter.circle_stroke(tp, 5.5, Stroke::new(1.5_f32, palette.snap_cursor));
+                    let on_hole = BoardDef::is_on_hole(target, holes);
+                    if is_insulated && !points.is_empty() && !on_hole {
+                        // 絶縁曲げ経由点プレビュー（ひし形＋小バッジ）
+                        let d = 5.5_f32;
+                        let diamond = vec![
+                            Pos2::new(tp.x, tp.y - d),
+                            Pos2::new(tp.x + d, tp.y),
+                            Pos2::new(tp.x, tp.y + d),
+                            Pos2::new(tp.x - d, tp.y),
+                        ];
+                        painter.add(Shape::convex_polygon(
+                            diamond,
+                            Color32::from_rgba_unmultiplied(245, 243, 255, 220),
+                            Stroke::new(1.6_f32, Color32::from_rgb(37, 99, 235)),
+                        ));
+                        draw_cursor_badge(
+                            painter,
+                            tp + Vec2::new(12.0, -22.0),
+                            "曲げ経由点（非接続）",
+                            Color32::from_rgb(37, 99, 235),
+                        );
+                    } else {
+                        painter.circle_stroke(tp, 5.5, Stroke::new(1.5_f32, palette.snap_cursor));
+                    }
                     preview_pts.push(tp);
                 }
             }
@@ -3792,6 +3831,33 @@ fn draw_tool_overlays(
                 );
                 let width_px = view.scale_um(app.active_wire_width_um).max(2.6);
                 draw_styled_wire(painter, &preview_pts, app.active_wire_kind, width_px, col);
+            }
+            // 入力中の被覆線頂点マーカー（始点: 丸，途中曲げ点: ひし形）
+            if is_insulated {
+                for (i, &p) in points.iter().enumerate() {
+                    let sp = view.world_to_screen(p, rect, board_bounds);
+                    if i == 0 {
+                        painter.circle(
+                            sp,
+                            4.4,
+                            Color32::WHITE,
+                            Stroke::new(1.8_f32, Color32::from_rgb(234, 88, 12)),
+                        );
+                    } else {
+                        let d = 4.6_f32;
+                        let diamond = vec![
+                            Pos2::new(sp.x, sp.y - d),
+                            Pos2::new(sp.x + d, sp.y),
+                            Pos2::new(sp.x, sp.y + d),
+                            Pos2::new(sp.x - d, sp.y),
+                        ];
+                        painter.add(Shape::convex_polygon(
+                            diamond,
+                            Color32::from_rgb(245, 243, 255),
+                            Stroke::new(1.4_f32, Color32::from_rgb(37, 99, 235)),
+                        ));
+                    }
+                }
             }
         }
         EditorTool::Duplicate { clipboard } => {
@@ -4043,5 +4109,38 @@ pub fn draw_component_preview(ui: &mut Ui, def: &ComponentDef, size: Vec2) {
             Color32::from_rgb(226, 232, 240)
         };
         painter.circle_filled(p, 2.8, col);
+    }
+}
+
+/// 配線入力時（クリック確定・プレビュー描画共通）の次頂点スナップ座標を計算する (Issue #16 案A)．
+/// - 自由配置ON: 現在のスナップモードに従う
+/// - 裸線（スズメッキ線）: 全頂点を基板の穴へスナップ
+/// - 被覆線（エナメル・ジャンパ）: 1点目（始点）は基板の穴へスナップ，
+///   2点目以降は 1/2 ピッチグリッド（またはフリー）で穴の上にも穴と穴の間にも配置可能
+fn snap_next_wire_point(
+    app: &NihiPerfCadApp,
+    board: &BoardDef,
+    holes: &[Coord],
+    prev: Option<Coord>,
+    raw_world: Coord,
+    snapped_world: Coord,
+) -> Option<Coord> {
+    if app.active_wire_free_placement {
+        let next_pt = if let Some(last) = prev {
+            let constrained = Project::constrain_wire_point(last, snapped_world, app.angle_mode);
+            board.snap_coord(constrained, app.snap_mode)
+        } else {
+            snapped_world
+        };
+        return Some(next_pt);
+    }
+    if app.active_wire_kind.is_bare() {
+        BoardDef::snap_wire_point_to_hole(raw_world, prev, app.angle_mode, holes)
+    } else if prev.is_none() {
+        // 始点は必ず基板の穴（ハンダ接続端）へスナップ
+        BoardDef::nearest_hole(raw_world, holes)
+    } else {
+        // 2点目以降（途中曲げ経由点 or 終点）は穴の上にも穴と穴の間にもスナップ可能
+        Some(board.snap_insulated_wire_point(raw_world, prev, app.angle_mode, app.snap_mode))
     }
 }

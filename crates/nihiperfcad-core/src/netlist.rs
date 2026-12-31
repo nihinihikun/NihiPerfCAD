@@ -249,18 +249,32 @@ pub fn analyze_project(
         }
     }
 
-    // 5. 配線ポリラインの頂点を導通結合
+    // 5. 配線ポリラインの導通結合 (Issue #16)
+    //    - 裸線（スズメッキ線）: 全頂点をパッド・ピン・他配線へ導通結合する
+    //    - 被覆線（エナメル線・ジャンパ線）: 始点・終点（両端）のみハンダ接続点として導通結合し，
+    //      途中の曲げ経由点は絶縁被覆があるため非導通とする
     let mut wire_nodes: Vec<(u64, usize)> = Vec::new();
     for wire in &project.wires {
         if wire.points.is_empty() {
             continue;
         }
-        let first = get_or_add(&mut dsu, wire.side, wire.points[0], true);
-        for pt in wire.points.iter().skip(1) {
-            let n = get_or_add(&mut dsu, wire.side, *pt, true);
-            dsu.union(first, n);
+        if wire.kind.is_bare() {
+            let first = get_or_add(&mut dsu, wire.side, wire.points[0], true);
+            for pt in wire.points.iter().skip(1) {
+                let n = get_or_add(&mut dsu, wire.side, *pt, true);
+                dsu.union(first, n);
+            }
+            wire_nodes.push((wire.uid, first));
+        } else {
+            let first = get_or_add(&mut dsu, wire.side, wire.points[0], true);
+            if wire.points.len() >= 2
+                && let Some(&last_pt) = wire.points.last()
+            {
+                let last = get_or_add(&mut dsu, wire.side, last_pt, true);
+                dsu.union(first, last);
+            }
+            wire_nodes.push((wire.uid, first));
         }
-        wire_nodes.push((wire.uid, first));
     }
 
     // 6. T字接続（実体のある電気ノードが同面の裸線セグメント・未切断プリワイヤ上に乗っている場合）を結合

@@ -738,12 +738,27 @@ impl BoardDef {
         pins.iter().all(|(_, _, wp)| Self::is_on_hole(*wp, holes))
     }
 
-    /// 配線のすべての頂点が基板の穴に収まっているか検証する（`free_placement == true` なら常に許可）
+    /// 配線が穴制約を満たしているか検証する（`free_placement == true` なら常に許可）
+    /// - 裸線（スズメッキ線）: 全頂点が基板の穴上にあること
+    /// - 被覆線（エナメル線・ジャンパ線）: 始点・終点（ハンダ接続端）が基板の穴上にあれば，
+    ///   途中の曲げ経由点は穴の間にも配置可能 (Issue #16 案A)
     pub fn validate_wire_on_holes(wire: &Wire, holes: &[Coord]) -> bool {
         if wire.free_placement {
             return true;
         }
-        wire.points.iter().all(|p| Self::is_on_hole(*p, holes))
+        if wire.kind.is_bare() {
+            wire.points.iter().all(|p| Self::is_on_hole(*p, holes))
+        } else {
+            let first_ok = wire
+                .points
+                .first()
+                .is_none_or(|p| Self::is_on_hole(*p, holes));
+            let last_ok = wire
+                .points
+                .last()
+                .is_none_or(|p| Self::is_on_hole(*p, holes));
+            first_ok && last_ok
+        }
     }
 
     /// 固定ピン部品を `desired_pos` 付近で「全ピンが基板の穴に入る最も近い位置」へスナップする．
@@ -806,6 +821,30 @@ impl BoardDef {
             None => target,
         };
         Self::nearest_hole(constrained, holes)
+    }
+
+    /// 被覆線（エナメル線・ジャンパ線）の途中曲げ経由点・終点候補をスナップする (Issue #16 案A)．
+    /// `SnapMode::Free` はフリー座標，それ以外は 1/2 ピッチグリッドへスナップし，
+    /// 穴の上（接続端）にも穴と穴の間（絶縁曲げ点）にも滑らかに配置できるようにする．
+    pub fn snap_insulated_wire_point(
+        &self,
+        raw: Coord,
+        prev: Option<Coord>,
+        angle_mode: AngleMode,
+        snap_mode: SnapMode,
+    ) -> Coord {
+        let effective_snap = match snap_mode {
+            SnapMode::Free => SnapMode::Free,
+            SnapMode::Pitch1x | SnapMode::PitchHalf => SnapMode::PitchHalf,
+        };
+        let snapped = self.snap_coord(raw, effective_snap);
+        match prev {
+            Some(p) => {
+                let constrained = Project::constrain_wire_point(p, snapped, angle_mode);
+                self.snap_coord(constrained, effective_snap)
+            }
+            None => snapped,
+        }
     }
 
     /// 座標を現在のスナップ設定に合わせてスナップする

@@ -2025,7 +2025,7 @@ dependencies = [
 
 [[package]]
 name = "nihiperfcad-app"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "arboard",
  "chrono",
@@ -2042,7 +2042,7 @@ dependencies = [
 
 [[package]]
 name = "nihiperfcad-cli"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "nihiperfcad-core",
  "serde",
@@ -2051,7 +2051,7 @@ dependencies = [
 
 [[package]]
 name = "nihiperfcad-core"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "chrono",
  "resvg",
@@ -2063,7 +2063,7 @@ dependencies = [
 
 [[package]]
 name = "nihiperfcad-libeditor"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "chrono",
  "eframe",

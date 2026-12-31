@@ -1893,3 +1893,228 @@ fn test_issue_13_wire_overlap_auto_merge_and_enamel_preservation() {
         "スズメッキ線同士の重複は二重線レーンずらししないべき"
     );
 }
+
+#[test]
+fn test_issue_16_insulated_wire_waypoints_and_isolation() {
+    use nihiperfcad_core::command::drag_move_selected;
+    use nihiperfcad_core::model::{AngleMode, BoardDef, SnapMode};
+    use nihiperfcad_core::visual::compute_wire_layout_2d;
+
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let workspace_root = manifest_dir
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let roots = RootPaths::from_root(workspace_root);
+    let mut logger = AppLogger::new(None);
+    let lib = LibraryManager::load_from_root(&roots, &mut logger);
+    let board = lib.get_board("akizuki_ae_c_th").unwrap().clone();
+    let holes = board.hole_positions();
+    let g = &board.hole_grids[0];
+    let hole = |col: i32, row: i32| -> Coord {
+        Coord::new(
+            g.origin_x_um + col * g.pitch_x_um,
+            g.origin_y_um + row * g.pitch_y_um,
+        )
+    };
+
+    // 1. エナメル線の途中曲げ頂点が別部品のピン・別スズメッキ線の上にあっても導通しないこと
+    let mut proj = Project::new("issue16_iso", board.clone());
+    // R1: (2,2) - (2,5)（エナメル線始点側）
+    let r1_uid = proj.alloc_uid();
+    proj.components.push(PlacedComponent {
+        uid: r1_uid,
+        component_id: "resistor/axial_1_4w".to_string(),
+        ref_des: "R1".to_string(),
+        value: "10k".to_string(),
+        pos: hole(2, 2),
+        rotation: Rotation::Deg0,
+        side: Side::Top,
+        mirrored: false,
+        span_end: Some(hole(2, 5)),
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: None,
+    });
+    // R2: (6,2) - (6,4)（エナメル線途中曲げ点の真下にある別部品！）
+    let r2_uid = proj.alloc_uid();
+    proj.components.push(PlacedComponent {
+        uid: r2_uid,
+        component_id: "resistor/axial_1_4w".to_string(),
+        ref_des: "R2".to_string(),
+        value: "4.7k".to_string(),
+        pos: hole(6, 2),
+        rotation: Rotation::Deg0,
+        side: Side::Top,
+        mirrored: false,
+        span_end: Some(hole(6, 4)),
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: None,
+    });
+    // R3: (10,6) - (10,9)（エナメル線終点側）
+    let r3_uid = proj.alloc_uid();
+    proj.components.push(PlacedComponent {
+        uid: r3_uid,
+        component_id: "resistor/axial_1_4w".to_string(),
+        ref_des: "R3".to_string(),
+        value: "1k".to_string(),
+        pos: hole(10, 6),
+        rotation: Rotation::Deg0,
+        side: Side::Top,
+        mirrored: false,
+        span_end: Some(hole(10, 9)),
+        param_rows: None,
+        param_cols: None,
+        free_placement: false,
+        label_offset: Coord::ZERO,
+        show_label: true,
+        notes: String::new(),
+        snapshot: None,
+    });
+    // 別ネットのスズメッキ線が (6,2) を通過している
+    let bare_uid = proj.alloc_uid();
+    proj.wires.push(Wire {
+        uid: bare_uid,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(5, 2), hole(7, 2)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+    // エナメル線: R1.1 (2,2) -> 曲げ点 (6,2)[R2.1＆スズメッキ線の上！] -> 曲げ点 (6,6) -> R3.1 (10,6)
+    let enamel_uid = proj.alloc_uid();
+    proj.wires.push(Wire {
+        uid: enamel_uid,
+        side: Side::Bottom,
+        kind: WireKind::Enamel,
+        points: vec![hole(2, 2), hole(6, 2), hole(6, 6), hole(10, 6)],
+        width_um: 550,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    });
+
+    let analysis = analyze_project(&proj, &board, &lib);
+    let net_r1_p1 = analysis.pin_to_net[&(r1_uid, "1".to_string())];
+    let net_r3_p1 = analysis.pin_to_net[&(r3_uid, "1".to_string())];
+    let net_r2_p1 = analysis.pin_to_net[&(r2_uid, "1".to_string())];
+    let net_bare = analysis.wire_to_net[&bare_uid];
+    assert_eq!(
+        net_r1_p1, net_r3_p1,
+        "エナメル線の始点と終点は導通しているべき"
+    );
+    assert_ne!(
+        net_r1_p1, net_r2_p1,
+        "エナメル線の途中曲げ頂点の真下にあるR2のピンとは導通してはいけない"
+    );
+    assert_ne!(
+        net_r1_p1, net_bare,
+        "エナメル線の途中曲げ頂点と下を通るスズメッキ線とは導通してはいけない"
+    );
+    assert_eq!(
+        net_r2_p1, net_bare,
+        "裸のスズメッキ線は通過上のR2.1ピンと正常に導通しているべき"
+    );
+
+    // 2. ジャンクションドットがエナメル線の途中曲げ頂点に出ないこと
+    let layout = compute_wire_layout_2d(&proj.wires, &AppSettings::default());
+    assert!(
+        !layout
+            .junctions
+            .iter()
+            .any(|&(_, p, _)| p.distance_um(hole(6, 2)) < 200.0),
+        "絶縁されたエナメル線曲げ頂点にジャンクションドットが出てはいけない"
+    );
+
+    // 3. 部品ドラッグ追従: 無関係なR2をドラッグしてもエナメル線途中頂点 (6,2) が引っ張られないこと
+    let mut sel_r2 = HashSet::new();
+    sel_r2.insert(EntityId::Component(r2_uid));
+    drag_move_selected(&mut proj, &lib, &sel_r2, Coord::new(0, 2540));
+    let enamel_after_r2 = proj.wires.iter().find(|w| w.uid == enamel_uid).unwrap();
+    assert_eq!(
+        enamel_after_r2.points[1],
+        hole(6, 2),
+        "接続していないR2のドラッグでエナメル線途中曲げ頂点が引っ張られてはいけない"
+    );
+    // 一方，始点に繋がるR1をドラッグしたときは始点のみ正常追従すること
+    let mut sel_r1 = HashSet::new();
+    sel_r1.insert(EntityId::Component(r1_uid));
+    drag_move_selected(&mut proj, &lib, &sel_r1, Coord::new(0, 2540));
+    let enamel_after_r1 = proj.wires.iter().find(|w| w.uid == enamel_uid).unwrap();
+    assert_eq!(
+        enamel_after_r1.points[0],
+        hole(2, 3),
+        "始点に繋がるR1のドラッグでは始点が正常に追従するべき"
+    );
+
+    // 4. 案Aの穴制約検証: 被覆線は両端が穴上なら途中曲げ経由点が穴の間(1/2ピッチ)でも許可される
+    let mid_between_holes = Coord::new(
+        hole(5, 2).x + g.pitch_x_um / 2,
+        hole(5, 2).y + g.pitch_y_um / 2,
+    );
+    assert!(!BoardDef::is_on_hole(mid_between_holes, &holes));
+    let enamel_half_pitch = Wire {
+        uid: 9001,
+        side: Side::Bottom,
+        kind: WireKind::Enamel,
+        points: vec![hole(2, 2), mid_between_holes, hole(10, 6)],
+        width_um: 550,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    };
+    assert!(
+        BoardDef::validate_wire_on_holes(&enamel_half_pitch, &holes),
+        "案A: エナメル線は始点・終点が穴上であれば途中曲げ点が穴の間でも有効であるべき"
+    );
+    let enamel_bad_end = Wire {
+        uid: 9002,
+        side: Side::Bottom,
+        kind: WireKind::Enamel,
+        points: vec![hole(2, 2), mid_between_holes],
+        width_um: 550,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    };
+    assert!(
+        !BoardDef::validate_wire_on_holes(&enamel_bad_end, &holes),
+        "案A: エナメル線の終点が穴の間にある場合は無効（穴制約違反）であるべき"
+    );
+    let bare_half_pitch = Wire {
+        uid: 9003,
+        side: Side::Bottom,
+        kind: WireKind::Tinned,
+        points: vec![hole(2, 2), mid_between_holes, hole(10, 6)],
+        width_um: 600,
+        color_override: None,
+        net_name: None,
+        free_placement: false,
+    };
+    assert!(
+        !BoardDef::validate_wire_on_holes(&bare_half_pitch, &holes),
+        "裸のスズメッキ線は従来通り途中頂点も穴上でなければ無効であるべき"
+    );
+
+    // 5. snap_insulated_wire_point が Pitch1x 設定でも 1/2 ピッチの中間点へスナップできること
+    let snapped_mid = board.snap_insulated_wire_point(
+        Coord::new(mid_between_holes.x + 80, mid_between_holes.y - 60),
+        None,
+        AngleMode::Free,
+        SnapMode::Pitch1x,
+    );
+    assert_eq!(snapped_mid, mid_between_holes);
+}
