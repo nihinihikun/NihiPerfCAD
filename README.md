@@ -116,6 +116,14 @@
 | **電源・DC/DC** | 17 | 3端子DC/DC 縦/横（OKI-78SR・M78AR033・BP5293・R-78E互換），秋月 AE-LXDC55 / AE-XCL102 / AE-XC9306 / AE-TPS61230 / AE-TPS63802 / AE-TPS63000 / AE-LMR14050 / AE-NJW4131 / AE-TPS7A4700 / AE-OKL-T/6，MP1584EN，絶縁型DC/DC SIP-4 / SIP-7 / SIP-7高絶縁 / DIP-8 |
 | **モジュール・開発ボード** | 21 | Seeed XIAO (14P)，Raspberry Pi Pico (40P)，Arduino Nano / Pro Mini，ESP32-DevKitC，秋月 AE-BME280 / AE-BNO055 / AE-FT234X / AE-AQM0802A / AE-DRV8835 / AE-TB6612 / AE-ADT7410 / AE-PCA9306 / CH340E，HX711，PAM8403，DHT11，OLED 0.96"，キャラクタLCD 16x2，USB-C変換，赤外線受信 |
 
+### コミュニティライブラリ（サードパーティ製・拡張ライブラリ）
+
+標準収録外のモジュール・センサー・特殊パッケージ・市販／カスタム基板を探したり，自作ライブラリを共有したりするための専用リポジトリを用意しています：
+
+- **コミュニティライブラリリポジトリ**: **[NihiPerfCAD-Community-Library](https://github.com/nihinihikun/NihiPerfCAD-Community-Library)**（[English](https://github.com/nihinihikun/NihiPerfCAD-Community-Library/blob/main/README.en.md) / [简体中文](https://github.com/nihinihikun/NihiPerfCAD-Community-Library/blob/main/README.zh-CN.md)）
+- **Web カタログ＆1 クリック個別 ZIP ダウンロード**: https://nihinihikun.github.io/NihiPerfCAD-Community-Library/
+- **自動審査・自動マージ対応**: [投稿ガイドライン](https://github.com/nihinihikun/NihiPerfCAD-Community-Library/blob/main/CONTRIBUTING.md) に沿って PR を送ると，GitHub Actions による自動検証後に自動でマージ・個別 ZIP 公開されます．
+
 ---
 
 ## インストール方法（Windows / macOS / Linux — x64 & ARM64）
@@ -173,13 +181,14 @@ cargo test --workspace
 
 バグ報告や機能提案は Issues からお願いします．  
 Pull Request を送る際は，原則として事前に Issue を作成のうえ [CONTRIBUTING.md](CONTRIBUTING.md) をご確認ください．  
-なお，サードパーティ製の基板・部品ライブラリを共有するための専用リポジトリは今後用意する予定です．
+サードパーティ製の基板・部品ライブラリを投稿・共有する場合は，専用の **[NihiPerfCAD-Community-Library](https://github.com/nihinihikun/NihiPerfCAD-Community-Library)** リポジトリ（自動審査・自動マージ対応）をご利用ください．
 
 ---
 
 ## ドキュメント・ライセンス
 
 - ユーザーマニュアル (PDF): [日本語](docs/manual/NihiPerfCAD_User_Manual_ja.pdf) / [English](docs/manual/NihiPerfCAD_User_Manual_en.pdf) / [简体中文](docs/manual/NihiPerfCAD_User_Manual_zh-CN.pdf)
+- コミュニティライブラリ: [NihiPerfCAD-Community-Library](https://github.com/nihinihikun/NihiPerfCAD-Community-Library) / [Web カタログ（個別 ZIP DL）](https://nihinihikun.github.io/NihiPerfCAD-Community-Library/)
 - パッケージング・インストーラー作成ガイド: [packaging/README.md](packaging/README.md)
 - ライブラリ自作・追加ガイド: [library/HOW_TO_CREATE.md](library/HOW_TO_CREATE.md)
 - AI・自動化向けヘッドレス API 仕様: [docs/AI_AGENT_API.md](docs/AI_AGENT_API.md)

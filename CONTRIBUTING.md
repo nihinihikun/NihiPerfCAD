@@ -3,7 +3,7 @@
 本プロジェクトへのバグ報告・機能提案・翻訳改善・Pull Request（PR）を歓迎します．  
 開発の方向性のズレや作業の重複を防ぐため，**原則として PR を送る前に Issue を作成してください**．
 
-> **English summary**: Bug reports, feature proposals, translation improvements, and Pull Requests are welcome. To avoid duplicated work or misaligned changes, **please open an Issue before submitting a Pull Request** (except for minor typo fixes or small obvious bug fixes), and link it with `Closes #<issue-number>`. A dedicated community repository for third-party board/component libraries is planned for the future.
+> **English summary**: Bug reports, feature proposals, translation improvements, and Pull Requests are welcome. To avoid duplicated work or misaligned changes, **please open an Issue before submitting a Pull Request** (except for minor typo fixes or small obvious bug fixes), and link it with `Closes #<issue-number>`. To contribute third-party board or component libraries, please use the dedicated **[NihiPerfCAD-Community-Library](https://github.com/nihinihikun/NihiPerfCAD-Community-Library/blob/main/README.en.md)** repository.
 
 ---
 
@@ -37,8 +37,8 @@
 
 ## 3. ライブラリ追加について
 
-- サードパーティ製の基板・部品ライブラリを投稿・共有するための **専用コミュニティライブラリリポジトリを今後用意する予定** です（準備が整い次第，本リポジトリから案内します）．
-- 専用リポジトリの公開前に標準ライブラリへの追加を相談・提案したい場合は，まず Issue を立ててご相談ください．
+- サードパーティ製の基板・部品ライブラリを投稿・共有する場合は，専用の **[NihiPerfCAD-Community-Library](https://github.com/nihinihikun/NihiPerfCAD-Community-Library)** リポジトリ（[English](https://github.com/nihinihikun/NihiPerfCAD-Community-Library/blob/main/CONTRIBUTING.en.md) / [简体中文](https://github.com/nihinihikun/NihiPerfCAD-Community-Library/blob/main/CONTRIBUTING.zh-CN.md)）をご利用ください．GitHub Actions による自動審査・自動マージおよび個別 ZIP 配布に対応しています．
+- 本体標準ライブラリへの追加・修正を提案したい場合は，まず Issue を立ててご相談ください．
 - ライブラリ自体の作成方法は [library/HOW_TO_CREATE.md](library/HOW_TO_CREATE.md) を参照してください（`NihiPerfCAD-LibEditor` から GUI で作成できます）．標準ライブラリは英語ベース（`name` / `category` / `description`）で記述し，可能であれば `[name_i18n]`（`ja`, `zh-CN` 等）を併記してください．
 
 ---

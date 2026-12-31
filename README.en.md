@@ -115,6 +115,14 @@ Generic components (transistors, MOSFETs, diodes, DIP ICs, etc.) are **deduplica
 | **Power & DC-DC** | 17 | DC-DC 3-Pin SIP V/H (OKI-78SR / M78AR033 / BP5293 / R-78E), AE-LXDC55 / AE-XCL102 / AE-XC9306 / AE-TPS61230 / AE-TPS63802 / AE-TPS63000 / AE-LMR14050 / AE-NJW4131 / AE-TPS7A4700 / AE-OKL-T/6, MP1584EN, Isolated DC-DC SIP-4 / SIP-7 / SIP-7 Wide / DIP-8 |
 | **Modules & Dev Boards** | 21 | Seeed XIAO (14P), Raspberry Pi Pico (40P), Arduino Nano / Pro Mini, ESP32-DevKitC, AE-BME280 / AE-BNO055 / AE-FT234X / AE-AQM0802A / AE-DRV8835 / AE-TB6612 / AE-ADT7410 / AE-PCA9306 / CH340E, HX711, PAM8403, DHT11, OLED 0.96", LCD 16×2 (16P), USB-C breakout, IR receiver |
 
+### Community Library (Third-Party Boards & Components)
+
+A dedicated community repository is available for browsing, downloading, and sharing third-party modules, sensors, special packages, and commercial/custom perfboards:
+
+- **Community Library Repository**: **[NihiPerfCAD-Community-Library](https://github.com/nihinihikun/NihiPerfCAD-Community-Library/blob/main/README.en.md)** ([Top / 日本語](https://github.com/nihinihikun/NihiPerfCAD-Community-Library) | [简体中文](https://github.com/nihinihikun/NihiPerfCAD-Community-Library/blob/main/README.zh-CN.md))
+- **Web Catalog & 1-Click Individual ZIP Downloads**: https://nihinihikun.github.io/NihiPerfCAD-Community-Library/
+- **Automated PR Review & Auto-Merge**: Follow [CONTRIBUTING.en.md](https://github.com/nihinihikun/NihiPerfCAD-Community-Library/blob/main/CONTRIBUTING.en.md) to submit your library via Pull Request — GitHub Actions validates, merges, and publishes individual `.zip` downloads automatically.
+
 ---
 
 ## Installation (Windows / macOS / Linux — x64 & ARM64)
@@ -170,13 +178,14 @@ See [packaging/README.md](packaging/README.md) to build native installers (`.exe
 
 Please report bugs and propose new features via GitHub Issues.  
 Before submitting a Pull Request, please open an Issue first (except for minor fixes) and review [CONTRIBUTING.md](CONTRIBUTING.md).  
-A dedicated community repository for third-party board and component libraries is planned for the future.
+To share third-party perfboards or electronic components, please submit them to the dedicated **[NihiPerfCAD-Community-Library](https://github.com/nihinihikun/NihiPerfCAD-Community-Library/blob/main/README.en.md)** repository (with automated CI validation and auto-merge).
 
 ---
 
 ## Documentation & License
 
 - User Manuals (PDF): [English](docs/manual/NihiPerfCAD_User_Manual_en.pdf) / [日本語](docs/manual/NihiPerfCAD_User_Manual_ja.pdf) / [简体中文](docs/manual/NihiPerfCAD_User_Manual_zh-CN.pdf)
+- Community Library: [NihiPerfCAD-Community-Library](https://github.com/nihinihikun/NihiPerfCAD-Community-Library/blob/main/README.en.md) / [Web Catalog (Individual ZIPs)](https://nihinihikun.github.io/NihiPerfCAD-Community-Library/)
 - Packaging & Installer Guide: [packaging/README.md](packaging/README.md)
 - Custom Library Guide: [library/HOW_TO_CREATE.md](library/HOW_TO_CREATE.md)
 - AI / Automation Headless API: [docs/AI_AGENT_API.md](docs/AI_AGENT_API.md)

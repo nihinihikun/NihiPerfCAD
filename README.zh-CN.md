@@ -115,6 +115,14 @@
 | **电源与 DC-DC** | 17 | 三端 DC-DC 立/卧（OKI-78SR/M78AR033/BP5293/R-78E 通用），秋月 AE-LXDC55 / AE-XCL102 / AE-XC9306 / AE-TPS61230 / AE-TPS63802 / AE-TPS63000 / AE-LMR14050 / AE-NJW4131 / AE-TPS7A4700 / AE-OKL-T/6，MP1584EN，隔离型 DC-DC SIP-4 / SIP-7 / SIP-7 高隔离 / DIP-8 |
 | **模块与开发板** | 21 | Seeed XIAO (14P)，Raspberry Pi Pico (40P)，Arduino Nano / Pro Mini，ESP32-DevKitC，AE-BME280 / AE-BNO055 / AE-FT234X / AE-AQM0802A / AE-DRV8835 / AE-TB6612 / AE-ADT7410 / AE-PCA9306 / CH340E，HX711，PAM8403，DHT11，OLED 0.96"，LCD 16×2 (16P)，USB-C 转接板，红外接收头 |
 
+### 社区扩展库（第三方电路板与元件库）
+
+我们已设立专用的社区仓库，用于浏览、按需下载及分享标准库以外的模块、传感器、特殊封装与市售/自定义洞洞板：
+
+- **社区库仓库**：**[NihiPerfCAD-Community-Library](https://github.com/nihinihikun/NihiPerfCAD-Community-Library/blob/main/README.zh-CN.md)**（[日本語](https://github.com/nihinihikun/NihiPerfCAD-Community-Library) | [English](https://github.com/nihinihikun/NihiPerfCAD-Community-Library/blob/main/README.en.md)）
+- **在线目录与一键单独下载 ZIP**：https://nihinihikun.github.io/NihiPerfCAD-Community-Library/
+- **全自动审核与合并**：按照 [贡献指南（简体中文）](https://github.com/nihinihikun/NihiPerfCAD-Community-Library/blob/main/CONTRIBUTING.zh-CN.md) 提交 PR 后，GitHub Actions 将自动校验、合并并发布独立 ZIP 包。
+
 ---
 
 ## 安装方法（Windows / macOS / Linux — x64 & ARM64）
@@ -170,13 +178,14 @@ cargo test --workspace
 
 欢迎通过 Issues 提交 Bug 报告或功能建议。  
 提交 Pull Request 前，原则上请先创建 Issue 并阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。  
-此外，用于分享第三方洞洞板与元件库的专用社区仓库计划在今后推出。
+如需分享第三方洞洞板或电子元件库，请提交至专用的 **[NihiPerfCAD-Community-Library](https://github.com/nihinihikun/NihiPerfCAD-Community-Library/blob/main/README.zh-CN.md)** 仓库（支持全自动校验与合并）。
 
 ---
 
 ## 文档与许可证
 
 - 用户手册 (PDF)：[简体中文](docs/manual/NihiPerfCAD_User_Manual_zh-CN.pdf) / [日本語](docs/manual/NihiPerfCAD_User_Manual_ja.pdf) / [English](docs/manual/NihiPerfCAD_User_Manual_en.pdf)
+- 社区扩展库：[NihiPerfCAD-Community-Library](https://github.com/nihinihikun/NihiPerfCAD-Community-Library/blob/main/README.zh-CN.md) / [在线目录（独立 ZIP 下载）](https://nihinihikun.github.io/NihiPerfCAD-Community-Library/)
 - 打包与安装程序制作指南：[packaging/README.md](packaging/README.md)
 - 自定义库制作指南：[library/HOW_TO_CREATE.md](library/HOW_TO_CREATE.md)
 - AI / 自动化无头 API 文档：[docs/AI_AGENT_API.md](docs/AI_AGENT_API.md)
