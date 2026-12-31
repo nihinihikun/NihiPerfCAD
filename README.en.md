@@ -29,6 +29,14 @@
 
 ---
 
+## Screenshots
+
+| Main Editor (2D Layout, Wiring & Live DRC) | Real-Time 3D Viewer (`Alt+3`) |
+| :---: | :---: |
+| <img src="assets/screenshots/editor_main.jpg" alt="NihiPerfCAD Main Editor" width="100%" /> | <img src="assets/screenshots/viewer_3d.jpg" alt="NihiPerfCAD 3D Viewer" width="100%" /> |
+
+---
+
 ## User Manuals (PDF / Markdown)
 
 | Language | PDF Manual (Print / Offline) | Markdown |

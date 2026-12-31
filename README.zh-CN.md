@@ -29,6 +29,14 @@
 
 ---
 
+## 界面截图
+
+| 主编辑器（2D 布局、走线与实时 DRC） | 实时 3D 视图器（`Alt+3`） |
+| :---: | :---: |
+| <img src="assets/screenshots/editor_main.jpg" alt="NihiPerfCAD 主编辑器界面" width="100%" /> | <img src="assets/screenshots/viewer_3d.jpg" alt="NihiPerfCAD 3D 视图器界面" width="100%" /> |
+
+---
+
 ## 用户手册（PDF / Markdown）
 
 | 语言 | PDF 用户手册（适合打印与离线阅读） | Markdown 版 |

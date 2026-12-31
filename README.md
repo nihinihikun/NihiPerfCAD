@@ -29,6 +29,14 @@
 
 ---
 
+## スクリーンショット
+
+| メインエディタ（2D 配置・配線・リアルタイム DRC） | リアルタイム 3D ビューワ（`Alt+3`） |
+| :---: | :---: |
+| <img src="assets/screenshots/editor_main.jpg" alt="NihiPerfCAD メインエディタ画面" width="100%" /> | <img src="assets/screenshots/viewer_3d.jpg" alt="NihiPerfCAD 3D ビューワ画面" width="100%" /> |
+
+---
+
 ## ユーザーマニュアル（PDF / Markdown）
 
 | 言語 | PDF マニュアル（印刷・オフライン閲覧向け） | Markdown 版 |

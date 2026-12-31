@@ -20,6 +20,8 @@
 # Explicitly mark binary assets and PDF manuals
 *.pdf binary
 *.png binary
+*.jpg binary
+*.jpeg binary
 *.ico binary
 *.icns binary
 *.exe binary
