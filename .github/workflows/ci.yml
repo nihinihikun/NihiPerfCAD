@@ -4,6 +4,7 @@ on:
   push:
     branches: [main, master]
   pull_request:
+  workflow_dispatch:
 
 env:
   CARGO_TERM_COLOR: always
@@ -61,17 +62,20 @@ jobs:
       - name: Release Build Check
         run: cargo build --release --workspace
 
-      - name: macOS .app Bundle Launch Smoke Test (cwd = /, Issue #20 regression)
+      - name: macOS .app / .dmg / Portable Real-Machine Verification (cwd = /, Issue #20 regression)
         if: runner.os == 'macOS'
         run: |
-          chmod +x packaging/macos/build_dmg.sh
+          chmod +x packaging/macos/build_dmg.sh packaging/macos/verify_macos_bundle.sh
           ./packaging/macos/build_dmg.sh --target aarch64-apple-darwin --arch arm64 --skip-build
-          APP_CLI="${PWD}/dist/stage-macos-arm64/dmg-root/NihiPerfCAD.app/Contents/MacOS/nihiperfcad-cli"
-          rm -rf "${HOME}/Library/Application Support/NihiPerfCAD"
-          # Simulate Finder / Dock launch where cwd is read-only `/` (which contains `/Library`)
-          OUT="$(cd / && "${APP_CLI}" list-boards)"
-          echo "${OUT}" | head -n 20
-          test -f "${HOME}/Library/Application Support/NihiPerfCAD/directry.txt"
-          test -f "${HOME}/Library/Application Support/NihiPerfCAD/library/board_list.txt"
-          test -f "${HOME}/Library/Application Support/NihiPerfCAD/library/component_list.txt"
-          python3 -c 'import json, sys; d = json.loads(sys.stdin.read()); assert d.get("ok") is True and len(d.get("data", {}).get("boards", [])) >= 18, d' <<< "${OUT}"
+          ./packaging/macos/verify_macos_bundle.sh arm64
+
+      - name: Upload macOS ARM64 Test Build (.dmg & portable)
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v6
+        with:
+          name: macos-arm64-test-build
+          path: |
+            dist/*-macos-arm64.dmg
+            dist/*-macos-arm64-portable.tar.gz
+          retention-days: 7
+          if-no-files-found: error

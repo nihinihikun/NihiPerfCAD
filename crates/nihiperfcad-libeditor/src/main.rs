@@ -34,22 +34,30 @@ fn main() {
     let cwd = std::env::current_dir().ok();
 
     let mut override_dir_file: Option<PathBuf> = None;
+    let mut self_test_startup = false;
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
     while i < args.len() {
         if args[i] == "--directry" && i + 1 < args.len() {
             override_dir_file = Some(PathBuf::from(&args[i + 1]));
             i += 2;
+        } else if args[i] == "--self-test-startup" {
+            self_test_startup = true;
+            i += 1;
         } else {
             i += 1;
         }
     }
 
-    let (roots, _) =
+    let (roots, created_directry) =
         match RootPaths::resolve_on_startup(&exe_dir, cwd.as_deref(), override_dir_file.as_deref())
         {
             Ok(v) => v,
             Err(err) => {
+                if self_test_startup {
+                    eprintln!("{}", err.to_copy_text());
+                    std::process::exit(1);
+                }
                 show_native_error_dialog(
                     "NihiPerfCAD Library Editor 起動エラー",
                     &err.to_copy_text(),
@@ -75,6 +83,32 @@ fn main() {
     let settings = AppSettings::load_or_create(&roots.setting_path())
         .map(|(s, _)| s)
         .unwrap_or_default();
+
+    if self_test_startup {
+        let library =
+            nihiperfcad_core::library::LibraryManager::load_from_root(&roots, &mut logger);
+        let report = serde_json::json!({
+            "ok": library.issues().is_empty(),
+            "binary": "NihiPerfCAD-LibEditor",
+            "version": nihiperfcad_core::APP_VERSION,
+            "cwd": cwd.as_ref().map(|p| p.display().to_string()),
+            "exe_dir": exe_dir.display().to_string(),
+            "root_dir": roots.root_dir().display().to_string(),
+            "directry_file": roots.directry_file().display().to_string(),
+            "created_directry": created_directry,
+            "boards_count": library.boards().len(),
+            "components_count": library.components().len(),
+            "library_issues": library.issues().len(),
+        });
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&report).unwrap_or_default()
+        );
+        if !library.issues().is_empty() {
+            std::process::exit(1);
+        }
+        return;
+    }
 
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("NihiPerfCAD - 部品ライブラリエディタ")
