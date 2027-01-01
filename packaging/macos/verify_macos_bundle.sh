@@ -80,7 +80,17 @@ DMG_FILES=("${DIST_DIR}"/NihiPerfCAD-*-macos-"${ARCH_LABEL}".dmg)
 DMG_FILE="${DMG_FILES[0]}"
 test -f "${DMG_FILE}"
 MOUNT_POINT="$(mktemp -d /tmp/nihiperfcad_dmg_mnt.XXXXXX)"
-hdiutil attach "${DMG_FILE}" -nobrowse -readonly -mountpoint "${MOUNT_POINT}" >/dev/null
+for attempt in 1 2 3; do
+  if hdiutil attach "${DMG_FILE}" -nobrowse -readonly -mountpoint "${MOUNT_POINT}" >/dev/null; then
+    break
+  fi
+  if [[ "${attempt}" -eq 3 ]]; then
+    echo "hdiutil attach failed after 3 attempts" >&2
+    exit 1
+  fi
+  echo "hdiutil attach failed (attempt ${attempt}/3), retrying in 3s..." >&2
+  sleep 3
+done
 rm -rf "${USER_DATA}"
 DMG_JSON="$(cd / && "${MOUNT_POINT}/NihiPerfCAD.app/Contents/MacOS/NihiPerfCAD" -psn_0_11111 --self-test-startup)"
 echo "${DMG_JSON}"
