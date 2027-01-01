@@ -40,23 +40,33 @@ fn main() {
         .unwrap_or_else(|| PathBuf::from("."));
     let cwd = std::env::current_dir().ok();
 
-    // 起動引数処理: `.npass` なら起動時に直接開く，それ以外（--directry <path> 等）は directry.txt 上書き
+    // 起動引数処理: `.npcad`/`.npass` なら起動時に直接開く．
+    // `--directry <path>`（または `directry.txt` 自体のパス指定）のみ基準ルート上書きとして扱う．
+    // macOS LaunchServices が自動付与する `-psn_0_...` 等の `-` 始まりシステム引数は安全に無視する．
     let mut override_dir_file: Option<PathBuf> = None;
     let mut initial_project_file: Option<PathBuf> = None;
     let cli_args: Vec<String> = std::env::args().skip(1).collect();
     let mut arg_i = 0;
     while arg_i < cli_args.len() {
-        if cli_args[arg_i] == "--directry" && arg_i + 1 < cli_args.len() {
+        let arg = &cli_args[arg_i];
+        if arg == "--directry" && arg_i + 1 < cli_args.len() {
             override_dir_file = Some(PathBuf::from(&cli_args[arg_i + 1]));
             arg_i += 2;
+        } else if arg.starts_with('-') {
+            // macOS `-psn_...` / `-NSDocumentRevisionsDebugMode` 等の未知オプションを無視
+            arg_i += 1;
         } else {
-            let p = PathBuf::from(&cli_args[arg_i]);
+            let p = PathBuf::from(arg);
             if p.extension()
                 .and_then(|e| e.to_str())
                 .is_some_and(|e| e.eq_ignore_ascii_case("npcad") || e.eq_ignore_ascii_case("npass"))
             {
                 initial_project_file = Some(p);
-            } else if override_dir_file.is_none() {
+            } else if override_dir_file.is_none()
+                && p.file_name().and_then(|n| n.to_str()).is_some_and(|n| {
+                    n.eq_ignore_ascii_case(nihiperfcad_core::config::DIRECTRY_FILE_NAME)
+                })
+            {
                 override_dir_file = Some(p);
             }
             arg_i += 1;
