@@ -121,9 +121,15 @@ pub fn show_canvas(app: &mut NihiPerfCadApp, ctx: &Context, ui: &mut Ui) {
         .or_else(|| ctx.input(|i| i.pointer.interact_pos()));
 
     if response.hovered() {
-        let scroll_y = ctx.input(|i| i.raw_scroll_delta.y);
-        if scroll_y.abs() > 0.01 {
-            let factor = (1.0 + (scroll_y as f64) * 0.0018).clamp(0.75, 1.35);
+        // マウスホイール + macOS トラックパッドのピンチズーム (`zoom_delta`) に対応
+        let (scroll_y, pinch_zoom) = ctx.input(|i| (i.raw_scroll_delta.y, i.zoom_delta()));
+        let mut factor = 1.0_f64;
+        if (pinch_zoom - 1.0).abs() > 0.001 {
+            factor *= (pinch_zoom as f64).clamp(0.75, 1.35);
+        } else if scroll_y.abs() > 0.01 {
+            factor *= (1.0 + (scroll_y as f64) * 0.0018).clamp(0.75, 1.35);
+        }
+        if (factor - 1.0).abs() > 0.0005 {
             let old_world = pointer_pos
                 .map(|p| app.canvas.screen_to_world(p, rect, board_bounds))
                 .unwrap_or_else(|| {

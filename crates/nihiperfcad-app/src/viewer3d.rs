@@ -253,11 +253,16 @@ pub fn show_3d_viewer_window(app: &mut NihiPerfCadApp, ctx: &Context) {
                 }
             }
             if response.hovered() {
-                let scroll_y = ctx.input(|i| i.raw_scroll_delta.y);
-                if scroll_y.abs() > 0.01 {
-                    let factor = (1.0 - scroll_y * 0.0016).clamp(0.70, 1.35);
+                let (scroll_y, pinch_zoom) = ctx.input(|i| (i.raw_scroll_delta.y, i.zoom_delta()));
+                let mut dist_factor = 1.0_f32;
+                if (pinch_zoom - 1.0).abs() > 0.001 {
+                    dist_factor /= pinch_zoom.clamp(0.70, 1.35);
+                } else if scroll_y.abs() > 0.01 {
+                    dist_factor *= (1.0 - scroll_y * 0.0016).clamp(0.70, 1.35);
+                }
+                if (dist_factor - 1.0).abs() > 0.0005 {
                     app.viewer_3d.camera.distance =
-                        (app.viewer_3d.camera.distance * factor).clamp(12.0, 1400.0);
+                        (app.viewer_3d.camera.distance * dist_factor).clamp(12.0, 1400.0);
                     app.viewer_3d.render_dirty = true;
                 }
             }

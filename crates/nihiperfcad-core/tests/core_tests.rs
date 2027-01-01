@@ -2374,3 +2374,123 @@ fn test_issue_18_export_dual_layout_and_bottom_flip_options() {
 
     let _ = fs::remove_dir_all(&tmp);
 }
+
+#[test]
+fn test_issue_20_macos_app_bundle_and_fake_cwd_library_collision() {
+    let tmp = std::env::temp_dir().join(format!(
+        "nihiperfcad_issue20_macos_test_{}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&tmp);
+    fs::create_dir_all(&tmp).unwrap();
+
+    let fake_user_data = tmp.join("UserData").join("NihiPerfCAD");
+
+    // 1. ポータブル exe_dir と，macOS の `/Library` や `~/Library` のような空の `library/` を持つ cwd の組み合わせ
+    //    （board_list.txt / component_list.txt が無い単なる `library/` フォルダに誤爆してはならない）
+    let fake_root_cwd = tmp.join("fake_root");
+    fs::create_dir_all(fake_root_cwd.join("library")).unwrap();
+    let portable_exe = tmp.join("portable_dir");
+    fs::create_dir_all(&portable_exe).unwrap();
+
+    let (roots_portable, created) = RootPaths::resolve_on_startup_with_user_dir(
+        &portable_exe,
+        Some(&fake_root_cwd),
+        None,
+        Some(&fake_user_data),
+    )
+    .unwrap();
+    assert!(created);
+    assert_eq!(
+        roots_portable.directry_file().parent().unwrap(),
+        portable_exe.as_path(),
+        "中身が空の cwd/library (macOS /Library 相当) に誤爆せず exe_dir を使うべき"
+    );
+    assert!(
+        !fake_root_cwd.join("directry.txt").exists(),
+        "偽 cwd/library 側へ directry.txt を作成してはならない"
+    );
+
+    // 2. 開発実行 (`cargo run`): exe_dir には library が無く，cwd に本物の library/board_list.txt 等がある場合
+    let dev_cwd = tmp.join("dev_workspace");
+    fs::create_dir_all(dev_cwd.join("library")).unwrap();
+    fs::write(dev_cwd.join("library").join("board_list.txt"), "").unwrap();
+    fs::write(dev_cwd.join("library").join("component_list.txt"), "").unwrap();
+    let target_debug_exe = tmp.join("target_debug");
+    fs::create_dir_all(&target_debug_exe).unwrap();
+
+    let (roots_dev, _) = RootPaths::resolve_on_startup_with_user_dir(
+        &target_debug_exe,
+        Some(&dev_cwd),
+        None,
+        Some(&fake_user_data),
+    )
+    .unwrap();
+    assert_eq!(
+        roots_dev.directry_file().parent().unwrap(),
+        dev_cwd.as_path(),
+        "有効な NihiPerfCAD library を持つ開発ワークスペース cwd は正しく選ばれるべき"
+    );
+
+    // 3. Issue #20 本体再現: macOS `.app/Contents/MacOS` から `cwd = fake_root_cwd` (空の library/ あり) で起動
+    //    -> cwd にも .app 内にも directry.txt を作らず，必ず user_data_dir を使用し，Resources/library を自動展開する！
+    let app_macos_exe = tmp.join("NihiPerfCAD.app").join("Contents").join("MacOS");
+    let app_res_lib = tmp
+        .join("NihiPerfCAD.app")
+        .join("Contents")
+        .join("Resources")
+        .join("library");
+    fs::create_dir_all(&app_macos_exe).unwrap();
+    fs::create_dir_all(&app_res_lib).unwrap();
+    fs::write(app_res_lib.join("board_list.txt"), "# seeded\n").unwrap();
+    fs::write(app_res_lib.join("component_list.txt"), "# seeded\n").unwrap();
+
+    let (roots_app, created_app) = RootPaths::resolve_on_startup_with_user_dir(
+        &app_macos_exe,
+        Some(&fake_root_cwd),
+        None,
+        Some(&fake_user_data),
+    )
+    .unwrap();
+    assert!(created_app);
+    assert!(
+        !fake_root_cwd.join("directry.txt").exists(),
+        ".app 起動時に cwd(/) へ directry.txt を作ってはならない"
+    );
+    assert!(
+        !app_macos_exe.join("directry.txt").exists(),
+        ".app バンドル内 (Contents/MacOS) へ directry.txt を作ってはならない"
+    );
+    assert_eq!(
+        roots_app.directry_file().parent().unwrap(),
+        fake_user_data.as_path(),
+        ".app バンドル起動時は必ずユーザーデータディレクトリへ解決されるべき"
+    );
+    assert!(
+        fake_user_data
+            .join("library")
+            .join("board_list.txt")
+            .is_file(),
+        ".app/Contents/Resources/library がユーザーデータ領域へ自動展開されるべき"
+    );
+
+    // 4. Unix/macOS 実機 CI 上では本物の `/` を cwd にしてさらに直接検証
+    #[cfg(unix)]
+    {
+        let real_root_user_data = tmp.join("UserDataRealRoot").join("NihiPerfCAD");
+        let (roots_real, _) = RootPaths::resolve_on_startup_with_user_dir(
+            &app_macos_exe,
+            Some(std::path::Path::new("/")),
+            None,
+            Some(&real_root_user_data),
+        )
+        .unwrap();
+        assert_eq!(
+            roots_real.directry_file().parent().unwrap(),
+            real_root_user_data.as_path()
+        );
+        assert!(real_root_user_data.join("directry.txt").is_file());
+    }
+
+    let _ = fs::remove_dir_all(&tmp);
+}

@@ -527,11 +527,54 @@ impl NihiPerfCadApp {
         self.status_message = format!("{label} しました．");
     }
 
+    /// ファイル開閉・保存ダイアログの初期フォルダを解決する．
+    /// 1. すでに開いているプロジェクトがあればその親フォルダを優先．
+    /// 2. macOS `.app` 等で基準ルートが隠しフォルダ (`~/Library/Application Support/...`) にある場合は
+    ///    ユーザーが Finder で見つけやすい `~/Documents`（未存在時は `~`）を既定にする．
+    /// 3. それ以外（ポータブル運用等）は従来通り基準ルートを返す．
+    fn default_user_dialog_dir(&self) -> PathBuf {
+        if let Some(parent) = self
+            .current_file
+            .as_ref()
+            .and_then(|p| p.parent())
+            .filter(|p| p.is_dir())
+        {
+            return parent.to_path_buf();
+        }
+        #[cfg(target_os = "macos")]
+        {
+            let root_str = self.roots.root_dir().to_string_lossy();
+            if root_str.contains("/Library/Application Support/")
+                && let Some(home) = std::env::var_os("HOME")
+            {
+                let docs = PathBuf::from(&home).join("Documents");
+                if docs.is_dir() {
+                    return docs;
+                }
+                return PathBuf::from(home);
+            }
+        }
+        #[cfg(all(unix, not(target_os = "macos")))]
+        {
+            if let Some(default_data) = nihiperfcad_core::config::default_user_data_dir()
+                && self.roots.root_dir() == default_data.as_path()
+                && let Some(home) = std::env::var_os("HOME")
+            {
+                let docs = PathBuf::from(&home).join("Documents");
+                if docs.is_dir() {
+                    return docs;
+                }
+                return PathBuf::from(home);
+            }
+        }
+        self.roots.root_dir().to_path_buf()
+    }
+
     pub fn open_project_dialog(&mut self) {
         let file = rfd::FileDialog::new()
             .set_title("NihiPerfCAD プロジェクトを開く")
             .add_filter("NihiPerfCAD Project", &["npcad", "npass"])
-            .set_directory(self.roots.root_dir())
+            .set_directory(self.default_user_dialog_dir())
             .pick_file();
         if let Some(path) = file {
             self.open_project_path(path);
@@ -661,9 +704,10 @@ impl NihiPerfCadApp {
             .set_title("プロジェクトを名前を付けて保存")
             .set_file_name(&default_name)
             .add_filter("NihiPerfCAD Project", &["npcad", "npass"])
-            .set_directory(self.roots.root_dir())
+            .set_directory(self.default_user_dialog_dir())
             .save_file();
         if let Some(path) = file {
+            let path = ensure_default_extension(path, "npcad");
             self.save_project_to(path)
         } else {
             false
@@ -1683,7 +1727,7 @@ impl NihiPerfCadApp {
         let file = rfd::FileDialog::new()
             .set_title("KiCad ネットリスト (.net) をインポート")
             .add_filter("KiCad Netlist", &["net"])
-            .set_directory(self.roots.root_dir())
+            .set_directory(self.default_user_dialog_dir())
             .pick_file();
         let Some(path) = file else {
             return;
@@ -1722,11 +1766,12 @@ impl NihiPerfCadApp {
             .set_title("KiCad 互換ネットリスト (.net) をエクスポート")
             .set_file_name(&default_name)
             .add_filter("KiCad Netlist", &["net"])
-            .set_directory(self.roots.root_dir())
+            .set_directory(self.default_user_dialog_dir())
             .save_file();
         let Some(path) = file else {
             return;
         };
+        let path = ensure_default_extension(path, "net");
         let board = self.current_board();
         let content = export_kicad_netlist(&self.project, &board, &self.library, &self.analysis);
         match nihiperfcad_core::config::atomic_write_text(&path, &content) {
@@ -1784,9 +1829,10 @@ impl NihiPerfCadApp {
             .set_title("BOM (部品表 CSV) をエクスポート")
             .set_file_name(&default_name)
             .add_filter("CSV", &["csv"])
-            .set_directory(self.roots.root_dir())
+            .set_directory(self.default_user_dialog_dir())
             .save_file();
         if let Some(path) = file {
+            let path = ensure_default_extension(path, "csv");
             match export_bom_csv(&path, &self.project, &self.library) {
                 Ok(()) => {
                     self.status_message = format!("BOMを出力しました: {}", path.display());
@@ -1810,11 +1856,12 @@ impl NihiPerfCadApp {
             .set_title(title)
             .set_file_name(&default_name)
             .add_filter(filter_name, &[ext])
-            .set_directory(self.roots.root_dir())
+            .set_directory(self.default_user_dialog_dir())
             .save_file();
         let Some(path) = file else {
             return;
         };
+        let path = ensure_default_extension(path, ext);
 
         let result = match format {
             "svg" => export_svg_file(
@@ -1874,11 +1921,12 @@ impl NihiPerfCadApp {
             .set_title(title)
             .set_file_name(&default_name)
             .add_filter(filter_name, &[ext])
-            .set_directory(self.roots.root_dir())
+            .set_directory(self.default_user_dialog_dir())
             .save_file();
         let Some(path) = file else {
             return;
         };
+        let path = ensure_default_extension(path, ext);
 
         match export_3d_file(
             &path,
@@ -2043,7 +2091,10 @@ impl NihiPerfCadApp {
             let shift = i.modifiers.shift;
             let alt = i.modifiers.alt;
 
-            if alt && !ctrl && i.key_pressed(Key::Num3) {
+            // Alt+3（KiCad標準）に加え，macOS で Option+3 が文字入力と競合する環境向けに Cmd/Ctrl+3 でも開閉可能
+            if (alt && !ctrl && i.key_pressed(Key::Num3))
+                || (ctrl && !alt && !shift && i.key_pressed(Key::Num3))
+            {
                 do_toggle_3d = true;
             }
 
@@ -2383,6 +2434,22 @@ impl eframe::App for NihiPerfCadApp {
             self.dialogs.pending_unsaved = Some(crate::dialogs::PendingUnsavedAction::CloseApp);
         }
 
+        // ウィンドウへの .npcad / .npass ドラッグ＆ドロップ読込（macOS Finder 連携にも便利）
+        let dropped_project = ctx.input(|i| {
+            i.raw.dropped_files.iter().find_map(|f| {
+                let p = f.path.as_ref()?;
+                let ext = p.extension()?.to_str()?;
+                if ext.eq_ignore_ascii_case("npcad") || ext.eq_ignore_ascii_case("npass") {
+                    Some(p.clone())
+                } else {
+                    None
+                }
+            })
+        });
+        if let Some(path) = dropped_project {
+            self.request_open_project_path(path);
+        }
+
         if self.settings.theme != self.last_theme {
             apply_theme(ctx, self.settings.theme);
             self.last_theme = self.settings.theme;
@@ -2560,6 +2627,15 @@ impl NihiPerfCadApp {
             input_json: sample,
             output_json: String::new(),
         });
+    }
+}
+
+/// 保存ダイアログで拡張子が省略された場合（macOS NSSavePanel 等）に既定拡張子を補完する
+fn ensure_default_extension(path: PathBuf, ext: &str) -> PathBuf {
+    if path.extension().is_none() {
+        path.with_extension(ext)
+    } else {
+        path
     }
 }
 

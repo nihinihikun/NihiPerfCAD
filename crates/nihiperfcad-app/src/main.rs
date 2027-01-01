@@ -40,23 +40,38 @@ fn main() {
         .unwrap_or_else(|| PathBuf::from("."));
     let cwd = std::env::current_dir().ok();
 
-    // 起動引数処理: `.npass` なら起動時に直接開く，それ以外（--directry <path> 等）は directry.txt 上書き
+    // 起動引数処理: `.npcad`/`.npass` なら起動時に直接開く．
+    // `--directry <path>`（または `directry.txt` 自体のパス指定）のみ基準ルート上書きとして扱う．
+    // `--self-test-startup` は CI 等でのヘッドレス起動自己診断モード（GUI を開かず検証結果を JSON 出力して終了）．
+    // macOS LaunchServices が自動付与する `-psn_0_...` 等の `-` 始まりシステム引数は安全に無視する．
     let mut override_dir_file: Option<PathBuf> = None;
     let mut initial_project_file: Option<PathBuf> = None;
+    let mut self_test_startup = false;
     let cli_args: Vec<String> = std::env::args().skip(1).collect();
     let mut arg_i = 0;
     while arg_i < cli_args.len() {
-        if cli_args[arg_i] == "--directry" && arg_i + 1 < cli_args.len() {
+        let arg = &cli_args[arg_i];
+        if arg == "--directry" && arg_i + 1 < cli_args.len() {
             override_dir_file = Some(PathBuf::from(&cli_args[arg_i + 1]));
             arg_i += 2;
+        } else if arg == "--self-test-startup" {
+            self_test_startup = true;
+            arg_i += 1;
+        } else if arg.starts_with('-') {
+            // macOS `-psn_...` / `-NSDocumentRevisionsDebugMode` 等の未知オプションを無視
+            arg_i += 1;
         } else {
-            let p = PathBuf::from(&cli_args[arg_i]);
+            let p = PathBuf::from(arg);
             if p.extension()
                 .and_then(|e| e.to_str())
                 .is_some_and(|e| e.eq_ignore_ascii_case("npcad") || e.eq_ignore_ascii_case("npass"))
             {
                 initial_project_file = Some(p);
-            } else if override_dir_file.is_none() {
+            } else if override_dir_file.is_none()
+                && p.file_name().and_then(|n| n.to_str()).is_some_and(|n| {
+                    n.eq_ignore_ascii_case(nihiperfcad_core::config::DIRECTRY_FILE_NAME)
+                })
+            {
                 override_dir_file = Some(p);
             }
             arg_i += 1;
@@ -68,6 +83,10 @@ fn main() {
         {
             Ok(v) => v,
             Err(err) => {
+                if self_test_startup {
+                    eprintln!("{}", err.to_copy_text());
+                    std::process::exit(1);
+                }
                 show_native_error_dialog("NihiPerfCAD 起動エラー", &err.to_copy_text());
                 return;
             }
@@ -106,6 +125,42 @@ fn main() {
             AppSettings::default()
         }
     };
+
+    // 3.5. CI / ヘッドレス起動自己診断モード（GUI イベントループ直前までの初期化を全検証して終了）
+    if self_test_startup {
+        let library =
+            nihiperfcad_core::library::LibraryManager::load_from_root(&roots, &mut logger);
+        let loaded_fonts: Vec<String> =
+            nihiperfcad_core::i18n::system_font_candidates(settings.language)
+                .into_iter()
+                .filter(|(_, p)| p.is_file())
+                .map(|(name, _)| name)
+                .collect();
+        let report = serde_json::json!({
+            "ok": startup_error.is_none() && library.issues().is_empty(),
+            "binary": "NihiPerfCAD",
+            "version": nihiperfcad_core::APP_VERSION,
+            "cwd": cwd.as_ref().map(|p| p.display().to_string()),
+            "exe_dir": exe_dir.display().to_string(),
+            "root_dir": roots.root_dir().display().to_string(),
+            "directry_file": roots.directry_file().display().to_string(),
+            "created_directry": created_directry,
+            "setting_file_exists": roots.setting_path().is_file(),
+            "log_file_exists": roots.log_file_path().is_file(),
+            "boards_count": library.boards().len(),
+            "components_count": library.components().len(),
+            "library_issues": library.issues().len(),
+            "fonts_found": loaded_fonts,
+        });
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&report).unwrap_or_default()
+        );
+        if startup_error.is_some() || !library.issues().is_empty() {
+            std::process::exit(1);
+        }
+        return;
+    }
 
     // 4. ウィンドウサイズ・位置を接続中モニター領域へ安全クランプ（マルチモニター・低解像度対応）
     let (win_w, win_h, win_pos) = clamp_window_to_virtual_screen(

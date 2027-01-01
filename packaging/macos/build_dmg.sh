@@ -115,17 +115,28 @@ cp "${REPO_ROOT}/LICENSE" "${DMG_ROOT}/LICENSE.txt"
 cp "${REPO_ROOT}/THIRD_PARTY_LICENSES.md" "${DMG_ROOT}/THIRD_PARTY_LICENSES.md"
 cp "${REPO_ROOT}/README.md" "${DMG_ROOT}/README.md"
 
-# 3. Create .dmg installer
+# 3. Create .dmg installer (retry to avoid intermittent macOS Spotlight "Resource busy" in CI)
 DMG_PATH="${DIST_DIR}/NihiPerfCAD-${VERSION}-macos-${ARCH_LABEL}.dmg"
 rm -f "${DMG_PATH}"
 if command -v hdiutil >/dev/null 2>&1; then
-  hdiutil create \
-    -volname "NihiPerfCAD ${VERSION} (${ARCH_LABEL})" \
-    -srcfolder "${DMG_ROOT}" \
-    -ov \
-    -format UDZO \
-    "${DMG_PATH}"
-  echo "Created macOS DMG installer: ${DMG_PATH}"
+  for attempt in 1 2 3; do
+    if hdiutil create \
+      -volname "NihiPerfCAD ${VERSION} (${ARCH_LABEL})" \
+      -srcfolder "${DMG_ROOT}" \
+      -ov \
+      -format UDZO \
+      "${DMG_PATH}"; then
+      echo "Created macOS DMG installer: ${DMG_PATH}"
+      break
+    fi
+    if [[ "${attempt}" -eq 3 ]]; then
+      echo "hdiutil create failed after 3 attempts" >&2
+      exit 1
+    fi
+    echo "hdiutil create failed (attempt ${attempt}/3), retrying in 4s..." >&2
+    rm -f "${DMG_PATH}"
+    sleep 4
+  done
 fi
 
 # 4. Also create standalone portable tarball (.tar.gz)

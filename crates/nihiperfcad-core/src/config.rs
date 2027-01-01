@@ -32,39 +32,65 @@ impl RootPaths {
     }
 
     /// 起動時の基準パス解決を行う．
-    /// 1. `override_dir_file` / `exe_dir/directry.txt` / `cwd/directry.txt` を優先して読み込む（ポータブル運用・開発実行互換）．
-    /// 2. システム領域（Windows `Program Files`・macOS `.app` バンドル・Linux `/usr/bin` 等）の読み取り専用環境へインストールされている場合は，
+    /// 1. 明示的 `override_dir_file`（`--directry`）があれば最優先で使用する．
+    /// 2. システム領域（Windows `Program Files`・macOS `.app` バンドル / `/Applications` / `/Volumes`・Linux `/usr/bin` 等）
+    ///    へインストールされている場合は，カレントディレクトリ（例: macOS Finder 起動時の `/`）に左右されず
     ///    OS 標準のユーザーデータディレクトリへ基準ルートを作成し，同梱 `library/` を自動コピーして初期化する．
+    /// 3. ポータブル運用・開発実行時は `exe_dir` または有効な `library/` を持つ書き込み可能な `cwd` を使用する．
     pub fn resolve_on_startup(
         exe_dir: &Path,
         cwd: Option<&Path>,
         override_dir_file: Option<&Path>,
     ) -> AppResult<(Self, bool)> {
+        let user_dir = default_user_data_dir();
+        Self::resolve_on_startup_with_user_dir(exe_dir, cwd, override_dir_file, user_dir.as_deref())
+    }
+
+    /// ユーザーデータディレクトリを差し替え可能な基準パス解決（テスト・サンドボックス起動用）
+    pub fn resolve_on_startup_with_user_dir(
+        exe_dir: &Path,
+        cwd: Option<&Path>,
+        override_dir_file: Option<&Path>,
+        user_data_dir: Option<&Path>,
+    ) -> AppResult<(Self, bool)> {
         let bundled_lib = find_bundled_library_dir(exe_dir, cwd);
 
         let dir_file = if let Some(p) = override_dir_file {
             p.to_path_buf()
+        } else if is_system_install_exe_dir(exe_dir) {
+            // インストーラー導入済み（macOS .app / Windows Program Files / Linux /usr/bin 等）
+            // Finder 起動時の cwd = "/" 等で誤ってシステムディレクトリ（macOS /Library 等）を参照しないよう最優先で分岐する
+            let user_root = user_data_dir
+                .map(Path::to_path_buf)
+                .unwrap_or_else(|| exe_dir.to_path_buf());
+            let _ = fs::create_dir_all(&user_root);
+            user_root.join(DIRECTRY_FILE_NAME)
         } else {
             let exe_candidate = exe_dir.join(DIRECTRY_FILE_NAME);
-            if exe_candidate.exists() {
+            if exe_candidate.exists() && is_dir_writable(exe_dir) {
                 exe_candidate
             } else if let Some(cwd_path) = cwd
                 && cwd_path.join(DIRECTRY_FILE_NAME).exists()
+                && is_dir_writable(cwd_path)
             {
                 cwd_path.join(DIRECTRY_FILE_NAME)
             } else if let Some(cwd_path) = cwd
-                && !exe_dir.join("library").exists()
-                && cwd_path.join("library").exists()
+                && !has_valid_library_dir(exe_dir)
+                && has_valid_library_dir(cwd_path)
+                && is_dir_writable(cwd_path)
             {
-                // cargo run 等の開発実行時：カレントに library/ があればそこを基準にする
+                // cargo run 等の開発実行時：カレントに有効な NihiPerfCAD library/ があればそこを基準にする
+                // （単なる `library/` の存在確認では macOS 大文字小文字非区別 FS の `/Library` や `~/Library` に誤爆する）
                 cwd_path.join(DIRECTRY_FILE_NAME)
-            } else if is_system_install_exe_dir(exe_dir) || !is_dir_writable(exe_dir) {
-                // インストーラー導入済み（読み取り専用 Program Files / .app / /usr/bin 等）
-                let user_root = default_user_data_dir().unwrap_or_else(|| exe_dir.to_path_buf());
+            } else if is_dir_writable(exe_dir) {
+                exe_candidate
+            } else {
+                // 読み取り専用メディア・権限なしディレクトリからの起動時はユーザーデータ領域へ安全にフォールバック
+                let user_root = user_data_dir
+                    .map(Path::to_path_buf)
+                    .unwrap_or_else(|| exe_dir.to_path_buf());
                 let _ = fs::create_dir_all(&user_root);
                 user_root.join(DIRECTRY_FILE_NAME)
-            } else {
-                exe_candidate
             }
         };
 
@@ -823,6 +849,13 @@ impl AppSettings {
     }
 }
 
+/// 指定ディレクトリ配下に有効な NihiPerfCAD 標準 `library/` があるか厳密判定する
+/// （macOS APFS の大文字小文字非区別による `/Library` や `~/Library` の誤認を防ぐ）
+fn has_valid_library_dir(base: &Path) -> bool {
+    let lib = base.join("library");
+    lib.join("board_list.txt").is_file() && lib.join("component_list.txt").is_file()
+}
+
 /// インストール先やバンドル内に同梱された標準 `library/` ディレクトリを探索する
 fn find_bundled_library_dir(exe_dir: &Path, cwd: Option<&Path>) -> Option<PathBuf> {
     let mut candidates = Vec::new();
@@ -830,7 +863,13 @@ fn find_bundled_library_dir(exe_dir: &Path, cwd: Option<&Path>) -> Option<PathBu
     // macOS .app バンドル内: NihiPerfCAD.app/Contents/MacOS/../Resources/library
     if let Some(contents_dir) = exe_dir.parent() {
         candidates.push(contents_dir.join("Resources").join("library"));
-        // Linux /usr/bin -> /usr/share/nihiperfcad/library または ~/.local/bin -> ~/.local/share/nihiperfcad/library
+        // Linux FHS インストール (<prefix>/bin -> <prefix>/share/nihiperfcad/bundled_library または library)
+        candidates.push(
+            contents_dir
+                .join("share")
+                .join("nihiperfcad")
+                .join("bundled_library"),
+        );
         candidates.push(
             contents_dir
                 .join("share")
@@ -840,7 +879,11 @@ fn find_bundled_library_dir(exe_dir: &Path, cwd: Option<&Path>) -> Option<PathBu
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
+        candidates.push(PathBuf::from("/usr/share/nihiperfcad/bundled_library"));
         candidates.push(PathBuf::from("/usr/share/nihiperfcad/library"));
+        candidates.push(PathBuf::from(
+            "/usr/local/share/nihiperfcad/bundled_library",
+        ));
         candidates.push(PathBuf::from("/usr/local/share/nihiperfcad/library"));
     }
     if let Some(c) = cwd {
@@ -848,15 +891,36 @@ fn find_bundled_library_dir(exe_dir: &Path, cwd: Option<&Path>) -> Option<PathBu
     }
     candidates
         .into_iter()
-        .find(|p| p.join("board_list.txt").exists() && p.join("component_list.txt").exists())
+        .find(|p| p.join("board_list.txt").is_file() && p.join("component_list.txt").is_file())
 }
 
-/// 実行ファイルがシステムインストール領域（読み取り専用になり得る場所）に置かれているか判定
+/// 実行ファイルがシステムインストール領域（読み取り専用になり得る場所，または FHS `bin/` 構成）に置かれているか判定
 fn is_system_install_exe_dir(exe_dir: &Path) -> bool {
     let lower = exe_dir
         .to_string_lossy()
         .replace('\\', "/")
         .to_ascii_lowercase();
+    // macOS .app バンドル構造はクロスプラットフォームで共通認識する
+    if lower.contains(".app/contents/macos") {
+        return true;
+    }
+    // Linux/Unix の任意 --prefix インストール構造 (<prefix>/bin + <prefix>/share/nihiperfcad/{bundled_library|library})
+    if exe_dir
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.eq_ignore_ascii_case("bin"))
+        && let Some(prefix) = exe_dir.parent()
+    {
+        let share = prefix.join("share").join("nihiperfcad");
+        if share
+            .join("bundled_library")
+            .join("board_list.txt")
+            .is_file()
+            || share.join("library").join("board_list.txt").is_file()
+        {
+            return true;
+        }
+    }
     #[cfg(target_os = "windows")]
     {
         lower.contains("/program files/")
@@ -865,7 +929,9 @@ fn is_system_install_exe_dir(exe_dir: &Path) -> bool {
     }
     #[cfg(target_os = "macos")]
     {
-        lower.contains(".app/contents/macos") || lower.starts_with("/applications/")
+        lower.starts_with("/applications/")
+            || lower.starts_with("/volumes/")
+            || lower.contains("/apptranslocation/")
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {

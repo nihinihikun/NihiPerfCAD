@@ -4,6 +4,7 @@ on:
   push:
     branches: [main, master]
   pull_request:
+  workflow_dispatch:
 
 env:
   CARGO_TERM_COLOR: always
@@ -27,12 +28,28 @@ jobs:
         include:
           - name: Windows x64
             os: windows-latest
-          - name: macOS Apple Silicon (ARM64)
+          - name: macOS Latest (Apple Silicon ARM64)
             os: macos-latest
+            macos_target: aarch64-apple-darwin
+            macos_arch: arm64
+          - name: macOS 15 Sequoia (Apple Silicon ARM64)
+            os: macos-15
+            macos_target: aarch64-apple-darwin
+            macos_arch: arm64
+          - name: macOS 15 Intel (x64)
+            os: macos-15-intel
+            macos_target: x86_64-apple-darwin
+            macos_arch: x64
           - name: Linux x64
             os: ubuntu-24.04
+            linux_target: x86_64-unknown-linux-gnu
+            linux_arch: x64
+            deb_arch: amd64
           - name: Linux ARM64
             os: ubuntu-24.04-arm
+            linux_target: aarch64-unknown-linux-gnu
+            linux_arch: arm64
+            deb_arch: arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -51,6 +68,8 @@ jobs:
           components: clippy
 
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ci-${{ matrix.os }}-${{ runner.arch }}
 
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
@@ -60,3 +79,31 @@ jobs:
 
       - name: Release Build Check
         run: cargo build --release --workspace
+
+      - name: Linux .deb / .tar.gz / --prefix Real-Machine Verification
+        if: runner.os == 'Linux'
+        run: |
+          uname -m
+          chmod +x packaging/linux/build_packages.sh packaging/linux/install.sh packaging/linux/uninstall.sh packaging/linux/verify_linux_bundle.sh
+          ./packaging/linux/build_packages.sh --target "${{ matrix.linux_target }}" --arch "${{ matrix.linux_arch }}" --deb-arch "${{ matrix.deb_arch }}" --skip-build
+          ./packaging/linux/verify_linux_bundle.sh "${{ matrix.linux_arch }}"
+
+      - name: macOS .app / .dmg / Portable Real-Machine Verification (cwd = /, Issue #20 regression)
+        if: runner.os == 'macOS'
+        run: |
+          sw_vers
+          uname -m
+          chmod +x packaging/macos/build_dmg.sh packaging/macos/verify_macos_bundle.sh
+          ./packaging/macos/build_dmg.sh --target "${{ matrix.macos_target }}" --arch "${{ matrix.macos_arch }}" --skip-build
+          ./packaging/macos/verify_macos_bundle.sh "${{ matrix.macos_arch }}"
+
+      - name: Upload macOS Test Build (.dmg & portable)
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-build-${{ matrix.os }}-${{ matrix.macos_arch }}
+          path: |
+            dist/*-macos-${{ matrix.macos_arch }}.dmg
+            dist/*-macos-${{ matrix.macos_arch }}-portable.tar.gz
+          retention-days: 7
+          if-no-files-found: error

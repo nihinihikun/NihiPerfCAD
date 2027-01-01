@@ -133,8 +133,8 @@
 | OS / アーキテクチャ | 配布パッケージ | インストール手順 |
 | :--- | :--- | :--- |
 | **Windows (x64 / ARM64)** | `*-setup.exe` (Inno Setup)<br>`*-portable.zip` | インストーラーを実行するとスタートメニュー登録・`.npcad` 関連付け・CLI の PATH 追加まで自動設定されます．ポータブル ZIP を展開してそのまま実行することも可能です（管理者権限不要の `install.ps1` も同梱）． |
-| **macOS (Apple Silicon ARM64 / Intel x64)** | `*-macos-arm64.dmg`<br>`*-macos-x64.dmg` | `.dmg` を開き，`NihiPerfCAD.app` と `NihiPerfCAD-LibEditor.app` を `Applications` へドラッグします．初回起動時に標準ライブラリが `~/Library/Application Support/NihiPerfCAD` へ自動展開されます． |
-| **Linux (x64 / ARM64)** | `nihiperfcad_*_amd64.deb`<br>`nihiperfcad_*_arm64.deb`<br>`*-linux-*.tar.gz` | Debian / Ubuntu / Raspberry Pi OS では `sudo apt install ./nihiperfcad_*.deb` で導入できます．その他のディストリビューションでは `.tar.gz` を展開し `./install.sh`（システム導入は `sudo ./install.sh --system`）を実行してください． |
+| **macOS (Apple Silicon ARM64 / Intel x64)** | `*-macos-arm64.dmg`<br>`*-macos-x64.dmg` | `.dmg` を開き，`NihiPerfCAD.app` と `NihiPerfCAD-LibEditor.app` を `Applications` へドラッグします．初回起動時に標準ライブラリが `~/Library/Application Support/NihiPerfCAD` へ自動展開されます．未公証アプリのため初回に Gatekeeper 警告が出た場合は **「システム設定 → プライバシーとセキュリティ → このまま開く」**（またはターミナルで `xattr -cr /Applications/NihiPerfCAD.app`）を実行してください． |
+| **Linux (x64 / ARM64)** | `nihiperfcad_*_amd64.deb`<br>`nihiperfcad_*_arm64.deb`<br>`*-linux-*.tar.gz` | Debian / Ubuntu / Raspberry Pi OS では `sudo apt install ./nihiperfcad_*.deb` で導入できます．その他のディストリビューションでは `.tar.gz` を展開し `./install.sh`（任意ディレクトリ指定は `./install.sh --prefix <dir>`，システム導入は `sudo ./install.sh --system`）を実行するか，展開先からそのままポータブル起動できます． |
 
 ---
 

@@ -1477,11 +1477,16 @@ impl LibEditorApp {
             .hover_pos()
             .or_else(|| ctx.input(|i| i.pointer.interact_pos()));
 
-        // ホイールズーム
+        // ホイールズーム + macOS トラックパッドのピンチズーム (`zoom_delta`) に対応
         if response.hovered() {
-            let sy = ctx.input(|i| i.raw_scroll_delta.y);
-            if sy.abs() > 0.01 {
-                let factor = (1.0 + (sy as f64) * 0.0018).clamp(0.75, 1.35);
+            let (sy, pinch_zoom) = ctx.input(|i| (i.raw_scroll_delta.y, i.zoom_delta()));
+            let mut factor = 1.0_f64;
+            if (pinch_zoom - 1.0).abs() > 0.001 {
+                factor *= (pinch_zoom as f64).clamp(0.75, 1.35);
+            } else if sy.abs() > 0.01 {
+                factor *= (1.0 + (sy as f64) * 0.0018).clamp(0.75, 1.35);
+            }
+            if (factor - 1.0).abs() > 0.0005 {
                 let old_w = pointer_pos.map(|p| self.screen_to_world(p, rect));
                 self.px_per_um = (self.px_per_um * factor).clamp(0.003, 0.25);
                 if let (Some(p), Some(ow)) = (pointer_pos, old_w) {
