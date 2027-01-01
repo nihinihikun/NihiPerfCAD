@@ -2480,7 +2480,7 @@ fn test_issue_20_macos_app_bundle_and_fake_cwd_library_collision() {
         let real_root_user_data = tmp.join("UserDataRealRoot").join("NihiPerfCAD");
         let (roots_real, _) = RootPaths::resolve_on_startup_with_user_dir(
             &app_macos_exe,
-            Some(Path::new("/")),
+            Some(std::path::Path::new("/")),
             None,
             Some(&real_root_user_data),
         )
