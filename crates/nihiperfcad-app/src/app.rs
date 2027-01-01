@@ -554,6 +554,19 @@ impl NihiPerfCadApp {
                 return PathBuf::from(home);
             }
         }
+        #[cfg(all(unix, not(target_os = "macos")))]
+        {
+            if let Some(default_data) = nihiperfcad_core::config::default_user_data_dir()
+                && self.roots.root_dir() == default_data.as_path()
+                && let Some(home) = std::env::var_os("HOME")
+            {
+                let docs = PathBuf::from(&home).join("Documents");
+                if docs.is_dir() {
+                    return docs;
+                }
+                return PathBuf::from(home);
+            }
+        }
         self.roots.root_dir().to_path_buf()
     }
 

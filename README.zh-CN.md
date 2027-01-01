@@ -133,7 +133,7 @@
 | :--- | :--- | :--- |
 | **Windows (x64 / ARM64)** | `*-setup.exe` (Inno Setup)<br>`*-portable.zip` | 运行图形化安装程序可自动创建开始菜单快捷方式、关联 `.npcad` 文件并配置 CLI PATH；也可直接解压便携 ZIP 使用（内附免管理员权限的 `install.ps1`）。 |
 | **macOS (Apple Silicon ARM64 / Intel x64)** | `*-macos-arm64.dmg`<br>`*-macos-x64.dmg` | 打开 `.dmg` 并将 `NihiPerfCAD.app` 与 `NihiPerfCAD-LibEditor.app` 拖入 `Applications`。首次启动时标准库会自动释放到 `~/Library/Application Support/NihiPerfCAD`。由于开源构建未经 Apple 公证，首次启动若被 Gatekeeper 拦截（macOS 15+），请前往 **“系统设置 → 隐私与安全性 → 仍要打开”**（或在终端执行 `xattr -cr /Applications/NihiPerfCAD.app`）。 |
-| **Linux (x64 / ARM64)** | `nihiperfcad_*_amd64.deb`<br>`nihiperfcad_*_arm64.deb`<br>`*-linux-*.tar.gz` | Debian / Ubuntu / Raspberry Pi OS 可执行 `sudo apt install ./nihiperfcad_*.deb`；其他发行版可解压 `.tar.gz` 后运行 `./install.sh`（系统级安装使用 `sudo ./install.sh --system`）。 |
+| **Linux (x64 / ARM64)** | `nihiperfcad_*_amd64.deb`<br>`nihiperfcad_*_arm64.deb`<br>`*-linux-*.tar.gz` | Debian / Ubuntu / Raspberry Pi OS 可执行 `sudo apt install ./nihiperfcad_*.deb`；其他发行版可解压 `.tar.gz` 后运行 `./install.sh`（自定义安装目录：`./install.sh --prefix <dir>`，系统级安装：`sudo ./install.sh --system`），或直接便携运行。 |
 
 ---
 

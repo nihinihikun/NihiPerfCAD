@@ -863,7 +863,13 @@ fn find_bundled_library_dir(exe_dir: &Path, cwd: Option<&Path>) -> Option<PathBu
     // macOS .app バンドル内: NihiPerfCAD.app/Contents/MacOS/../Resources/library
     if let Some(contents_dir) = exe_dir.parent() {
         candidates.push(contents_dir.join("Resources").join("library"));
-        // Linux /usr/bin -> /usr/share/nihiperfcad/library または ~/.local/bin -> ~/.local/share/nihiperfcad/library
+        // Linux FHS インストール (<prefix>/bin -> <prefix>/share/nihiperfcad/bundled_library または library)
+        candidates.push(
+            contents_dir
+                .join("share")
+                .join("nihiperfcad")
+                .join("bundled_library"),
+        );
         candidates.push(
             contents_dir
                 .join("share")
@@ -873,7 +879,11 @@ fn find_bundled_library_dir(exe_dir: &Path, cwd: Option<&Path>) -> Option<PathBu
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
+        candidates.push(PathBuf::from("/usr/share/nihiperfcad/bundled_library"));
         candidates.push(PathBuf::from("/usr/share/nihiperfcad/library"));
+        candidates.push(PathBuf::from(
+            "/usr/local/share/nihiperfcad/bundled_library",
+        ));
         candidates.push(PathBuf::from("/usr/local/share/nihiperfcad/library"));
     }
     if let Some(c) = cwd {
@@ -884,7 +894,7 @@ fn find_bundled_library_dir(exe_dir: &Path, cwd: Option<&Path>) -> Option<PathBu
         .find(|p| p.join("board_list.txt").is_file() && p.join("component_list.txt").is_file())
 }
 
-/// 実行ファイルがシステムインストール領域（読み取り専用になり得る場所）に置かれているか判定
+/// 実行ファイルがシステムインストール領域（読み取り専用になり得る場所，または FHS `bin/` 構成）に置かれているか判定
 fn is_system_install_exe_dir(exe_dir: &Path) -> bool {
     let lower = exe_dir
         .to_string_lossy()
@@ -893,6 +903,23 @@ fn is_system_install_exe_dir(exe_dir: &Path) -> bool {
     // macOS .app バンドル構造はクロスプラットフォームで共通認識する
     if lower.contains(".app/contents/macos") {
         return true;
+    }
+    // Linux/Unix の任意 --prefix インストール構造 (<prefix>/bin + <prefix>/share/nihiperfcad/{bundled_library|library})
+    if exe_dir
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.eq_ignore_ascii_case("bin"))
+        && let Some(prefix) = exe_dir.parent()
+    {
+        let share = prefix.join("share").join("nihiperfcad");
+        if share
+            .join("bundled_library")
+            .join("board_list.txt")
+            .is_file()
+            || share.join("library").join("board_list.txt").is_file()
+        {
+            return true;
+        }
     }
     #[cfg(target_os = "windows")]
     {

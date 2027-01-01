@@ -42,8 +42,14 @@ jobs:
             macos_arch: x64
           - name: Linux x64
             os: ubuntu-24.04
+            linux_target: x86_64-unknown-linux-gnu
+            linux_arch: x64
+            deb_arch: amd64
           - name: Linux ARM64
             os: ubuntu-24.04-arm
+            linux_target: aarch64-unknown-linux-gnu
+            linux_arch: arm64
+            deb_arch: arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -71,6 +77,14 @@ jobs:
 
       - name: Release Build Check
         run: cargo build --release --workspace
+
+      - name: Linux .deb / .tar.gz / --prefix Real-Machine Verification
+        if: runner.os == 'Linux'
+        run: |
+          uname -m
+          chmod +x packaging/linux/build_packages.sh packaging/linux/install.sh packaging/linux/uninstall.sh packaging/linux/verify_linux_bundle.sh
+          ./packaging/linux/build_packages.sh --target "${{ matrix.linux_target }}" --arch "${{ matrix.linux_arch }}" --deb-arch "${{ matrix.deb_arch }}" --skip-build
+          ./packaging/linux/verify_linux_bundle.sh "${{ matrix.linux_arch }}"
 
       - name: macOS .app / .dmg / Portable Real-Machine Verification (cwd = /, Issue #20 regression)
         if: runner.os == 'macOS'

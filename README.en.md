@@ -133,7 +133,7 @@ Download prebuilt installers or portable archives from **GitHub Releases**:
 | :--- | :--- | :--- |
 | **Windows (x64 / ARM64)** | `*-setup.exe` (Inno Setup)<br>`*-portable.zip` | Run the GUI installer for Start Menu shortcuts, `.npcad` associations, and CLI PATH. Or extract the portable ZIP (also includes no-admin `install.ps1`). |
 | **macOS (Apple Silicon ARM64 / Intel x64)** | `*-macos-arm64.dmg`<br>`*-macos-x64.dmg` | Open the `.dmg` and drag `NihiPerfCAD.app` and `NihiPerfCAD-LibEditor.app` into `Applications`. Built-in libraries seed automatically into `~/Library/Application Support/NihiPerfCAD`. Because this open-source build is not Apple-notarized, if Gatekeeper blocks the first launch (macOS 15+), open **System Settings → Privacy & Security → Open Anyway** (or run `xattr -cr /Applications/NihiPerfCAD.app`). |
-| **Linux (x64 / ARM64)** | `nihiperfcad_*_amd64.deb`<br>`nihiperfcad_*_arm64.deb`<br>`*-linux-*.tar.gz` | On Debian / Ubuntu / Raspberry Pi OS, run `sudo apt install ./nihiperfcad_*.deb`. On other distros, extract `.tar.gz` and run `./install.sh` (or `sudo ./install.sh --system`). |
+| **Linux (x64 / ARM64)** | `nihiperfcad_*_amd64.deb`<br>`nihiperfcad_*_arm64.deb`<br>`*-linux-*.tar.gz` | On Debian / Ubuntu / Raspberry Pi OS, run `sudo apt install ./nihiperfcad_*.deb`. On other distros, extract `.tar.gz` and run `./install.sh` (custom directory: `./install.sh --prefix <dir>`, system-wide: `sudo ./install.sh --system`), or run directly as portable. |
 
 ---
 
